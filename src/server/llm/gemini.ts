@@ -50,7 +50,7 @@ async function call<T>(
 }
 
 export const geminiProvider: LLMProvider = {
-  async generateJson({ system, prompt, schema, jsonSchema }) {
+  async generateJson({ system, prompt, schema, jsonSchema, timeoutMs }) {
     const response = await call((abortSignal) =>
       models().generateContent({
         model: GEMINI_MODEL,
@@ -64,6 +64,7 @@ export const geminiProvider: LLMProvider = {
           abortSignal,
         },
       }),
+      timeoutMs,
     );
     let value: unknown;
     try {

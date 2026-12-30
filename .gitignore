@@ -43,5 +43,8 @@ next-env.d.ts
 # committed example env
 !.env.example
 
+# unreviewed output of scripts/generate-seed.ts
+seed/events.draft.json
+
 # scratch
 .superpowers/

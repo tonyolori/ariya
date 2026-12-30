@@ -25,6 +25,8 @@ export type GenerateJsonOptions<T> = {
   schema: z.ZodType<T>;
   /** Tells the model what shape to answer in. */
   jsonSchema: object;
+  /** For offline work; a visitor waiting on a search gets the default. */
+  timeoutMs?: number;
 };
 
 export interface LLMProvider {

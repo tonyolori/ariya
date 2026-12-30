@@ -1,0 +1,4112 @@
+[
+  {
+    "title": "Highlife Under the Almond Trees",
+    "description": "An eight-piece band plays classic highlife from the palmwine era to the big horn years, with two vocalists trading verses in Igbo, Yoruba and pidgin. Small chops and fresh palm wine are sold at the back of the garden. Wear something you can dance in; the lawn turns into the floor by nine.",
+    "category": "music",
+    "tags": [
+      "highlife",
+      "live band",
+      "outdoor"
+    ],
+    "venue": "Frangipani Garden",
+    "area": "Ikoyi",
+    "organizer": "Palmwine Sessions",
+    "dayOffset": 3,
+    "startTime": "18:00",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Regular",
+        "priceKobo": 1000000,
+        "capacity": 180,
+        "baselineSold": 96
+      },
+      {
+        "name": "Table for Four",
+        "priceKobo": 4500000,
+        "capacity": 20,
+        "baselineSold": 11
+      }
+    ]
+  },
+  {
+    "title": "Alté Frequencies: New Voices Showcase",
+    "description": "Five unsigned acts get twenty-five minutes each, backed by a live drummer and a producer running textures off a sampler. Expect hazy guitars, half-sung verses and at least one song finished that afternoon. Thrifted fits encouraged, and there is a merch table so you can take a tape home.",
+    "category": "music",
+    "tags": [
+      "alte",
+      "indie",
+      "emerging artists"
+    ],
+    "venue": "Third Rail Studios",
+    "area": "Yaba",
+    "organizer": "Loudhailer Collective",
+    "dayOffset": 9,
+    "startTime": "19:00",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Early Bird",
+        "priceKobo": 300000,
+        "capacity": 60,
+        "baselineSold": 60
+      },
+      {
+        "name": "Regular",
+        "priceKobo": 500000,
+        "capacity": 150,
+        "baselineSold": 71
+      }
+    ]
+  },
+  {
+    "title": "Strings at Dusk: Chamber Music in the Gallery",
+    "description": "A string quartet plays Dvořák alongside new arrangements of Nigerian lullabies, in a room that seats just ninety. The players introduce each piece in plain language, so first-timers are welcome. A glass of zobo spritz is included, and doors close once the music starts.",
+    "category": "music",
+    "tags": [
+      "classical",
+      "strings",
+      "intimate"
+    ],
+    "venue": "The Quiet Gallery",
+    "area": "Ikoyi",
+    "organizer": "Adagio Lagos",
+    "dayOffset": 8,
+    "startTime": "18:30",
+    "durationHours": 2,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Standard",
+        "priceKobo": 1500000,
+        "capacity": 90,
+        "baselineSold": 84
+      }
+    ]
+  },
+  {
+    "title": "Afrobeat Big Band Marathon",
+    "description": "Fourteen players, three percussionists and a baritone sax that does not rest. Songs run long, the grooves run longer, and the second set is all requests. Come in breathable clothes; suya and cold drinks are on sale along the wall.",
+    "category": "music",
+    "tags": [
+      "afrobeat",
+      "horns",
+      "live band"
+    ],
+    "venue": "The Drum Courtyard",
+    "area": "Surulere",
+    "organizer": "Brass & Sweat",
+    "dayOffset": 17,
+    "startTime": "19:00",
+    "durationHours": 5,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Regular",
+        "priceKobo": 700000,
+        "capacity": 400,
+        "baselineSold": 212
+      },
+      {
+        "name": "Stage Side",
+        "priceKobo": 1800000,
+        "capacity": 60,
+        "baselineSold": 55
+      }
+    ]
+  },
+  {
+    "title": "Acoustic Sundowner by the Water",
+    "description": "Three singer-songwriters share one stage and swap songs as the light goes. Bring a wrapper or rent a mat at the gate, and order grilled fish from the beach kitchen. It is quiet enough to hear every word, so save the long catch-ups for the interval.",
+    "category": "music",
+    "tags": [
+      "acoustic",
+      "sunset",
+      "beach"
+    ],
+    "venue": "Saltline Beach Club",
+    "area": "Lekki",
+    "organizer": "Low Tide Live",
+    "dayOffset": 4,
+    "startTime": "17:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Mat Space",
+        "priceKobo": 800000,
+        "capacity": 120,
+        "baselineSold": 47
+      },
+      {
+        "name": "Cabana for Six",
+        "priceKobo": 5000000,
+        "capacity": 8,
+        "baselineSold": 8
+      }
+    ]
+  },
+  {
+    "title": "Amapiano Live: Keys, Log Drum and Voices",
+    "description": "A live take on amapiano with two keyboardists building the grooves from scratch and guest vocalists dropping in unannounced. The floor is standing only and it gets warm. Dress sharp but wear shoes you trust.",
+    "category": "music",
+    "tags": [
+      "amapiano",
+      "live",
+      "dance"
+    ],
+    "venue": "The Indigo Loft",
+    "area": "Victoria Island",
+    "organizer": "Loudhailer Collective",
+    "dayOffset": 10,
+    "startTime": "20:00",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Early Bird",
+        "priceKobo": 800000,
+        "capacity": 100,
+        "baselineSold": 100
+      },
+      {
+        "name": "Regular",
+        "priceKobo": 1200000,
+        "capacity": 250,
+        "baselineSold": 240
+      },
+      {
+        "name": "VIP Deck",
+        "priceKobo": 3000000,
+        "capacity": 40,
+        "baselineSold": 37
+      }
+    ]
+  },
+  {
+    "title": "Fuji Reloaded: Talking Drums After Dark",
+    "description": "A full fuji ensemble with sakara, talking drums and a lead singer who knows how to praise a birthday table. The first hour is old-school, then the band picks up the tempo with mash-ups of current hits. Asun and pepper soup are served till close.",
+    "category": "music",
+    "tags": [
+      "fuji",
+      "percussion",
+      "yoruba"
+    ],
+    "venue": "Crossroads Event Centre",
+    "area": "Maryland",
+    "organizer": "Eko Rhythm House",
+    "dayOffset": 23,
+    "startTime": "21:00",
+    "durationHours": 5,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Regular",
+        "priceKobo": 500000,
+        "capacity": 350,
+        "baselineSold": 148
+      },
+      {
+        "name": "Table for Six",
+        "priceKobo": 4000000,
+        "capacity": 25,
+        "baselineSold": 9
+      }
+    ]
+  },
+  {
+    "title": "Jazz Quartet in the Courtyard",
+    "description": "Piano, upright bass, drums and tenor sax working through standards and a few highlife tunes taken slow. Seating is at small candlelit tables with a short menu of skewers and yam fries. A calm way to end a working day.",
+    "category": "music",
+    "tags": [
+      "jazz",
+      "quartet",
+      "mellow"
+    ],
+    "venue": "Palmgrove Courtyard",
+    "area": "Lekki",
+    "organizer": "Blue Hour Sessions",
+    "dayOffset": 15,
+    "startTime": "19:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Seat",
+        "priceKobo": 900000,
+        "capacity": 70,
+        "baselineSold": 66
+      }
+    ]
+  },
+  {
+    "title": "Soul and Smoke: Neo-Soul Night",
+    "description": "Two vocalists and a four-piece band move from nineties neo-soul to their own songs about rent, traffic and soft love. The rooftop grill does peppered turkey and plantain. Smart casual, and carry a light layer for the breeze.",
+    "category": "music",
+    "tags": [
+      "neo-soul",
+      "r&b",
+      "rooftop"
+    ],
+    "venue": "Allen Arcade Rooftop",
+    "area": "Ikeja",
+    "organizer": "Velour Sound",
+    "dayOffset": 2,
+    "startTime": "19:30",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Regular",
+        "priceKobo": 1000000,
+        "capacity": 130,
+        "baselineSold": 58
+      },
+      {
+        "name": "Couple",
+        "priceKobo": 1800000,
+        "capacity": 30,
+        "baselineSold": 14
+      }
+    ]
+  },
+  {
+    "title": "Gospel Choir Clash: Six Voices of the Mainland",
+    "description": "Six community choirs sing one set piece and one of their own choosing, judged on tone, arrangement and joy. The audience votes for a favourite by the noise it makes. Family friendly, with puff-puff and drinks sold in the foyer.",
+    "category": "music",
+    "tags": [
+      "choir",
+      "gospel",
+      "competition"
+    ],
+    "venue": "Hillview Hall",
+    "area": "Gbagada",
+    "organizer": "Cornerstone Arts",
+    "dayOffset": 31,
+    "startTime": "16:00",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "General",
+        "priceKobo": 250000,
+        "capacity": 500,
+        "baselineSold": 231
+      },
+      {
+        "name": "Front Rows",
+        "priceKobo": 700000,
+        "capacity": 80,
+        "baselineSold": 38
+      }
+    ]
+  },
+  {
+    "title": "Vinyl Listening Room: Lagos Disco, 1976-1983",
+    "description": "Two collectors play original pressings of Nigerian disco and boogie, with a short story about each sleeve before the needle drops. No phones on the listening side of the room. A cocktail list built around hibiscus and ginger runs all evening.",
+    "category": "music",
+    "tags": [
+      "vinyl",
+      "disco",
+      "listening party"
+    ],
+    "venue": "Velvet Gecko",
+    "area": "Victoria Island",
+    "organizer": "Crate Diggers Club",
+    "dayOffset": 14,
+    "startTime": "19:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Entry",
+        "priceKobo": 600000,
+        "capacity": 60,
+        "baselineSold": 56
+      }
+    ]
+  },
+  {
+    "title": "Campus Sound Battle: Producers Live",
+    "description": "Sixteen beatmakers go head to head in knockout rounds, flipping a sample they only hear on the day. A panel of engineers gives feedback between rounds and the crowd settles ties. Come early if you want a seat near the monitors.",
+    "category": "music",
+    "tags": [
+      "beats",
+      "producers",
+      "students"
+    ],
+    "venue": "Akoka Commons Hall",
+    "area": "Yaba",
+    "organizer": "Loudhailer Collective",
+    "dayOffset": 24,
+    "startTime": "15:00",
+    "durationHours": 5,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Student",
+        "priceKobo": 200000,
+        "capacity": 300,
+        "baselineSold": 187
+      },
+      {
+        "name": "Regular",
+        "priceKobo": 400000,
+        "capacity": 150,
+        "baselineSold": 42
+      }
+    ]
+  },
+  {
+    "title": "Rooftop Raggae and Roots Evening",
+    "description": "A roots band warms up the evening before a sound system takes over with heavy dub plates. Expect easy skanking, red-gold-green everywhere and a vegetarian pot of the day. Nobody is in a hurry here.",
+    "category": "music",
+    "tags": [
+      "reggae",
+      "dub",
+      "roots"
+    ],
+    "venue": "Allen Arcade Rooftop",
+    "area": "Ikeja",
+    "organizer": "Upsetter Lagos",
+    "dayOffset": 18,
+    "startTime": "17:00",
+    "durationHours": 5,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Regular",
+        "priceKobo": 400000,
+        "capacity": 200,
+        "baselineSold": 63
+      }
+    ]
+  },
+  {
+    "title": "The Songwriters' Round",
+    "description": "Four writers behind other people's hits sit in a circle and play their own versions, then explain how each chorus was found. There is time for audience questions at the end. Fifty seats, drinks on a pay-as-you-go tab.",
+    "category": "music",
+    "tags": [
+      "songwriting",
+      "acoustic",
+      "storytelling"
+    ],
+    "venue": "Almond House",
+    "area": "Ikoyi",
+    "organizer": "Adagio Lagos",
+    "dayOffset": 27,
+    "startTime": "19:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Seat",
+        "priceKobo": 2000000,
+        "capacity": 50,
+        "baselineSold": 49
+      }
+    ]
+  },
+  {
+    "title": "Festac Street Sounds Festival",
+    "description": "An afternoon-into-night bill of street-pop acts, dance crews and a hype man who never sits down. Food stalls sell boli, shawarma and chilled palm wine. Wear sneakers and carry as little as you can; bags are checked at the gate.",
+    "category": "music",
+    "tags": [
+      "festival",
+      "street pop",
+      "outdoor"
+    ],
+    "venue": "Canal View Gardens",
+    "area": "Festac",
+    "organizer": "Town Square Events",
+    "dayOffset": 38,
+    "startTime": "14:00",
+    "durationHours": 7,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Regular",
+        "priceKobo": 300000,
+        "capacity": 1200,
+        "baselineSold": 486
+      },
+      {
+        "name": "VIP",
+        "priceKobo": 1000000,
+        "capacity": 150,
+        "baselineSold": 61
+      }
+    ]
+  },
+  {
+    "title": "Piano and Poetry: Night Letters",
+    "description": "A pianist improvises behind five poets reading letters they never sent. It is slow, honest and a little funny in places. Sit on cushions up front or chairs at the back, with tea and chin chin on the side table.",
+    "category": "music",
+    "tags": [
+      "piano",
+      "spoken word",
+      "quiet"
+    ],
+    "venue": "The Orange Shed",
+    "area": "Gbagada",
+    "organizer": "Margin Notes",
+    "dayOffset": 30,
+    "startTime": "18:30",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Regular",
+        "priceKobo": 350000,
+        "capacity": 90,
+        "baselineSold": 34
+      }
+    ]
+  },
+  {
+    "title": "Sax on the Lagoon: Sunset Cruise Set",
+    "description": "Board at the terrace jetty for a ninety-minute loop of the lagoon with a saxophonist and a percussionist on the top deck. Drinks and a small chops box come with your ticket. All white or ocean blue looks best in the photos.",
+    "category": "music",
+    "tags": [
+      "saxophone",
+      "cruise",
+      "sunset"
+    ],
+    "venue": "Harbourlight Terrace",
+    "area": "Victoria Island",
+    "organizer": "Blue Hour Sessions",
+    "dayOffset": 45,
+    "startTime": "16:30",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Deck Pass",
+        "priceKobo": 3500000,
+        "capacity": 80,
+        "baselineSold": 74
+      },
+      {
+        "name": "Lounge",
+        "priceKobo": 5000000,
+        "capacity": 20,
+        "baselineSold": 13
+      }
+    ]
+  },
+  {
+    "title": "Percussion Workshop and Jam",
+    "description": "Learn the basic patterns on gangan and shekere with patient teachers, then join an open jam. Instruments are provided and no experience is needed. Children over ten are welcome with an adult.",
+    "category": "music",
+    "tags": [
+      "drumming",
+      "workshop",
+      "beginners"
+    ],
+    "venue": "The Drum Courtyard",
+    "area": "Surulere",
+    "organizer": "Eko Rhythm House",
+    "dayOffset": 3,
+    "startTime": "11:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Participant",
+        "priceKobo": 500000,
+        "capacity": 40,
+        "baselineSold": 22
+      }
+    ]
+  },
+  {
+    "title": "Hip-Hop Cypher: Mainland Edition",
+    "description": "An open cypher for rappers in English, pidgin, Yoruba and Igbo, with a DJ looping classic drums. Sign up at the door for a slot; the best three verses of the night win studio time. Free entry, so arrive early.",
+    "category": "music",
+    "tags": [
+      "hip-hop",
+      "rap",
+      "cypher"
+    ],
+    "venue": "Third Rail Studios",
+    "area": "Yaba",
+    "organizer": "Loudhailer Collective",
+    "dayOffset": 25,
+    "startTime": "16:00",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Free Entry",
+        "priceKobo": 0,
+        "capacity": 250,
+        "baselineSold": 118
+      }
+    ]
+  },
+  {
+    "title": "Candlelit Cello: Solo Recital",
+    "description": "One cellist, one hundred candles and a programme that moves from Bach suites to a new piece inspired by rain on zinc roofs. Please arrive fifteen minutes early, as latecomers wait for the break between works.",
+    "category": "music",
+    "tags": [
+      "cello",
+      "classical",
+      "candlelight"
+    ],
+    "venue": "The Kiln Studio",
+    "area": "Lekki",
+    "organizer": "Adagio Lagos",
+    "dayOffset": 39,
+    "startTime": "18:00",
+    "durationHours": 2,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Seat",
+        "priceKobo": 1800000,
+        "capacity": 60,
+        "baselineSold": 31
+      }
+    ]
+  },
+  {
+    "title": "Country Roads, Lagos Traffic",
+    "description": "A local country band plays the songs your uncle swears by, plus a few originals about Third Mainland at 6 p.m. Lyric sheets are on every table. Denim and boots are optional but appreciated.",
+    "category": "music",
+    "tags": [
+      "country",
+      "covers",
+      "singalong"
+    ],
+    "venue": "The Mosaic Room",
+    "area": "Maryland",
+    "organizer": "Open Mic Republic",
+    "dayOffset": 29,
+    "startTime": "19:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Regular",
+        "priceKobo": 450000,
+        "capacity": 100,
+        "baselineSold": 29
+      }
+    ]
+  },
+  {
+    "title": "Women Who Drum",
+    "description": "An all-woman percussion line-up spanning bata, conga and drum kit, closing with a joint finale of twelve players. There is a small market of handmade instruments and fabric in the foyer.",
+    "category": "music",
+    "tags": [
+      "percussion",
+      "women",
+      "showcase"
+    ],
+    "venue": "The Tamarind Pavilion",
+    "area": "Ikeja",
+    "organizer": "Eko Rhythm House",
+    "dayOffset": 52,
+    "startTime": "17:00",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Regular",
+        "priceKobo": 600000,
+        "capacity": 220,
+        "baselineSold": 87
+      },
+      {
+        "name": "Supporter",
+        "priceKobo": 1500000,
+        "capacity": 40,
+        "baselineSold": 12
+      }
+    ]
+  },
+  {
+    "title": "Open Air Orchestra: Film Themes and Naija Classics",
+    "description": "A thirty-piece youth orchestra plays big screen themes and much loved Nigerian songs arranged for strings and brass. Picnic on the lawn or book a chair near the front. Earplugs for small children are available at the welcome desk.",
+    "category": "music",
+    "tags": [
+      "orchestra",
+      "family",
+      "outdoor"
+    ],
+    "venue": "Tidewater Lawns",
+    "area": "Lekki",
+    "organizer": "Adagio Lagos",
+    "dayOffset": 46,
+    "startTime": "17:30",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Lawn",
+        "priceKobo": 750000,
+        "capacity": 600,
+        "baselineSold": 264
+      },
+      {
+        "name": "Chair",
+        "priceKobo": 1500000,
+        "capacity": 150,
+        "baselineSold": 96
+      },
+      {
+        "name": "Child",
+        "priceKobo": 300000,
+        "capacity": 200,
+        "baselineSold": 71
+      }
+    ]
+  },
+  {
+    "title": "Ajah Unplugged: Neighbourhood Open Mic",
+    "description": "Singers, poets and one very brave violinist get eight minutes each, with a house guitarist ready to back anyone. It is free, friendly and loud with support. Sign up at the gate if you want to perform.",
+    "category": "music",
+    "tags": [
+      "open mic",
+      "community",
+      "acoustic"
+    ],
+    "venue": "Sandfill Yard",
+    "area": "Ajah",
+    "organizer": "Open Mic Republic",
+    "dayOffset": 16,
+    "startTime": "18:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Free Entry",
+        "priceKobo": 0,
+        "capacity": 120,
+        "baselineSold": 52
+      }
+    ]
+  },
+  {
+    "title": "Jollof Trials: Six Cooks, One Pot Each",
+    "description": "Six home cooks fire up firewood pots and you taste every one before voting. Your ticket covers six tasting cups, fried plantain and one protein. Arrive hungry and do not wear white.",
+    "category": "food",
+    "tags": [
+      "jollof",
+      "cook-off",
+      "tasting"
+    ],
+    "venue": "The Copper Yard",
+    "area": "Lekki",
+    "organizer": "Pot & Ladle",
+    "dayOffset": 10,
+    "startTime": "13:00",
+    "durationHours": 5,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Taster",
+        "priceKobo": 800000,
+        "capacity": 300,
+        "baselineSold": 276
+      },
+      {
+        "name": "Judge's Table",
+        "priceKobo": 2500000,
+        "capacity": 20,
+        "baselineSold": 20
+      }
+    ]
+  },
+  {
+    "title": "Slow Brunch in the Garden",
+    "description": "A set three-course brunch with akara benedict, coconut pancakes and suya-spiced chicken and waffles. A guitarist plays softly between the tables. Dress in linen and pastels, and take your time.",
+    "category": "food",
+    "tags": [
+      "brunch",
+      "garden",
+      "cocktails"
+    ],
+    "venue": "Frangipani Garden",
+    "area": "Ikoyi",
+    "organizer": "Long Table Co.",
+    "dayOffset": 3,
+    "startTime": "11:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Brunch Seat",
+        "priceKobo": 2800000,
+        "capacity": 60,
+        "baselineSold": 56
+      }
+    ]
+  },
+  {
+    "title": "Pepper Soup Social",
+    "description": "Goat, catfish and mushroom pepper soups served with agidi or yam, and a heat scale from gentle to regret. Long shared benches make it easy to meet people. Cold drinks are sold separately.",
+    "category": "food",
+    "tags": [
+      "pepper soup",
+      "comfort food",
+      "social"
+    ],
+    "venue": "The Orange Shed",
+    "area": "Gbagada",
+    "organizer": "Naija Table",
+    "dayOffset": 11,
+    "startTime": "13:00",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Bowl Pass",
+        "priceKobo": 650000,
+        "capacity": 110,
+        "baselineSold": 49
+      }
+    ]
+  },
+  {
+    "title": "Small Chops Masterclass",
+    "description": "Roll spring rolls, fry puff-puff that stays round and fold samosas that do not burst. All ingredients and an apron are provided, and you leave with your own box. Good for beginners and side-hustle planners.",
+    "category": "food",
+    "tags": [
+      "cooking class",
+      "small chops",
+      "hands-on"
+    ],
+    "venue": "Cedar Dome",
+    "area": "Ikeja",
+    "organizer": "Flour & Fire Kitchen",
+    "dayOffset": 17,
+    "startTime": "10:00",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Participant",
+        "priceKobo": 1800000,
+        "capacity": 24,
+        "baselineSold": 23
+      }
+    ]
+  },
+  {
+    "title": "Night Market: Grills and Lanterns",
+    "description": "Twenty-five stalls of grilled prawns, kilishi, shawarma, gelato and small-batch hot sauces under strings of lanterns. A DJ keeps it at talking volume. Entry is cheap; bring cash or a charged phone for the vendors.",
+    "category": "food",
+    "tags": [
+      "night market",
+      "street food",
+      "shopping"
+    ],
+    "venue": "Atrium Nine",
+    "area": "Victoria Island",
+    "organizer": "Town Square Events",
+    "dayOffset": 2,
+    "startTime": "17:00",
+    "durationHours": 6,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Entry",
+        "priceKobo": 200000,
+        "capacity": 800,
+        "baselineSold": 341
+      },
+      {
+        "name": "Fast Lane",
+        "priceKobo": 500000,
+        "capacity": 100,
+        "baselineSold": 28
+      }
+    ]
+  },
+  {
+    "title": "Palm Wine and Nkwobi Evening",
+    "description": "Freshly tapped palm wine served in calabash cups beside nkwobi, isi ewu and abacha. A two-man highlife set plays in the corner. Traditional attire gets you an extra cup.",
+    "category": "food",
+    "tags": [
+      "palm wine",
+      "nkwobi",
+      "igbo food"
+    ],
+    "venue": "Stadium View Hall",
+    "area": "Surulere",
+    "organizer": "Naija Table",
+    "dayOffset": 16,
+    "startTime": "18:00",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Regular",
+        "priceKobo": 900000,
+        "capacity": 120,
+        "baselineSold": 67
+      },
+      {
+        "name": "Group of Five",
+        "priceKobo": 4000000,
+        "capacity": 15,
+        "baselineSold": 6
+      }
+    ]
+  },
+  {
+    "title": "Plant-Based Naija: A Vegan Feast",
+    "description": "Efo riro with oyster mushrooms, tofu suya, coconut jollof and tiger nut ice cream. The chefs explain their swaps and share two recipes to take home. No meat, no dairy, no lectures.",
+    "category": "food",
+    "tags": [
+      "vegan",
+      "plant-based",
+      "healthy"
+    ],
+    "venue": "The Paper Lantern",
+    "area": "Yaba",
+    "organizer": "Green Calabash",
+    "dayOffset": 18,
+    "startTime": "13:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Feast",
+        "priceKobo": 1200000,
+        "capacity": 50,
+        "baselineSold": 31
+      }
+    ]
+  },
+  {
+    "title": "Seafood Boil on the Sand",
+    "description": "Crab, prawns, calamari, corn and potatoes tipped straight onto the table with garlic-pepper butter. Gloves and bibs are provided. Come in beach wear and plan to get messy.",
+    "category": "food",
+    "tags": [
+      "seafood",
+      "beach",
+      "boil"
+    ],
+    "venue": "Saltline Beach Club",
+    "area": "Lekki",
+    "organizer": "Long Table Co.",
+    "dayOffset": 25,
+    "startTime": "14:00",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Single Tray",
+        "priceKobo": 3200000,
+        "capacity": 80,
+        "baselineSold": 75
+      },
+      {
+        "name": "Tray for Two",
+        "priceKobo": 5000000,
+        "capacity": 30,
+        "baselineSold": 27
+      }
+    ]
+  },
+  {
+    "title": "Bukka Crawl: Yaba on Foot",
+    "description": "A guided walk through four much loved bukkas for amala and ewedu, beans and dodo, ofada and fresh zobo. Portions are shared, stories are free. Wear flat shoes and expect about three kilometres.",
+    "category": "food",
+    "tags": [
+      "food tour",
+      "walking",
+      "local"
+    ],
+    "venue": "Circuit Hub Forecourt",
+    "area": "Yaba",
+    "organizer": "Chop Route Tours",
+    "dayOffset": 24,
+    "startTime": "12:00",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Walker",
+        "priceKobo": 1400000,
+        "capacity": 16,
+        "baselineSold": 16
+      }
+    ]
+  },
+  {
+    "title": "Ofada in Leaves: A Long Family Lunch",
+    "description": "Local ofada rice wrapped in leaves with ayamase, assorted meats and boiled eggs, cooked outdoors over charcoal. There is a children's portion and plenty of shade. Takeaway packs are available while the pot lasts.",
+    "category": "food",
+    "tags": [
+      "ofada",
+      "local rice",
+      "family lunch"
+    ],
+    "venue": "Canal View Gardens",
+    "area": "Festac",
+    "organizer": "Naija Table",
+    "dayOffset": 32,
+    "startTime": "12:30",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Plate",
+        "priceKobo": 500000,
+        "capacity": 200,
+        "baselineSold": 91
+      },
+      {
+        "name": "Child Plate",
+        "priceKobo": 250000,
+        "capacity": 80,
+        "baselineSold": 22
+      }
+    ]
+  },
+  {
+    "title": "Coffee Cupping: Beans from the Highlands",
+    "description": "Slurp your way through five African single origins, including a Mambilla lot, and learn to name what you taste. A pastry plate is included. Please skip strong perfume so everyone can smell the cups.",
+    "category": "food",
+    "tags": [
+      "coffee",
+      "tasting",
+      "workshop"
+    ],
+    "venue": "Almond House",
+    "area": "Ikoyi",
+    "organizer": "Morning Roast Society",
+    "dayOffset": 31,
+    "startTime": "10:00",
+    "durationHours": 2,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Seat",
+        "priceKobo": 1000000,
+        "capacity": 20,
+        "baselineSold": 13
+      }
+    ]
+  },
+  {
+    "title": "Cocktail Lab: Zobo, Kunu and Friends",
+    "description": "A bartender shows you how to turn zobo, kunu and tamarind into three drinks worth serving to guests, with or without alcohol. You shake your own and taste as you go. Snacks of spiced nuts and plantain chips.",
+    "category": "food",
+    "tags": [
+      "cocktails",
+      "mocktails",
+      "class"
+    ],
+    "venue": "The Brass Parrot",
+    "area": "Victoria Island",
+    "organizer": "Shaker Guild",
+    "dayOffset": 8,
+    "startTime": "18:30",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Participant",
+        "priceKobo": 2200000,
+        "capacity": 30,
+        "baselineSold": 28
+      }
+    ]
+  },
+  {
+    "title": "Suya Summit",
+    "description": "Four suya masters from across the city set up side by side with beef, ram, chicken and kidney. Your pass gets you four portions with onions, cabbage and extra yaji. Afrobeats playlist, no dress code, plenty of water.",
+    "category": "food",
+    "tags": [
+      "suya",
+      "barbecue",
+      "rooftop"
+    ],
+    "venue": "Allen Arcade Rooftop",
+    "area": "Ikeja",
+    "organizer": "Pot & Ladle",
+    "dayOffset": 23,
+    "startTime": "17:30",
+    "durationHours": 5,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Suya Pass",
+        "priceKobo": 750000,
+        "capacity": 250,
+        "baselineSold": 233
+      }
+    ]
+  },
+  {
+    "title": "Bake Sale and Cake Decorating Fair",
+    "description": "Home bakers sell chin chin, banana bread and celebration cakes, with a live decorating bench for anyone who wants to try a piping bag. Free to walk in; pay the bakers directly.",
+    "category": "food",
+    "tags": [
+      "baking",
+      "cakes",
+      "market"
+    ],
+    "venue": "Crossroads Event Centre",
+    "area": "Maryland",
+    "organizer": "Flour & Fire Kitchen",
+    "dayOffset": 38,
+    "startTime": "11:00",
+    "durationHours": 6,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Free Entry",
+        "priceKobo": 0,
+        "capacity": 400,
+        "baselineSold": 97
+      }
+    ]
+  },
+  {
+    "title": "Chef's Counter: Seven Courses from the Delta",
+    "description": "Seven courses that travel through the Niger Delta: fisherman soup reimagined, smoked periwinkle, starch and banga, and a plantain dessert with scent leaf. Twelve seats face the pass. Smart dress, and tell us about allergies when you book.",
+    "category": "food",
+    "tags": [
+      "fine dining",
+      "tasting menu",
+      "delta cuisine"
+    ],
+    "venue": "Almond House",
+    "area": "Ikoyi",
+    "organizer": "Long Table Co.",
+    "dayOffset": 37,
+    "startTime": "19:30",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Counter Seat",
+        "priceKobo": 5000000,
+        "capacity": 12,
+        "baselineSold": 12
+      }
+    ]
+  },
+  {
+    "title": "Lagos Street Food Fair",
+    "description": "Forty vendors serving boli and fish, masa, ewa agoyin, asun tacos and frozen yoghurt, plus a children's corner and table tennis. Gate fee goes towards seating and waste bins. Bring a refillable bottle.",
+    "category": "food",
+    "tags": [
+      "street food",
+      "fair",
+      "family"
+    ],
+    "venue": "Greenfield Sports Courts",
+    "area": "Surulere",
+    "organizer": "Town Square Events",
+    "dayOffset": 45,
+    "startTime": "12:00",
+    "durationHours": 8,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Gate",
+        "priceKobo": 150000,
+        "capacity": 2000,
+        "baselineSold": 612
+      }
+    ]
+  },
+  {
+    "title": "Brunch and Paint Palette",
+    "description": "Eat French toast and peppered gizzard, then paint a market scene with step-by-step help. Canvas, paints and one mimosa are included. No talent required, and you take your work home.",
+    "category": "food",
+    "tags": [
+      "brunch",
+      "painting",
+      "friends"
+    ],
+    "venue": "Mango Court",
+    "area": "Lekki",
+    "organizer": "Long Table Co.",
+    "dayOffset": 52,
+    "startTime": "11:30",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Seat",
+        "priceKobo": 2500000,
+        "capacity": 45,
+        "baselineSold": 19
+      }
+    ]
+  },
+  {
+    "title": "Northern Table: Masa, Miyan Taushe and Kunun Aya",
+    "description": "A shared table of masa with miyan taushe, tuwo, dates and kunun aya, hosted by cooks from the north of the country. Everyone is welcome and seating is communal. Modest dress is appreciated.",
+    "category": "food",
+    "tags": [
+      "northern cuisine",
+      "sharing",
+      "community"
+    ],
+    "venue": "Hillview Hall",
+    "area": "Gbagada",
+    "organizer": "Naija Table",
+    "dayOffset": 22,
+    "startTime": "18:30",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Contribution",
+        "priceKobo": 500000,
+        "capacity": 100,
+        "baselineSold": 44
+      }
+    ]
+  },
+  {
+    "title": "Ice Cream and Gelato Day",
+    "description": "Makers bring soursop, coconut, chocolate and even jollof flavoured scoops, if you dare. Your wristband covers five tasters and there is a bouncing castle for the little ones.",
+    "category": "food",
+    "tags": [
+      "dessert",
+      "ice cream",
+      "kids"
+    ],
+    "venue": "Coral Gate Centre",
+    "area": "Ajah",
+    "organizer": "Sweet Harmattan",
+    "dayOffset": 39,
+    "startTime": "13:00",
+    "durationHours": 5,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Tasting Band",
+        "priceKobo": 400000,
+        "capacity": 300,
+        "baselineSold": 132
+      }
+    ]
+  },
+  {
+    "title": "Grilled Fish on the Terrace",
+    "description": "Whole croaker and tilapia off the coals with yam chips, plantain and three sauces, served facing the water. An after-work crowd, a mellow selector and happy-hour chapman until eight.",
+    "category": "food",
+    "tags": [
+      "grilled fish",
+      "terrace",
+      "after work"
+    ],
+    "venue": "Harbourlight Terrace",
+    "area": "Victoria Island",
+    "organizer": "Pot & Ladle",
+    "dayOffset": 44,
+    "startTime": "18:00",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Fish Plate",
+        "priceKobo": 1500000,
+        "capacity": 90,
+        "baselineSold": 34
+      },
+      {
+        "name": "Table for Four",
+        "priceKobo": 4800000,
+        "capacity": 15,
+        "baselineSold": 7
+      }
+    ]
+  },
+  {
+    "title": "Home Cooks' Recipe Swap",
+    "description": "Bring a dish and the recipe card, leave with ten new ideas for weeknight dinners. We provide plates, water and a printed booklet of everyone's recipes afterwards. Free, but please register so we set enough chairs.",
+    "category": "food",
+    "tags": [
+      "community",
+      "recipes",
+      "potluck"
+    ],
+    "venue": "The Paper Lantern",
+    "area": "Yaba",
+    "organizer": "Green Calabash",
+    "dayOffset": 10,
+    "startTime": "15:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Free Entry",
+        "priceKobo": 0,
+        "capacity": 50,
+        "baselineSold": 50
+      }
+    ]
+  },
+  {
+    "title": "Native Soups Festival",
+    "description": "Afang, oha, gbegiri, edikang ikong and more, each with your choice of swallow. Cooks compete for the people's ladle, and there is a pounded yam demonstration every hour. Wash stations at every corner.",
+    "category": "food",
+    "tags": [
+      "soups",
+      "swallow",
+      "festival"
+    ],
+    "venue": "Fourth Avenue Hall",
+    "area": "Festac",
+    "organizer": "Naija Table",
+    "dayOffset": 31,
+    "startTime": "13:00",
+    "durationHours": 6,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Three Soups",
+        "priceKobo": 700000,
+        "capacity": 250,
+        "baselineSold": 103
+      },
+      {
+        "name": "All Soups",
+        "priceKobo": 1200000,
+        "capacity": 100,
+        "baselineSold": 41
+      }
+    ]
+  },
+  {
+    "title": "Amapiano Till Sunrise",
+    "description": "Three DJs and a live log-drum player take turns until the sky goes pale. There is a shaded smoking yard, a water station and a late plate of yamarita around 3 a.m. Dress to impress; no slippers.",
+    "category": "nightlife",
+    "tags": [
+      "amapiano",
+      "club",
+      "all night"
+    ],
+    "venue": "Velvet Gecko",
+    "area": "Victoria Island",
+    "organizer": "Afterglow Nights",
+    "dayOffset": 2,
+    "startTime": "22:00",
+    "durationHours": 7,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Early Bird",
+        "priceKobo": 500000,
+        "capacity": 100,
+        "baselineSold": 100
+      },
+      {
+        "name": "Regular",
+        "priceKobo": 1000000,
+        "capacity": 300,
+        "baselineSold": 271
+      },
+      {
+        "name": "VIP Booth",
+        "priceKobo": 5000000,
+        "capacity": 12,
+        "baselineSold": 11
+      }
+    ]
+  },
+  {
+    "title": "Neon Jungle: Glow Paint Party",
+    "description": "UV lights, body paint artists at the door and a jungle of hanging vines to get lost in. The music swings between Afrobeats, dancehall and baile funk. Wear white and nothing you want to keep clean.",
+    "category": "nightlife",
+    "tags": [
+      "glow party",
+      "paint",
+      "dance"
+    ],
+    "venue": "Ember Room",
+    "area": "Lekki",
+    "organizer": "Afterglow Nights",
+    "dayOffset": 10,
+    "startTime": "22:00",
+    "durationHours": 6,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Regular",
+        "priceKobo": 800000,
+        "capacity": 250,
+        "baselineSold": 235
+      },
+      {
+        "name": "Paint Kit Bundle",
+        "priceKobo": 1200000,
+        "capacity": 80,
+        "baselineSold": 36
+      }
+    ]
+  },
+  {
+    "title": "Old School Owambe Disco",
+    "description": "The hits your parents danced to at every party, played loud with a hype man who will call your name. Aso ebi colour is emerald green, and jollof with small chops arrives at midnight.",
+    "category": "nightlife",
+    "tags": [
+      "owambe",
+      "throwback",
+      "party"
+    ],
+    "venue": "Runway Hall",
+    "area": "Ikeja",
+    "organizer": "Owambe Revival",
+    "dayOffset": 3,
+    "startTime": "22:00",
+    "durationHours": 5,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Regular",
+        "priceKobo": 700000,
+        "capacity": 300,
+        "baselineSold": 141
+      },
+      {
+        "name": "Table for Eight",
+        "priceKobo": 5000000,
+        "capacity": 20,
+        "baselineSold": 13
+      }
+    ]
+  },
+  {
+    "title": "Rooftop Silent Disco",
+    "description": "Three channels of headphones: Afrobeats on red, house on blue, noughties R&B on green. Watch the whole roof sing three different choruses at once. Bring a valid ID for the headset deposit.",
+    "category": "nightlife",
+    "tags": [
+      "silent disco",
+      "rooftop",
+      "headphones"
+    ],
+    "venue": "The Indigo Loft",
+    "area": "Victoria Island",
+    "organizer": "Quiet Riot",
+    "dayOffset": 16,
+    "startTime": "22:00",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Headset Pass",
+        "priceKobo": 900000,
+        "capacity": 180,
+        "baselineSold": 172
+      }
+    ]
+  },
+  {
+    "title": "Dancehall Basement",
+    "description": "Low ceiling, big bass bins and two selectors who have not stopped arguing about the best riddim. Sweaty in the best way, with cold drinks at the hatch. Casual wear and dancing shoes.",
+    "category": "nightlife",
+    "tags": [
+      "dancehall",
+      "bashment",
+      "underground"
+    ],
+    "venue": "Third Rail Studios",
+    "area": "Yaba",
+    "organizer": "Upsetter Lagos",
+    "dayOffset": 9,
+    "startTime": "22:00",
+    "durationHours": 5,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Door",
+        "priceKobo": 400000,
+        "capacity": 160,
+        "baselineSold": 74
+      }
+    ]
+  },
+  {
+    "title": "White Linen Beach Party",
+    "description": "A bonfire, a sand floor and a DJ booth built on a fishing boat. All white dress code, strictly enforced with love. Grilled prawns and coconut drinks are sold until four.",
+    "category": "nightlife",
+    "tags": [
+      "beach party",
+      "all white",
+      "afrobeats"
+    ],
+    "venue": "Saltline Beach Club",
+    "area": "Lekki",
+    "organizer": "Low Tide Live",
+    "dayOffset": 17,
+    "startTime": "22:00",
+    "durationHours": 6,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Regular",
+        "priceKobo": 1500000,
+        "capacity": 350,
+        "baselineSold": 322
+      },
+      {
+        "name": "Beach Bed",
+        "priceKobo": 5000000,
+        "capacity": 15,
+        "baselineSold": 15
+      }
+    ]
+  },
+  {
+    "title": "Gbedu at the Junction",
+    "description": "Street-pop all night with dance crews jumping in on the hour. Ladies and gentlemen queue together and pay the same. Asun, fries and very cold drinks at the side bar.",
+    "category": "nightlife",
+    "tags": [
+      "street pop",
+      "gbedu",
+      "mainland"
+    ],
+    "venue": "Crossroads Event Centre",
+    "area": "Maryland",
+    "organizer": "Eko Rhythm House",
+    "dayOffset": 23,
+    "startTime": "22:00",
+    "durationHours": 5,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Regular",
+        "priceKobo": 300000,
+        "capacity": 400,
+        "baselineSold": 176
+      },
+      {
+        "name": "VIP",
+        "priceKobo": 1000000,
+        "capacity": 60,
+        "baselineSold": 19
+      }
+    ]
+  },
+  {
+    "title": "Deep House Members' Night",
+    "description": "A small room, a warm sound system and four hours of patient, rolling house from two resident selectors. Phone cameras get a sticker at the door. Smart casual in dark colours.",
+    "category": "nightlife",
+    "tags": [
+      "deep house",
+      "electronic",
+      "late"
+    ],
+    "venue": "Bellwether Hall",
+    "area": "Ikoyi",
+    "organizer": "Quiet Riot",
+    "dayOffset": 24,
+    "startTime": "22:30",
+    "durationHours": 5,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Entry",
+        "priceKobo": 1500000,
+        "capacity": 120,
+        "baselineSold": 58
+      }
+    ]
+  },
+  {
+    "title": "R&B Slow Jams Till Late",
+    "description": "Noughties slow jams, soft lights and a dedication box for the shy. A small dance floor sits between tables of peppered snail and plantain. Come with someone or make a new friend.",
+    "category": "nightlife",
+    "tags": [
+      "r&b",
+      "slow jams",
+      "couples"
+    ],
+    "venue": "Stadium View Hall",
+    "area": "Surulere",
+    "organizer": "Velour Sound",
+    "dayOffset": 30,
+    "startTime": "22:00",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Single",
+        "priceKobo": 500000,
+        "capacity": 150,
+        "baselineSold": 62
+      },
+      {
+        "name": "Couple",
+        "priceKobo": 900000,
+        "capacity": 60,
+        "baselineSold": 24
+      }
+    ]
+  },
+  {
+    "title": "Afrohouse Warehouse",
+    "description": "An industrial shed, haze, a single red light and Afrohouse that builds for hours. There is a chill-out corner with mats and free water. Comfortable clothes beat fashion tonight.",
+    "category": "nightlife",
+    "tags": [
+      "afrohouse",
+      "warehouse",
+      "rave"
+    ],
+    "venue": "The Orange Shed",
+    "area": "Gbagada",
+    "organizer": "Afterglow Nights",
+    "dayOffset": 31,
+    "startTime": "23:00",
+    "durationHours": 6,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Early Bird",
+        "priceKobo": 400000,
+        "capacity": 100,
+        "baselineSold": 92
+      },
+      {
+        "name": "Regular",
+        "priceKobo": 700000,
+        "capacity": 300,
+        "baselineSold": 118
+      }
+    ]
+  },
+  {
+    "title": "Throwback Naija 2000s Party",
+    "description": "Every dance step you swore you had forgotten, from the days of ringtone rap and video countdowns. Dress like your old music video. A prize goes to the best outfit at 1 a.m.",
+    "category": "nightlife",
+    "tags": [
+      "throwback",
+      "2000s",
+      "naija pop"
+    ],
+    "venue": "The Tamarind Pavilion",
+    "area": "Ikeja",
+    "organizer": "Owambe Revival",
+    "dayOffset": 37,
+    "startTime": "22:00",
+    "durationHours": 5,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Regular",
+        "priceKobo": 600000,
+        "capacity": 280,
+        "baselineSold": 104
+      }
+    ]
+  },
+  {
+    "title": "Lagoon Lights: Party Cruise",
+    "description": "A double-deck boat, two DJs and the Third Mainland lights sliding past. Boarding closes at 10:30 sharp because the captain does not wait. Life jackets are provided and welcome drinks are included.",
+    "category": "nightlife",
+    "tags": [
+      "boat party",
+      "cruise",
+      "dj"
+    ],
+    "venue": "Harbourlight Terrace",
+    "area": "Victoria Island",
+    "organizer": "Low Tide Live",
+    "dayOffset": 38,
+    "startTime": "22:00",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Main Deck",
+        "priceKobo": 2500000,
+        "capacity": 150,
+        "baselineSold": 139
+      },
+      {
+        "name": "Upper Deck",
+        "priceKobo": 4500000,
+        "capacity": 40,
+        "baselineSold": 36
+      }
+    ]
+  },
+  {
+    "title": "Karaoke After Hours",
+    "description": "A thick songbook, a patient host and a crowd that claps even when you miss the bridge. Private booths are available for groups who want to rehearse their drama first.",
+    "category": "nightlife",
+    "tags": [
+      "karaoke",
+      "singalong",
+      "casual"
+    ],
+    "venue": "Mango Court",
+    "area": "Lekki",
+    "organizer": "Open Mic Republic",
+    "dayOffset": 1,
+    "startTime": "22:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Entry",
+        "priceKobo": 300000,
+        "capacity": 100,
+        "baselineSold": 47
+      },
+      {
+        "name": "Booth for Six",
+        "priceKobo": 3000000,
+        "capacity": 6,
+        "baselineSold": 2
+      }
+    ]
+  },
+  {
+    "title": "Highlife and Palm Wine Lock-In",
+    "description": "A DJ with crates of highlife and ikwokirikwo records keeps the older crowd and their curious children dancing together. Palm wine is served from gourds and isi ewu comes out at midnight.",
+    "category": "nightlife",
+    "tags": [
+      "highlife",
+      "palm wine",
+      "vintage"
+    ],
+    "venue": "Fourth Avenue Hall",
+    "area": "Festac",
+    "organizer": "Palmwine Sessions",
+    "dayOffset": 44,
+    "startTime": "22:00",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Regular",
+        "priceKobo": 400000,
+        "capacity": 200,
+        "baselineSold": 58
+      }
+    ]
+  },
+  {
+    "title": "Ajah Block Party After Dark",
+    "description": "An open-air party with a truck-mounted stage, fire dancers and grills going all night. Wristbands at the gate, security throughout, and a marked parking field. Sneakers recommended.",
+    "category": "nightlife",
+    "tags": [
+      "block party",
+      "outdoor",
+      "afrobeats"
+    ],
+    "venue": "Lagoon Breeze Arena",
+    "area": "Ajah",
+    "organizer": "Town Square Events",
+    "dayOffset": 45,
+    "startTime": "22:00",
+    "durationHours": 5,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Wristband",
+        "priceKobo": 350000,
+        "capacity": 900,
+        "baselineSold": 315
+      },
+      {
+        "name": "Fast Entry",
+        "priceKobo": 800000,
+        "capacity": 120,
+        "baselineSold": 33
+      }
+    ]
+  },
+  {
+    "title": "Masquerade Ball: Faces of Lagos",
+    "description": "Masks on at the door, black tie or rich native wear, and a string trio before the DJ takes over. Canapés circulate until midnight and the unmasking happens at two.",
+    "category": "nightlife",
+    "tags": [
+      "masked ball",
+      "formal",
+      "glamour"
+    ],
+    "venue": "Bellwether Hall",
+    "area": "Ikoyi",
+    "organizer": "Owambe Revival",
+    "dayOffset": 52,
+    "startTime": "22:00",
+    "durationHours": 5,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Guest",
+        "priceKobo": 3500000,
+        "capacity": 200,
+        "baselineSold": 88
+      },
+      {
+        "name": "Patron Table",
+        "priceKobo": 5000000,
+        "capacity": 40,
+        "baselineSold": 12
+      }
+    ]
+  },
+  {
+    "title": "Kizomba and Salsa Social",
+    "description": "A beginner lesson opens the night, then the floor is social until two. Partners rotate during the lesson, so come alone if you like. Bring a towel and shoes that can spin.",
+    "category": "nightlife",
+    "tags": [
+      "salsa",
+      "kizomba",
+      "partner dance"
+    ],
+    "venue": "Akoka Commons Hall",
+    "area": "Yaba",
+    "organizer": "Two Left Feet",
+    "dayOffset": 51,
+    "startTime": "22:00",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Entry",
+        "priceKobo": 500000,
+        "capacity": 140,
+        "baselineSold": 66
+      }
+    ]
+  },
+  {
+    "title": "Retro Funk Roller Disco",
+    "description": "Skate laps under a mirror ball to funk and boogie, or cheer from the rail. Skate hire and socks are included, and marshals help wobbly beginners. Big hair welcome.",
+    "category": "nightlife",
+    "tags": [
+      "roller skating",
+      "funk",
+      "retro"
+    ],
+    "venue": "Cedar Dome",
+    "area": "Ikeja",
+    "organizer": "Quiet Riot",
+    "dayOffset": 17,
+    "startTime": "22:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Skate Pass",
+        "priceKobo": 1100000,
+        "capacity": 90,
+        "baselineSold": 85
+      },
+      {
+        "name": "Spectator",
+        "priceKobo": 400000,
+        "capacity": 100,
+        "baselineSold": 21
+      }
+    ]
+  },
+  {
+    "title": "Ship It: Backend Engineers' Meetup",
+    "description": "Two talks on keeping payment systems honest: idempotency keys that actually work, and reading a Postgres query plan without fear. Short demos follow, then puff-puff and arguments about queues. Bring your war stories.",
+    "category": "tech",
+    "tags": [
+      "backend",
+      "engineering",
+      "meetup"
+    ],
+    "venue": "Circuit Hub",
+    "area": "Yaba",
+    "organizer": "Stack Lagos",
+    "dayOffset": 1,
+    "startTime": "18:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Free RSVP",
+        "priceKobo": 0,
+        "capacity": 150,
+        "baselineSold": 150
+      }
+    ]
+  },
+  {
+    "title": "Frontend Night: Performance on 3G",
+    "description": "We profile real pages on a throttled connection and cut them down live. Expect image budgets, server rendering trade-offs and a few humbling waterfall charts. Laptops optional, snacks provided.",
+    "category": "tech",
+    "tags": [
+      "frontend",
+      "web performance",
+      "react"
+    ],
+    "venue": "Third Rail Studios",
+    "area": "Yaba",
+    "organizer": "Stack Lagos",
+    "dayOffset": 13,
+    "startTime": "18:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Free RSVP",
+        "priceKobo": 0,
+        "capacity": 120,
+        "baselineSold": 81
+      }
+    ]
+  },
+  {
+    "title": "Product Managers' Roundtable: Saying No",
+    "description": "Small tables, one hard prompt each: how do you turn down a feature the founder loves? A facilitator keeps things moving and notes are shared afterwards. Capped at forty so everyone speaks.",
+    "category": "tech",
+    "tags": [
+      "product management",
+      "roundtable",
+      "career"
+    ],
+    "venue": "Atrium Nine",
+    "area": "Victoria Island",
+    "organizer": "Roadmap Circle",
+    "dayOffset": 7,
+    "startTime": "18:30",
+    "durationHours": 2,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Seat",
+        "priceKobo": 500000,
+        "capacity": 40,
+        "baselineSold": 37
+      }
+    ]
+  },
+  {
+    "title": "Data Engineering Deep Dive",
+    "description": "A walk through a warehouse migration that went wrong twice before it went right, with the diagrams to prove it. Followed by a clinic where you can bring your slowest job. Light refreshments.",
+    "category": "tech",
+    "tags": [
+      "data",
+      "pipelines",
+      "analytics"
+    ],
+    "venue": "Almond House",
+    "area": "Ikoyi",
+    "organizer": "Pipeline Guild",
+    "dayOffset": 15,
+    "startTime": "17:30",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Attendee",
+        "priceKobo": 300000,
+        "capacity": 80,
+        "baselineSold": 39
+      }
+    ]
+  },
+  {
+    "title": "Build Your First AI Search",
+    "description": "A hands-on day building search over your own documents: embeddings, ranking and the failure cases nobody demos. Bring a laptop with a code editor; lunch and a starter repository are included.",
+    "category": "tech",
+    "tags": [
+      "ai",
+      "search",
+      "workshop"
+    ],
+    "venue": "Circuit Hub",
+    "area": "Yaba",
+    "organizer": "Stack Lagos",
+    "dayOffset": 10,
+    "startTime": "10:00",
+    "durationHours": 6,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Student",
+        "priceKobo": 500000,
+        "capacity": 30,
+        "baselineSold": 30
+      },
+      {
+        "name": "Professional",
+        "priceKobo": 2000000,
+        "capacity": 40,
+        "baselineSold": 38
+      }
+    ]
+  },
+  {
+    "title": "Design Critique Club",
+    "description": "Five designers put real screens on the wall and get kind, direct critique. Sign up to present or just come to sharpen your eye. Sparkling zobo and groundnuts on the house.",
+    "category": "tech",
+    "tags": [
+      "ux",
+      "design",
+      "feedback"
+    ],
+    "venue": "The Kiln Studio",
+    "area": "Lekki",
+    "organizer": "Pixel Palaver",
+    "dayOffset": 12,
+    "startTime": "18:00",
+    "durationHours": 2,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Free RSVP",
+        "priceKobo": 0,
+        "capacity": 45,
+        "baselineSold": 28
+      }
+    ]
+  },
+  {
+    "title": "Fintech Founders' Office Hours",
+    "description": "Fifteen-minute slots with operators who have handled licensing, fraud and reconciliation at scale. Arrive with one specific question. Open networking with drinks fills the gaps.",
+    "category": "tech",
+    "tags": [
+      "fintech",
+      "startups",
+      "mentoring"
+    ],
+    "venue": "The Indigo Loft",
+    "area": "Victoria Island",
+    "organizer": "Seedbed Network",
+    "dayOffset": 21,
+    "startTime": "17:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Founder Slot",
+        "priceKobo": 1000000,
+        "capacity": 36,
+        "baselineSold": 34
+      },
+      {
+        "name": "Observer",
+        "priceKobo": 400000,
+        "capacity": 60,
+        "baselineSold": 17
+      }
+    ]
+  },
+  {
+    "title": "Cloud Without Tears",
+    "description": "Where the money leaks in a small team's cloud bill, and how to stop it without a platform team. Includes a live teardown of a sample invoice and a checklist to take back to work.",
+    "category": "tech",
+    "tags": [
+      "cloud",
+      "devops",
+      "cost"
+    ],
+    "venue": "The Tamarind Pavilion",
+    "area": "Ikeja",
+    "organizer": "Pipeline Guild",
+    "dayOffset": 27,
+    "startTime": "18:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Attendee",
+        "priceKobo": 250000,
+        "capacity": 150,
+        "baselineSold": 52
+      }
+    ]
+  },
+  {
+    "title": "Women in Code: Lightning Talks",
+    "description": "Eight five-minute talks on anything from debugging radios to negotiating a remote offer. First-time speakers get a coach the week before. Everyone is welcome to listen and cheer.",
+    "category": "tech",
+    "tags": [
+      "women in tech",
+      "lightning talks",
+      "community"
+    ],
+    "venue": "The Copper Yard",
+    "area": "Lekki",
+    "organizer": "She Compiles",
+    "dayOffset": 22,
+    "startTime": "18:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Free RSVP",
+        "priceKobo": 0,
+        "capacity": 160,
+        "baselineSold": 94
+      }
+    ]
+  },
+  {
+    "title": "Cybersecurity Capture the Flag",
+    "description": "Teams of up to four race through web, crypto and forensics puzzles, with a beginners' track and hints for points. Power and backup internet are sorted; bring your own machine.",
+    "category": "tech",
+    "tags": [
+      "security",
+      "ctf",
+      "competition"
+    ],
+    "venue": "Akoka Commons Hall",
+    "area": "Yaba",
+    "organizer": "Red Kola Security",
+    "dayOffset": 24,
+    "startTime": "10:00",
+    "durationHours": 8,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Player",
+        "priceKobo": 400000,
+        "capacity": 200,
+        "baselineSold": 183
+      }
+    ]
+  },
+  {
+    "title": "Mobile Makers: Offline-First Apps",
+    "description": "Designing apps that survive dead zones: local storage, sync conflicts and honest loading states. One talk, one live-coding segment and plenty of questions. Sandwiches and water provided.",
+    "category": "tech",
+    "tags": [
+      "mobile",
+      "offline",
+      "android"
+    ],
+    "venue": "The Orange Shed",
+    "area": "Gbagada",
+    "organizer": "Stack Lagos",
+    "dayOffset": 35,
+    "startTime": "17:30",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Attendee",
+        "priceKobo": 200000,
+        "capacity": 90,
+        "baselineSold": 33
+      }
+    ]
+  },
+  {
+    "title": "Demo Night: Side Projects Only",
+    "description": "Ten builders, four minutes each, no pitch decks allowed. The audience votes for the most useful and the most delightfully useless. Grab a plate of suya and find a collaborator.",
+    "category": "tech",
+    "tags": [
+      "demo day",
+      "side projects",
+      "makers"
+    ],
+    "venue": "Palmgrove Courtyard",
+    "area": "Lekki",
+    "organizer": "Seedbed Network",
+    "dayOffset": 29,
+    "startTime": "18:30",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Entry",
+        "priceKobo": 350000,
+        "capacity": 130,
+        "baselineSold": 119
+      }
+    ]
+  },
+  {
+    "title": "Hardware Hangout: Soldering for Beginners",
+    "description": "Build a blinking badge and learn why your first joint looks like a tiny potato. Irons, boards and safety glasses are provided. Ages fourteen and up.",
+    "category": "tech",
+    "tags": [
+      "hardware",
+      "electronics",
+      "hands-on"
+    ],
+    "venue": "The Drum Courtyard",
+    "area": "Surulere",
+    "organizer": "Solder Club",
+    "dayOffset": 38,
+    "startTime": "11:00",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Kit and Seat",
+        "priceKobo": 1200000,
+        "capacity": 25,
+        "baselineSold": 24
+      }
+    ]
+  },
+  {
+    "title": "Careers Clinic: Getting Hired Remote",
+    "description": "Hiring managers review CVs and portfolios, run mock interviews and explain what gets a reply. Print two copies or bring a laptop. Smart casual; first impressions are practice too.",
+    "category": "tech",
+    "tags": [
+      "careers",
+      "remote work",
+      "cv"
+    ],
+    "venue": "Runway Hall",
+    "area": "Ikeja",
+    "organizer": "Seedbed Network",
+    "dayOffset": 40,
+    "startTime": "17:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Free RSVP",
+        "priceKobo": 0,
+        "capacity": 200,
+        "baselineSold": 200
+      }
+    ]
+  },
+  {
+    "title": "API Design Summit",
+    "description": "A single-track day on versioning, webhooks, pagination and documentation people will read. Lunch, two coffee breaks and a closing panel on breaking changes are included.",
+    "category": "tech",
+    "tags": [
+      "api",
+      "architecture",
+      "conference"
+    ],
+    "venue": "Atrium Nine",
+    "area": "Victoria Island",
+    "organizer": "Stack Lagos",
+    "dayOffset": 45,
+    "startTime": "09:30",
+    "durationHours": 8,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Early Bird",
+        "priceKobo": 1500000,
+        "capacity": 100,
+        "baselineSold": 100
+      },
+      {
+        "name": "Regular",
+        "priceKobo": 2500000,
+        "capacity": 200,
+        "baselineSold": 74
+      },
+      {
+        "name": "Company Pass",
+        "priceKobo": 5000000,
+        "capacity": 40,
+        "baselineSold": 9
+      }
+    ]
+  },
+  {
+    "title": "Game Jam Kickoff",
+    "description": "Form a team, hear the secret theme and sketch your idea before the two-day build. Artists, writers and sound people are as wanted as programmers. Pizza and a warm welcome.",
+    "category": "tech",
+    "tags": [
+      "games",
+      "game jam",
+      "creative"
+    ],
+    "venue": "The Mosaic Room",
+    "area": "Maryland",
+    "organizer": "Pixel Palaver",
+    "dayOffset": 16,
+    "startTime": "17:00",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Jammer",
+        "priceKobo": 300000,
+        "capacity": 80,
+        "baselineSold": 41
+      }
+    ]
+  },
+  {
+    "title": "Open Source First-Timers Sprint",
+    "description": "Make your first pull request with a mentor beside you. We pre-pick friendly issues in documentation, translation and code. Bring a laptop; breakfast and data are on us.",
+    "category": "tech",
+    "tags": [
+      "open source",
+      "contributing",
+      "beginners"
+    ],
+    "venue": "Coral Gate Centre",
+    "area": "Ajah",
+    "organizer": "She Compiles",
+    "dayOffset": 31,
+    "startTime": "10:00",
+    "durationHours": 5,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Free RSVP",
+        "priceKobo": 0,
+        "capacity": 60,
+        "baselineSold": 35
+      }
+    ]
+  },
+  {
+    "title": "Accessibility Matters: Web for Everyone",
+    "description": "A screen reader user walks us through popular local sites and narrates what works and what does not. Then we fix three common mistakes together. Step-free venue and captions on the big screen.",
+    "category": "tech",
+    "tags": [
+      "accessibility",
+      "web",
+      "design"
+    ],
+    "venue": "Bellwether Hall",
+    "area": "Ikoyi",
+    "organizer": "Pixel Palaver",
+    "dayOffset": 41,
+    "startTime": "18:00",
+    "durationHours": 2,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Attendee",
+        "priceKobo": 200000,
+        "capacity": 70,
+        "baselineSold": 26
+      }
+    ]
+  },
+  {
+    "title": "Ink and Indigo: Adire Dyeing Workshop",
+    "description": "Tie, fold and paint with cassava resist, then dip your own two yards in natural indigo. A master dyer from a family of dyers leads the session. Wear old clothes; your hands will be blue for days.",
+    "category": "art",
+    "tags": [
+      "adire",
+      "textile",
+      "workshop"
+    ],
+    "venue": "The Drum Courtyard",
+    "area": "Surulere",
+    "organizer": "Indigo Hands",
+    "dayOffset": 10,
+    "startTime": "10:00",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Participant",
+        "priceKobo": 1500000,
+        "capacity": 25,
+        "baselineSold": 25
+      }
+    ]
+  },
+  {
+    "title": "Young Painters' Open Studio",
+    "description": "Twelve painters open their workspaces, talk through unfinished canvases and sell small works from ₦5,000. A free and unhurried way to start collecting. Refreshments by donation.",
+    "category": "art",
+    "tags": [
+      "painting",
+      "exhibition",
+      "emerging artists"
+    ],
+    "venue": "The Paper Lantern",
+    "area": "Yaba",
+    "organizer": "Canvas Commons",
+    "dayOffset": 3,
+    "startTime": "12:00",
+    "durationHours": 6,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Free Entry",
+        "priceKobo": 0,
+        "capacity": 200,
+        "baselineSold": 63
+      }
+    ]
+  },
+  {
+    "title": "Lagos in Black and White",
+    "description": "Opening night for forty silver prints of danfo conductors, market women and early morning bridges. The photographer gives a short walk-through at seven. Soft drinks and canapés; smart casual.",
+    "category": "art",
+    "tags": [
+      "photography",
+      "exhibition",
+      "opening"
+    ],
+    "venue": "The Quiet Gallery",
+    "area": "Ikoyi",
+    "organizer": "Frame Theory",
+    "dayOffset": 1,
+    "startTime": "18:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Opening Night",
+        "priceKobo": 500000,
+        "capacity": 100,
+        "baselineSold": 72
+      }
+    ]
+  },
+  {
+    "title": "Clay Hours: Wheel Throwing for Beginners",
+    "description": "Centre a lump of clay, lose it, centre it again and leave with two pieces to be fired and glazed. Pick them up in three weeks. Trim your nails for your own sake.",
+    "category": "art",
+    "tags": [
+      "pottery",
+      "ceramics",
+      "class"
+    ],
+    "venue": "The Kiln Studio",
+    "area": "Lekki",
+    "organizer": "Clay Room Lagos",
+    "dayOffset": 17,
+    "startTime": "11:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Wheel",
+        "priceKobo": 3000000,
+        "capacity": 10,
+        "baselineSold": 9
+      },
+      {
+        "name": "Hand-building",
+        "priceKobo": 1800000,
+        "capacity": 12,
+        "baselineSold": 5
+      }
+    ]
+  },
+  {
+    "title": "Sip and Sculpt",
+    "description": "Shape a small bust in air-dry clay with a glass in your other hand. The instructor keeps it relaxed and funny. Perfect for dates, or for anyone tired of screens.",
+    "category": "art",
+    "tags": [
+      "sculpture",
+      "wine",
+      "date night"
+    ],
+    "venue": "The Indigo Loft",
+    "area": "Victoria Island",
+    "organizer": "Canvas Commons",
+    "dayOffset": 16,
+    "startTime": "18:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Single",
+        "priceKobo": 1800000,
+        "capacity": 40,
+        "baselineSold": 22
+      },
+      {
+        "name": "Pair",
+        "priceKobo": 3200000,
+        "capacity": 12,
+        "baselineSold": 7
+      }
+    ]
+  },
+  {
+    "title": "The Mosaic Wall Project",
+    "description": "Help finish a community mosaic with broken tiles and bottle glass. Gloves, goggles and grout are supplied, and your name goes on the plaque. Free for all ages above eight.",
+    "category": "art",
+    "tags": [
+      "public art",
+      "mosaic",
+      "community"
+    ],
+    "venue": "The Mosaic Room",
+    "area": "Maryland",
+    "organizer": "Canvas Commons",
+    "dayOffset": 18,
+    "startTime": "13:00",
+    "durationHours": 5,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Free Entry",
+        "priceKobo": 0,
+        "capacity": 80,
+        "baselineSold": 27
+      }
+    ]
+  },
+  {
+    "title": "Theatre: The Tenant Upstairs",
+    "description": "A new two-act play about a landlady, her tenant and a generator that will not stop. Five actors, one very detailed stairwell and an ending people argue about on the way home. Latecomers are seated at the interval.",
+    "category": "art",
+    "tags": [
+      "theatre",
+      "drama",
+      "comedy drama"
+    ],
+    "venue": "Cedar Dome",
+    "area": "Ikeja",
+    "organizer": "Curtain Call Company",
+    "dayOffset": 9,
+    "startTime": "19:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Stalls",
+        "priceKobo": 800000,
+        "capacity": 250,
+        "baselineSold": 119
+      },
+      {
+        "name": "Front Row",
+        "priceKobo": 1500000,
+        "capacity": 40,
+        "baselineSold": 37
+      }
+    ]
+  },
+  {
+    "title": "One-Woman Show: Iya Basira Speaks",
+    "description": "A food seller recounts thirty years of customers, debts and gossip in a performance that moves from hilarious to very still. Performed mostly in English and pidgin with some Yoruba.",
+    "category": "art",
+    "tags": [
+      "theatre",
+      "monologue",
+      "women"
+    ],
+    "venue": "Akoka Commons Hall",
+    "area": "Yaba",
+    "organizer": "Curtain Call Company",
+    "dayOffset": 24,
+    "startTime": "17:00",
+    "durationHours": 2,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Regular",
+        "priceKobo": 500000,
+        "capacity": 180,
+        "baselineSold": 81
+      }
+    ]
+  },
+  {
+    "title": "Film Night: Shorts from Young Nigeria",
+    "description": "Six short films under fifteen minutes each, projected in the open yard, followed by a chat with the directors. Popcorn and suya are on sale. Bring mosquito repellent.",
+    "category": "art",
+    "tags": [
+      "film",
+      "short films",
+      "q&a"
+    ],
+    "venue": "The Copper Yard",
+    "area": "Lekki",
+    "organizer": "Reel Talk Society",
+    "dayOffset": 15,
+    "startTime": "19:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Seat",
+        "priceKobo": 350000,
+        "capacity": 120,
+        "baselineSold": 58
+      }
+    ]
+  },
+  {
+    "title": "Beadwork and Body Adornment",
+    "description": "Learn coral-style stringing and waist bead making from artisans who supply bridal parties. Materials for one necklace and one bracelet are included. Good for ages twelve and up.",
+    "category": "art",
+    "tags": [
+      "beads",
+      "craft",
+      "jewellery"
+    ],
+    "venue": "Fourth Avenue Hall",
+    "area": "Festac",
+    "organizer": "Indigo Hands",
+    "dayOffset": 31,
+    "startTime": "11:00",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Maker",
+        "priceKobo": 900000,
+        "capacity": 30,
+        "baselineSold": 11
+      }
+    ]
+  },
+  {
+    "title": "Spoken Word Slam: Third Mainland",
+    "description": "Twelve poets, three rounds and judges picked from the audience. Snap, hum and shout your approval. The winner takes a cash pot and the loser takes a very nice notebook.",
+    "category": "art",
+    "tags": [
+      "poetry",
+      "slam",
+      "spoken word"
+    ],
+    "venue": "Hillview Hall",
+    "area": "Gbagada",
+    "organizer": "Margin Notes",
+    "dayOffset": 37,
+    "startTime": "18:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Regular",
+        "priceKobo": 250000,
+        "capacity": 150,
+        "baselineSold": 66
+      }
+    ]
+  },
+  {
+    "title": "Comic and Illustration Fair",
+    "description": "Independent artists selling comics, prints and stickers, plus live drawing battles and a portfolio corner. Cosplay is welcome and gets you a free print. Cash and transfers both work.",
+    "category": "art",
+    "tags": [
+      "comics",
+      "illustration",
+      "fair"
+    ],
+    "venue": "Runway Hall",
+    "area": "Ikeja",
+    "organizer": "Panel Beaters",
+    "dayOffset": 38,
+    "startTime": "10:00",
+    "durationHours": 7,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Day Pass",
+        "priceKobo": 200000,
+        "capacity": 700,
+        "baselineSold": 204
+      }
+    ]
+  },
+  {
+    "title": "Gele and Aso Oke: A Living Craft",
+    "description": "Weavers set up a narrow loom and show how aso oke is made, then a gele artist teaches three styles. Bring your own fabric or borrow ours. Mirrors and pins provided.",
+    "category": "art",
+    "tags": [
+      "fashion",
+      "weaving",
+      "culture"
+    ],
+    "venue": "Stadium View Hall",
+    "area": "Surulere",
+    "organizer": "Indigo Hands",
+    "dayOffset": 32,
+    "startTime": "14:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Participant",
+        "priceKobo": 750000,
+        "capacity": 50,
+        "baselineSold": 46
+      }
+    ]
+  },
+  {
+    "title": "Collectors' Preview: New Sculpture",
+    "description": "An early look at bronze and reclaimed wood pieces before the public opening, with the two sculptors in the room. Price lists are available on request. Cocktail dress.",
+    "category": "art",
+    "tags": [
+      "sculpture",
+      "collectors",
+      "preview"
+    ],
+    "venue": "The Quiet Gallery",
+    "area": "Ikoyi",
+    "organizer": "Frame Theory",
+    "dayOffset": 36,
+    "startTime": "17:30",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Preview",
+        "priceKobo": 2500000,
+        "capacity": 60,
+        "baselineSold": 21
+      }
+    ]
+  },
+  {
+    "title": "Sketch Walk: Old Surulere",
+    "description": "Draw balconies, kiosks and street corners on a gentle guided loop before the sun gets serious. Bring a sketchbook and hat; spare pencils available. Ends with akara and pap.",
+    "category": "art",
+    "tags": [
+      "sketching",
+      "walking",
+      "outdoor"
+    ],
+    "venue": "Stadium View Hall Steps",
+    "area": "Surulere",
+    "organizer": "Canvas Commons",
+    "dayOffset": 45,
+    "startTime": "08:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Walker",
+        "priceKobo": 400000,
+        "capacity": 25,
+        "baselineSold": 17
+      }
+    ]
+  },
+  {
+    "title": "Zine Making Afternoon",
+    "description": "Cut, paste, write and photocopy your own eight-page booklet on whatever you care about. We supply old magazines, glue and a copier that mostly behaves. Free to join.",
+    "category": "art",
+    "tags": [
+      "zines",
+      "print",
+      "diy"
+    ],
+    "venue": "The Paper Lantern",
+    "area": "Yaba",
+    "organizer": "Panel Beaters",
+    "dayOffset": 53,
+    "startTime": "14:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Free Entry",
+        "priceKobo": 0,
+        "capacity": 40,
+        "baselineSold": 19
+      }
+    ]
+  },
+  {
+    "title": "Laugh Till Lagos Traffic Clears",
+    "description": "Five stand-ups on commuting, landlords and office group chats, timed so you wait out the rush laughing. A two-drink table deal is available at the door. Sit up front at your own risk.",
+    "category": "comedy",
+    "tags": [
+      "stand-up",
+      "after work",
+      "comedy"
+    ],
+    "venue": "Runway Hall",
+    "area": "Ikeja",
+    "organizer": "Belly Ache Comedy",
+    "dayOffset": 2,
+    "startTime": "18:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Regular",
+        "priceKobo": 500000,
+        "capacity": 300,
+        "baselineSold": 213
+      },
+      {
+        "name": "VIP",
+        "priceKobo": 1500000,
+        "capacity": 50,
+        "baselineSold": 46
+      }
+    ]
+  },
+  {
+    "title": "Pidgin Stand-Up Night",
+    "description": "Proper street wit from four comedians and a host who roasts latecomers by the colour of their shirts. No sensitive skins. Peppered meat and cold drinks on sale.",
+    "category": "comedy",
+    "tags": [
+      "pidgin",
+      "stand-up",
+      "mainland"
+    ],
+    "venue": "Stadium View Hall",
+    "area": "Surulere",
+    "organizer": "Belly Ache Comedy",
+    "dayOffset": 10,
+    "startTime": "19:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Regular",
+        "priceKobo": 300000,
+        "capacity": 350,
+        "baselineSold": 157
+      },
+      {
+        "name": "Gold",
+        "priceKobo": 800000,
+        "capacity": 60,
+        "baselineSold": 22
+      }
+    ]
+  },
+  {
+    "title": "Improv: You Shout, We Act",
+    "description": "A troupe of six builds scenes entirely from audience suggestions, so nothing you see will ever happen again. Expect a courtroom, a wedding and probably a goat. Friendly for first dates.",
+    "category": "comedy",
+    "tags": [
+      "improv",
+      "interactive",
+      "theatre games"
+    ],
+    "venue": "Third Rail Studios",
+    "area": "Yaba",
+    "organizer": "Yes And Lagos",
+    "dayOffset": 8,
+    "startTime": "19:00",
+    "durationHours": 2,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Seat",
+        "priceKobo": 400000,
+        "capacity": 90,
+        "baselineSold": 49
+      }
+    ]
+  },
+  {
+    "title": "Open Mic Comedy: New Material Night",
+    "description": "New comics and a few old hands testing jokes that may or may not survive. Entry is free; be kind and order something. Performers sign up before seven.",
+    "category": "comedy",
+    "tags": [
+      "open mic",
+      "comedy",
+      "new talent"
+    ],
+    "venue": "Mango Court",
+    "area": "Lekki",
+    "organizer": "Open Mic Republic",
+    "dayOffset": 6,
+    "startTime": "19:30",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Free Entry",
+        "priceKobo": 0,
+        "capacity": 100,
+        "baselineSold": 41
+      }
+    ]
+  },
+  {
+    "title": "The Aunties Roast",
+    "description": "Comedians dressed as your most feared relatives interrogate the audience about marriage, salary and weight. Volunteer to be roasted, or keep your head down. Native attire encouraged.",
+    "category": "comedy",
+    "tags": [
+      "roast",
+      "family drama",
+      "comedy"
+    ],
+    "venue": "Atrium Nine",
+    "area": "Victoria Island",
+    "organizer": "Belly Ache Comedy",
+    "dayOffset": 17,
+    "startTime": "19:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Regular",
+        "priceKobo": 1200000,
+        "capacity": 200,
+        "baselineSold": 184
+      },
+      {
+        "name": "Family Table",
+        "priceKobo": 5000000,
+        "capacity": 15,
+        "baselineSold": 14
+      }
+    ]
+  },
+  {
+    "title": "Office Politics: A Comedy Hour",
+    "description": "One dry, precise hour on appraisals, reply-all and the colleague who books meetings for 5 p.m.. A short opener warms the room. Bring your line manager if you dare.",
+    "category": "comedy",
+    "tags": [
+      "stand-up",
+      "corporate",
+      "dry humour"
+    ],
+    "venue": "Bellwether Hall",
+    "area": "Ikoyi",
+    "organizer": "Deadpan Society",
+    "dayOffset": 28,
+    "startTime": "19:00",
+    "durationHours": 2,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Seat",
+        "priceKobo": 800000,
+        "capacity": 150,
+        "baselineSold": 64
+      }
+    ]
+  },
+  {
+    "title": "Sketch Show: Generator Season",
+    "description": "Fast sketches about power cuts, estate meetings and the neighbour with the loudest speaker. Twenty scenes, quick costume changes and one musical number about diesel.",
+    "category": "comedy",
+    "tags": [
+      "sketch comedy",
+      "satire",
+      "troupe"
+    ],
+    "venue": "Cedar Dome",
+    "area": "Ikeja",
+    "organizer": "Yes And Lagos",
+    "dayOffset": 31,
+    "startTime": "17:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Regular",
+        "priceKobo": 500000,
+        "capacity": 250,
+        "baselineSold": 98
+      }
+    ]
+  },
+  {
+    "title": "Women of Wit",
+    "description": "An all-female bill covering dating apps, mothers-in-law and the price of braids. Cocktails and small chops at the yard bar. Everybody is welcome to laugh.",
+    "category": "comedy",
+    "tags": [
+      "women",
+      "stand-up",
+      "showcase"
+    ],
+    "venue": "The Copper Yard",
+    "area": "Lekki",
+    "organizer": "Deadpan Society",
+    "dayOffset": 23,
+    "startTime": "19:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Regular",
+        "priceKobo": 700000,
+        "capacity": 180,
+        "baselineSold": 167
+      },
+      {
+        "name": "VIP",
+        "priceKobo": 1800000,
+        "capacity": 30,
+        "baselineSold": 19
+      }
+    ]
+  },
+  {
+    "title": "Campus Comics Clash",
+    "description": "Student comedians battle for a paid slot on a headline show. Audience noise decides the semi-finals, so bring your loudest friends. Student ID gets the cheaper ticket.",
+    "category": "comedy",
+    "tags": [
+      "students",
+      "competition",
+      "stand-up"
+    ],
+    "venue": "Akoka Commons Hall",
+    "area": "Yaba",
+    "organizer": "Belly Ache Comedy",
+    "dayOffset": 38,
+    "startTime": "16:00",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Student",
+        "priceKobo": 150000,
+        "capacity": 400,
+        "baselineSold": 222
+      },
+      {
+        "name": "Regular",
+        "priceKobo": 350000,
+        "capacity": 150,
+        "baselineSold": 37
+      }
+    ]
+  },
+  {
+    "title": "Deadpan Dinner Theatre",
+    "description": "A three-course meal served by actors who stay in character as the worst waiters in Lagos. Complaints are part of the show. Tables of four or six.",
+    "category": "comedy",
+    "tags": [
+      "dinner theatre",
+      "comedy",
+      "food"
+    ],
+    "venue": "Hillview Hall",
+    "area": "Gbagada",
+    "organizer": "Deadpan Society",
+    "dayOffset": 24,
+    "startTime": "18:30",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Dinner Seat",
+        "priceKobo": 2200000,
+        "capacity": 96,
+        "baselineSold": 41
+      }
+    ]
+  },
+  {
+    "title": "Yoruba Comedy Under the Talking Drums",
+    "description": "Veteran storytellers and young comedians performing in Yoruba, with talking drums punctuating every punchline. Outdoor seating, family friendly before eight. Amala stand open all evening.",
+    "category": "comedy",
+    "tags": [
+      "yoruba",
+      "traditional comedy",
+      "family"
+    ],
+    "venue": "Canal View Gardens",
+    "area": "Festac",
+    "organizer": "Belly Ache Comedy",
+    "dayOffset": 46,
+    "startTime": "17:00",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Regular",
+        "priceKobo": 300000,
+        "capacity": 500,
+        "baselineSold": 173
+      }
+    ]
+  },
+  {
+    "title": "Comedy Brunch: Eggs and Punchlines",
+    "description": "A late-morning buffet of akara, yam and egg sauce and pancakes, with three short sets between refills. Jokes are daytime safe. Sundresses and short sleeves.",
+    "category": "comedy",
+    "tags": [
+      "brunch",
+      "comedy",
+      "garden"
+    ],
+    "venue": "Frangipani Garden",
+    "area": "Ikoyi",
+    "organizer": "Yes And Lagos",
+    "dayOffset": 52,
+    "startTime": "11:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Brunch and Show",
+        "priceKobo": 2000000,
+        "capacity": 80,
+        "baselineSold": 52
+      }
+    ]
+  },
+  {
+    "title": "Late Night Uncensored",
+    "description": "Comedians try the jokes they cannot tell anywhere else in a tiny bar with no filming allowed. Strictly eighteen and over, ID at the door. One drink is included.",
+    "category": "comedy",
+    "tags": [
+      "adult comedy",
+      "late night",
+      "18+"
+    ],
+    "venue": "The Brass Parrot",
+    "area": "Victoria Island",
+    "organizer": "Deadpan Society",
+    "dayOffset": 44,
+    "startTime": "22:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Entry",
+        "priceKobo": 1000000,
+        "capacity": 70,
+        "baselineSold": 63
+      }
+    ]
+  },
+  {
+    "title": "True Stories Under the Gbagada Floodlights",
+    "description": "Neighbours and comedians share true stories that got worse the more they tried to fix them. Plastic chairs under the floodlights and roasted corn from the corner. Free.",
+    "category": "comedy",
+    "tags": [
+      "storytelling",
+      "humour",
+      "community"
+    ],
+    "venue": "Brightwater Courts",
+    "area": "Gbagada",
+    "organizer": "Yes And Lagos",
+    "dayOffset": 51,
+    "startTime": "18:30",
+    "durationHours": 2,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Free Entry",
+        "priceKobo": 0,
+        "capacity": 120,
+        "baselineSold": 47
+      }
+    ]
+  },
+  {
+    "title": "Little Makers Science Day",
+    "description": "Volcanoes, slime, bottle rockets and a very patient robot for ages five to eleven. Each child leaves with a kit to repeat one experiment at home. One adult enters free with each child.",
+    "category": "family",
+    "tags": [
+      "kids",
+      "science",
+      "hands-on"
+    ],
+    "venue": "Palmgrove Courtyard",
+    "area": "Lekki",
+    "organizer": "Curious Cubs",
+    "dayOffset": 10,
+    "startTime": "10:00",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Child",
+        "priceKobo": 800000,
+        "capacity": 80,
+        "baselineSold": 73
+      },
+      {
+        "name": "Sibling",
+        "priceKobo": 600000,
+        "capacity": 40,
+        "baselineSold": 18
+      }
+    ]
+  },
+  {
+    "title": "Storytime and Puppets in the Garden",
+    "description": "Tortoise gets into trouble again in a puppet show with songs everyone can join. Mats are laid out in the shade, and there is juice and biscuits after. Best for ages two to seven.",
+    "category": "family",
+    "tags": [
+      "storytelling",
+      "puppets",
+      "toddlers"
+    ],
+    "venue": "Frangipani Garden",
+    "area": "Ikoyi",
+    "organizer": "Story Tree",
+    "dayOffset": 3,
+    "startTime": "10:30",
+    "durationHours": 2,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Child",
+        "priceKobo": 400000,
+        "capacity": 60,
+        "baselineSold": 44
+      }
+    ]
+  },
+  {
+    "title": "Family Fun Fair by the Canal",
+    "description": "Sack races, ayo boards, face painting, a bouncing castle and a parents versus children tug-of-war. Food vendors on site and a lost-child point beside the gate. Hats and water advised.",
+    "category": "family",
+    "tags": [
+      "fun fair",
+      "games",
+      "outdoor"
+    ],
+    "venue": "Canal View Gardens",
+    "area": "Festac",
+    "organizer": "Town Square Events",
+    "dayOffset": 17,
+    "startTime": "11:00",
+    "durationHours": 7,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Child Band",
+        "priceKobo": 250000,
+        "capacity": 600,
+        "baselineSold": 241
+      },
+      {
+        "name": "Adult",
+        "priceKobo": 100000,
+        "capacity": 600,
+        "baselineSold": 187
+      }
+    ]
+  },
+  {
+    "title": "Kids Can Cook",
+    "description": "Young chefs aged seven to twelve make mini pizzas, fruit kebabs and chin chin with close supervision. Aprons and hats are theirs to keep. Tell us about any allergies.",
+    "category": "family",
+    "tags": [
+      "kids",
+      "cooking",
+      "class"
+    ],
+    "venue": "Cedar Dome",
+    "area": "Ikeja",
+    "organizer": "Flour & Fire Kitchen",
+    "dayOffset": 24,
+    "startTime": "11:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Junior Chef",
+        "priceKobo": 1200000,
+        "capacity": 24,
+        "baselineSold": 22
+      }
+    ]
+  },
+  {
+    "title": "Messy Art Splash for Children",
+    "description": "Finger painting, mask making and a giant shared mural on brown paper. Washable paints only, though we promise nothing about socks. Ages three to nine.",
+    "category": "family",
+    "tags": [
+      "kids",
+      "painting",
+      "craft"
+    ],
+    "venue": "The Drum Courtyard",
+    "area": "Surulere",
+    "organizer": "Curious Cubs",
+    "dayOffset": 31,
+    "startTime": "10:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Child",
+        "priceKobo": 500000,
+        "capacity": 50,
+        "baselineSold": 23
+      }
+    ]
+  },
+  {
+    "title": "Teen Chess and Ayo Championship",
+    "description": "Swiss-format chess and a knockout ayo draw for players thirteen to eighteen. Boards and clocks provided, with certificates for everyone and medals for the top three in each.",
+    "category": "family",
+    "tags": [
+      "chess",
+      "ayo",
+      "teens"
+    ],
+    "venue": "Circuit Hub",
+    "area": "Yaba",
+    "organizer": "Sharp Minds Club",
+    "dayOffset": 38,
+    "startTime": "09:00",
+    "durationHours": 7,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Player",
+        "priceKobo": 300000,
+        "capacity": 100,
+        "baselineSold": 58
+      },
+      {
+        "name": "Spectator",
+        "priceKobo": 0,
+        "capacity": 100,
+        "baselineSold": 22
+      }
+    ]
+  },
+  {
+    "title": "Family Movie Night Under the Stars",
+    "description": "An animated favourite on a big inflatable screen with popcorn, suya and hot chocolate stands. Bring a mat and a light jacket. The programme ends early enough for bedtime.",
+    "category": "family",
+    "tags": [
+      "movie",
+      "outdoor",
+      "family"
+    ],
+    "venue": "Lagoon Breeze Arena",
+    "area": "Ajah",
+    "organizer": "Reel Talk Society",
+    "dayOffset": 45,
+    "startTime": "18:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Family of Four",
+        "priceKobo": 1200000,
+        "capacity": 120,
+        "baselineSold": 61
+      },
+      {
+        "name": "Single",
+        "priceKobo": 350000,
+        "capacity": 200,
+        "baselineSold": 54
+      }
+    ]
+  },
+  {
+    "title": "Baby and Me Music Circle",
+    "description": "Gentle songs, shakers and scarves for babies up to eighteen months and their grown-ups. A clean mat space, a changing corner and tea for parents afterwards.",
+    "category": "family",
+    "tags": [
+      "babies",
+      "music",
+      "parents"
+    ],
+    "venue": "The Kiln Studio",
+    "area": "Lekki",
+    "organizer": "Story Tree",
+    "dayOffset": 8,
+    "startTime": "10:00",
+    "durationHours": 1,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Parent and Baby",
+        "priceKobo": 700000,
+        "capacity": 14,
+        "baselineSold": 13
+      }
+    ]
+  },
+  {
+    "title": "Inflatable Obstacle Park Day",
+    "description": "A forty-metre inflatable course, a slide taller than your house and a calm zone for the under-fours. Sessions run hourly and socks are compulsory.",
+    "category": "family",
+    "tags": [
+      "inflatables",
+      "kids",
+      "active"
+    ],
+    "venue": "Brightwater Courts",
+    "area": "Gbagada",
+    "organizer": "Bounce Brigade",
+    "dayOffset": 18,
+    "startTime": "12:00",
+    "durationHours": 6,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "One Session",
+        "priceKobo": 350000,
+        "capacity": 300,
+        "baselineSold": 127
+      },
+      {
+        "name": "All Day",
+        "priceKobo": 800000,
+        "capacity": 100,
+        "baselineSold": 34
+      }
+    ]
+  },
+  {
+    "title": "Family Fitness and Dance Morning",
+    "description": "Parents and children learn a short routine to Afrobeats and perform it at the end, mistakes included. Fruit and water are provided. Wear anything you can jump in.",
+    "category": "family",
+    "tags": [
+      "family",
+      "dance",
+      "fitness"
+    ],
+    "venue": "Harbourlight Terrace",
+    "area": "Victoria Island",
+    "organizer": "Two Left Feet",
+    "dayOffset": 52,
+    "startTime": "08:00",
+    "durationHours": 2,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Family",
+        "priceKobo": 1000000,
+        "capacity": 50,
+        "baselineSold": 17
+      }
+    ]
+  },
+  {
+    "title": "Community Book Swap for Kids",
+    "description": "Bring a book your child has finished and take home a new one. There are read-aloud corners, a bookmark craft table and a reading pledge wall. Free for all families.",
+    "category": "family",
+    "tags": [
+      "books",
+      "reading",
+      "community"
+    ],
+    "venue": "The Mosaic Room",
+    "area": "Maryland",
+    "organizer": "Story Tree",
+    "dayOffset": 25,
+    "startTime": "14:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Free Entry",
+        "priceKobo": 0,
+        "capacity": 150,
+        "baselineSold": 56
+      }
+    ]
+  },
+  {
+    "title": "Grandparents' Games Afternoon",
+    "description": "Elders teach ten-ten, suwe, ayo and draughts, and the young ones teach them phone tricks in return. Light snacks and comfortable chairs. No ticket fee.",
+    "category": "family",
+    "tags": [
+      "intergenerational",
+      "games",
+      "free"
+    ],
+    "venue": "The Tamarind Pavilion",
+    "area": "Ikeja",
+    "organizer": "Town Square Events",
+    "dayOffset": 32,
+    "startTime": "14:00",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Free Entry",
+        "priceKobo": 0,
+        "capacity": 100,
+        "baselineSold": 33
+      }
+    ]
+  },
+  {
+    "title": "Little Farmers: Plant a Pot",
+    "description": "Children pot tomato and ugu seedlings, meet a few very calm snails and learn where lunch begins. Each family takes home two pots. Closed shoes, please.",
+    "category": "family",
+    "tags": [
+      "gardening",
+      "kids",
+      "nature"
+    ],
+    "venue": "Sandfill Yard",
+    "area": "Ajah",
+    "organizer": "Green Calabash",
+    "dayOffset": 10,
+    "startTime": "09:30",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Child",
+        "priceKobo": 450000,
+        "capacity": 40,
+        "baselineSold": 14
+      }
+    ]
+  },
+  {
+    "title": "Magic and Bubbles Show",
+    "description": "A magician who keeps losing his wand and a bubble artist who can put a child inside one. Forty-five minutes of show, then balloon animals. Ages three and up.",
+    "category": "family",
+    "tags": [
+      "magic",
+      "bubbles",
+      "kids"
+    ],
+    "venue": "Stadium View Hall",
+    "area": "Surulere",
+    "organizer": "Bounce Brigade",
+    "dayOffset": 39,
+    "startTime": "15:00",
+    "durationHours": 2,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Seat",
+        "priceKobo": 300000,
+        "capacity": 250,
+        "baselineSold": 88
+      },
+      {
+        "name": "Front Mat",
+        "priceKobo": 500000,
+        "capacity": 60,
+        "baselineSold": 57
+      }
+    ]
+  },
+  {
+    "title": "Dawn 5K: Lagoon Loop",
+    "description": "A flat, marshalled five kilometres with pacers for first-timers and water at the halfway mark. Finishers get fruit and a tote. Bib pick-up opens at half past five.",
+    "category": "sports",
+    "tags": [
+      "running",
+      "5k",
+      "fitness"
+    ],
+    "venue": "Tidewater Lawns",
+    "area": "Lekki",
+    "organizer": "Stride Club",
+    "dayOffset": 3,
+    "startTime": "06:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Runner",
+        "priceKobo": 600000,
+        "capacity": 400,
+        "baselineSold": 247
+      }
+    ]
+  },
+  {
+    "title": "Five-a-Side Corporate Cup",
+    "description": "Sixteen office teams, group stages then knockouts, with referees who have heard every excuse. Entry is per team of up to eight. Boots with moulded studs only.",
+    "category": "sports",
+    "tags": [
+      "football",
+      "five-a-side",
+      "corporate"
+    ],
+    "venue": "Runway Hall Pitch",
+    "area": "Ikeja",
+    "organizer": "Matchday Collective",
+    "dayOffset": 17,
+    "startTime": "09:00",
+    "durationHours": 8,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Team Entry",
+        "priceKobo": 5000000,
+        "capacity": 16,
+        "baselineSold": 15
+      },
+      {
+        "name": "Spectator",
+        "priceKobo": 100000,
+        "capacity": 300,
+        "baselineSold": 74
+      }
+    ]
+  },
+  {
+    "title": "Beach Volleyball Open",
+    "description": "Mixed pairs and fours on two sand courts, with a casual bracket for people who have not played since school. Sunscreen, shorts and a good serve recommended.",
+    "category": "sports",
+    "tags": [
+      "volleyball",
+      "beach",
+      "tournament"
+    ],
+    "venue": "Saltline Beach Club",
+    "area": "Lekki",
+    "organizer": "Matchday Collective",
+    "dayOffset": 31,
+    "startTime": "10:00",
+    "durationHours": 7,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Player",
+        "priceKobo": 800000,
+        "capacity": 96,
+        "baselineSold": 52
+      },
+      {
+        "name": "Spectator",
+        "priceKobo": 300000,
+        "capacity": 200,
+        "baselineSold": 39
+      }
+    ]
+  },
+  {
+    "title": "Table Tennis Night League",
+    "description": "Round-robin groups on six tables, seeded by honest self-assessment. Bats and balls available if you do not have your own. Spectators are free to heckle politely.",
+    "category": "sports",
+    "tags": [
+      "table tennis",
+      "league",
+      "weeknight"
+    ],
+    "venue": "Greenfield Sports Courts",
+    "area": "Surulere",
+    "organizer": "Matchday Collective",
+    "dayOffset": 14,
+    "startTime": "18:00",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Player",
+        "priceKobo": 300000,
+        "capacity": 48,
+        "baselineSold": 45
+      }
+    ]
+  },
+  {
+    "title": "Sunrise Yoga on the Lawn",
+    "description": "A slow flow suitable for stiff office backs, followed by guided breathing and coconut water. Mats can be borrowed. Arrive ten minutes early and leave your shoes at the path.",
+    "category": "sports",
+    "tags": [
+      "yoga",
+      "wellness",
+      "morning"
+    ],
+    "venue": "Frangipani Garden",
+    "area": "Ikoyi",
+    "organizer": "Still Water Yoga",
+    "dayOffset": 11,
+    "startTime": "07:00",
+    "durationHours": 2,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Mat",
+        "priceKobo": 750000,
+        "capacity": 40,
+        "baselineSold": 29
+      }
+    ]
+  },
+  {
+    "title": "Basketball 3x3 Street Jam",
+    "description": "Half-court games to twenty-one, a dunk contest and a three-point shootout, with a DJ courtside. Teams of four register together. Watching is free.",
+    "category": "sports",
+    "tags": [
+      "basketball",
+      "3x3",
+      "youth"
+    ],
+    "venue": "Akoka Commons Hall",
+    "area": "Yaba",
+    "organizer": "Hoop District",
+    "dayOffset": 24,
+    "startTime": "11:00",
+    "durationHours": 7,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Team Entry",
+        "priceKobo": 1000000,
+        "capacity": 24,
+        "baselineSold": 24
+      },
+      {
+        "name": "Free Spectator",
+        "priceKobo": 0,
+        "capacity": 300,
+        "baselineSold": 96
+      }
+    ]
+  },
+  {
+    "title": "After-Work Padel Taster",
+    "description": "A coach gets complete beginners rallying within twenty minutes, then sets up friendly doubles. Rackets and balls are included. Court shoes, not slides.",
+    "category": "sports",
+    "tags": [
+      "padel",
+      "racket sport",
+      "beginners"
+    ],
+    "venue": "Atrium Nine Courts",
+    "area": "Victoria Island",
+    "organizer": "Rally House",
+    "dayOffset": 19,
+    "startTime": "18:00",
+    "durationHours": 2,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Player",
+        "priceKobo": 2000000,
+        "capacity": 16,
+        "baselineSold": 14
+      }
+    ]
+  },
+  {
+    "title": "Boxing Fundamentals Clinic",
+    "description": "Stance, footwork, jab and cross, then pad rounds with coaches. No sparring and no one gets hit. Bring hand wraps if you have them and a big water bottle.",
+    "category": "sports",
+    "tags": [
+      "boxing",
+      "fitness",
+      "clinic"
+    ],
+    "venue": "Greenfield Sports Courts",
+    "area": "Surulere",
+    "organizer": "Iron Gloves Gym",
+    "dayOffset": 38,
+    "startTime": "09:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Participant",
+        "priceKobo": 600000,
+        "capacity": 40,
+        "baselineSold": 18
+      }
+    ]
+  },
+  {
+    "title": "Ride the Mainland: Cycling Social",
+    "description": "A thirty-kilometre escorted ride at a chatting pace with a support van behind. Helmets are compulsory, and a small number of hire bikes can be booked. Breakfast at the finish.",
+    "category": "sports",
+    "tags": [
+      "cycling",
+      "group ride",
+      "morning"
+    ],
+    "venue": "Crossroads Event Centre",
+    "area": "Maryland",
+    "organizer": "Spoke Society",
+    "dayOffset": 25,
+    "startTime": "06:30",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Own Bike",
+        "priceKobo": 300000,
+        "capacity": 120,
+        "baselineSold": 61
+      },
+      {
+        "name": "Bike Hire",
+        "priceKobo": 1500000,
+        "capacity": 20,
+        "baselineSold": 19
+      }
+    ]
+  },
+  {
+    "title": "Swim Gala: Masters and Beginners",
+    "description": "Timed heats from twenty-five metres freestyle to a silly-costume relay. Swimmers eighteen and over only for the races; family welcome on the poolside seats.",
+    "category": "sports",
+    "tags": [
+      "swimming",
+      "gala",
+      "competition"
+    ],
+    "venue": "Bellwether Hall Pool",
+    "area": "Ikoyi",
+    "organizer": "Stride Club",
+    "dayOffset": 52,
+    "startTime": "10:00",
+    "durationHours": 5,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Swimmer",
+        "priceKobo": 500000,
+        "capacity": 80,
+        "baselineSold": 36
+      },
+      {
+        "name": "Poolside",
+        "priceKobo": 200000,
+        "capacity": 150,
+        "baselineSold": 48
+      }
+    ]
+  },
+  {
+    "title": "Evening Run Club",
+    "description": "Three pace groups, four to eight kilometres, and nobody gets left behind. Bag drop at the courts and stretching at the end. Free, just register so pacers are ready.",
+    "category": "sports",
+    "tags": [
+      "running",
+      "community",
+      "free"
+    ],
+    "venue": "Brightwater Courts",
+    "area": "Gbagada",
+    "organizer": "Stride Club",
+    "dayOffset": 20,
+    "startTime": "17:45",
+    "durationHours": 2,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Free Entry",
+        "priceKobo": 0,
+        "capacity": 150,
+        "baselineSold": 77
+      }
+    ]
+  },
+  {
+    "title": "Armwrestling Open Night",
+    "description": "Weight classes for men and women on proper competition tables, plus a challenge the champion round. Cheer hard. Medics on hand and elbows stay on the pad.",
+    "category": "sports",
+    "tags": [
+      "armwrestling",
+      "strength",
+      "competition"
+    ],
+    "venue": "Coral Gate Centre",
+    "area": "Ajah",
+    "organizer": "Iron Gloves Gym",
+    "dayOffset": 30,
+    "startTime": "18:00",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Puller",
+        "priceKobo": 400000,
+        "capacity": 64,
+        "baselineSold": 31
+      },
+      {
+        "name": "Spectator",
+        "priceKobo": 200000,
+        "capacity": 200,
+        "baselineSold": 52
+      }
+    ]
+  },
+  {
+    "title": "Dance Fitness Marathon",
+    "description": "Three instructors, three hours of steps to amapiano and Afrobeats, with breaks you will need. All levels welcome. Sweatband included and zobo at the finish.",
+    "category": "sports",
+    "tags": [
+      "aerobics",
+      "dance",
+      "wellness"
+    ],
+    "venue": "Fourth Avenue Hall",
+    "area": "Festac",
+    "organizer": "Two Left Feet",
+    "dayOffset": 45,
+    "startTime": "07:30",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Dancer",
+        "priceKobo": 300000,
+        "capacity": 200,
+        "baselineSold": 91
+      }
+    ]
+  },
+  {
+    "title": "Indoor Climbing Intro",
+    "description": "Learn to fall safely, read a route and reach the top of a bouldering wall. Shoes and chalk are provided. Ages twelve and up with a signed form for under-eighteens.",
+    "category": "sports",
+    "tags": [
+      "climbing",
+      "adventure",
+      "beginners"
+    ],
+    "venue": "Circuit Hub Annex",
+    "area": "Yaba",
+    "organizer": "Rally House",
+    "dayOffset": 45,
+    "startTime": "13:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Climber",
+        "priceKobo": 900000,
+        "capacity": 20,
+        "baselineSold": 8
+      }
+    ]
+  },
+  {
+    "title": "Sunrise Thanksgiving Service",
+    "description": "An early service of testimonies, dancing and a short message on gratitude, with a children's class running alongside. Come in your brightest native wear. Breakfast packs are shared afterwards.",
+    "category": "faith",
+    "tags": [
+      "church",
+      "thanksgiving",
+      "family"
+    ],
+    "venue": "Cedar Dome",
+    "area": "Ikeja",
+    "organizer": "Open Windows Fellowship",
+    "dayOffset": 4,
+    "startTime": "08:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Free Entry",
+        "priceKobo": 0,
+        "capacity": 900,
+        "baselineSold": 310
+      }
+    ]
+  },
+  {
+    "title": "Worship Night: Unhurried",
+    "description": "Three hours of acoustic and choir-led worship with long quiet spaces for prayer. No programme sheet and no rush. Seating on chairs and mats under the stars.",
+    "category": "faith",
+    "tags": [
+      "worship",
+      "live band",
+      "prayer"
+    ],
+    "venue": "The Copper Yard",
+    "area": "Lekki",
+    "organizer": "Still Waters Assembly",
+    "dayOffset": 9,
+    "startTime": "18:00",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Free Entry",
+        "priceKobo": 0,
+        "capacity": 250,
+        "baselineSold": 142
+      }
+    ]
+  },
+  {
+    "title": "Gospel Praise Concert: Joy Overflow",
+    "description": "A mass choir, a brass section and four soloists moving from hymns to high-tempo praise. Proceeds support school fees for children in the area. Modest, comfortable dress.",
+    "category": "faith",
+    "tags": [
+      "gospel",
+      "concert",
+      "praise"
+    ],
+    "venue": "Crossroads Event Centre",
+    "area": "Maryland",
+    "organizer": "Cornerstone Arts",
+    "dayOffset": 18,
+    "startTime": "16:00",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Regular",
+        "priceKobo": 300000,
+        "capacity": 600,
+        "baselineSold": 264
+      },
+      {
+        "name": "Sponsor",
+        "priceKobo": 2000000,
+        "capacity": 50,
+        "baselineSold": 13
+      }
+    ]
+  },
+  {
+    "title": "An Evening of Reflection and Shared Dates",
+    "description": "Recitation, a short talk on patience and generosity, and a shared meal of dates, rice and kunu. Men and women have their own seating areas. All neighbours are welcome.",
+    "category": "faith",
+    "tags": [
+      "islamic",
+      "reflection",
+      "community"
+    ],
+    "venue": "The Drum Courtyard",
+    "area": "Surulere",
+    "organizer": "Noor Circle",
+    "dayOffset": 15,
+    "startTime": "18:30",
+    "durationHours": 3,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Free Entry",
+        "priceKobo": 0,
+        "capacity": 150,
+        "baselineSold": 68
+      }
+    ]
+  },
+  {
+    "title": "Singles and Purpose Conference",
+    "description": "Sessions on calling, money, friendship and waiting well, with an honest question-and-answer panel of married and unmarried speakers. Lunch and a workbook included.",
+    "category": "faith",
+    "tags": [
+      "conference",
+      "singles",
+      "faith"
+    ],
+    "venue": "Hillview Hall",
+    "area": "Gbagada",
+    "organizer": "Open Windows Fellowship",
+    "dayOffset": 24,
+    "startTime": "10:00",
+    "durationHours": 6,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Delegate",
+        "priceKobo": 500000,
+        "capacity": 300,
+        "baselineSold": 276
+      }
+    ]
+  },
+  {
+    "title": "Marketplace Believers' Breakfast",
+    "description": "A short devotional on integrity at work, a founder's testimony and time to pray for one another before the office. Full breakfast served. Business casual.",
+    "category": "faith",
+    "tags": [
+      "professionals",
+      "breakfast",
+      "devotional"
+    ],
+    "venue": "Harbourlight Terrace",
+    "area": "Victoria Island",
+    "organizer": "Still Waters Assembly",
+    "dayOffset": 21,
+    "startTime": "07:00",
+    "durationHours": 2,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Seat",
+        "priceKobo": 800000,
+        "capacity": 80,
+        "baselineSold": 35
+      }
+    ]
+  },
+  {
+    "title": "Hymns by Candlelight",
+    "description": "A chamber choir sings old hymns in four parts and invites the room to join the refrains. Each guest receives a candle and a hymn booklet. Quiet, reverent and beautiful.",
+    "category": "faith",
+    "tags": [
+      "hymns",
+      "choir",
+      "candlelight"
+    ],
+    "venue": "Bellwether Hall",
+    "area": "Ikoyi",
+    "organizer": "Cornerstone Arts",
+    "dayOffset": 32,
+    "startTime": "17:30",
+    "durationHours": 2,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Free Entry",
+        "priceKobo": 0,
+        "capacity": 180,
+        "baselineSold": 104
+      }
+    ]
+  },
+  {
+    "title": "Youth Revival: Set Alight",
+    "description": "Loud worship, spoken word and a message for people figuring out school, work and faith at once. Prayer teams stay until the last person leaves. Free buses run from two marked stops.",
+    "category": "faith",
+    "tags": [
+      "youth",
+      "revival",
+      "worship"
+    ],
+    "venue": "Lagoon Breeze Arena",
+    "area": "Ajah",
+    "organizer": "Flame Youth Network",
+    "dayOffset": 37,
+    "startTime": "18:00",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Free Entry",
+        "priceKobo": 0,
+        "capacity": 800,
+        "baselineSold": 296
+      }
+    ]
+  },
+  {
+    "title": "Marriage Enrichment Dinner",
+    "description": "A relaxed dinner with table conversations on listening, budgeting and in-laws, led by a counsellor couple. Childcare is available on request. Dress for a date.",
+    "category": "faith",
+    "tags": [
+      "marriage",
+      "couples",
+      "dinner"
+    ],
+    "venue": "Akoka Commons Hall",
+    "area": "Yaba",
+    "organizer": "Open Windows Fellowship",
+    "dayOffset": 38,
+    "startTime": "17:00",
+    "durationHours": 4,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Couple",
+        "priceKobo": 1800000,
+        "capacity": 60,
+        "baselineSold": 54
+      }
+    ]
+  },
+  {
+    "title": "Meditation and Chant Circle",
+    "description": "An interfaith hour of silence, simple chant and guided breathing, open to people of every tradition and of none. Cushions are provided; come in loose clothing.",
+    "category": "faith",
+    "tags": [
+      "meditation",
+      "interfaith",
+      "calm"
+    ],
+    "venue": "Mango Court",
+    "area": "Lekki",
+    "organizer": "Noor Circle",
+    "dayOffset": 34,
+    "startTime": "18:30",
+    "durationHours": 2,
+    "cover": null,
+    "tiers": [
+      {
+        "name": "Contribution",
+        "priceKobo": 200000,
+        "capacity": 40,
+        "baselineSold": 17
+      }
+    ]
+  }
+]
