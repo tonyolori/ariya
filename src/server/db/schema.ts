@@ -30,20 +30,21 @@ export const orderStatus = pgEnum("order_status", [
 ]);
 export const searchPath = pgEnum("search_path", ["smart", "fallback"]);
 
-export const organizers = pgTable("organizers", {
-  id: id(),
-  name: text("name").notNull(),
-  email: text("email"),
-  isDemo: boolean("is_demo").notNull().default(false),
-  sandboxId: uuid("sandbox_id"),
-  createdAt: createdAt(),
-});
-
 export const sandboxes = pgTable("sandboxes", {
   id: id(),
   ipHash: text("ip_hash").notNull(),
   createdAt: createdAt(),
   expiresAt: timestamptz("expires_at").notNull(),
+});
+
+export const organizers = pgTable("organizers", {
+  id: id(),
+  name: text("name").notNull(),
+  email: text("email"),
+  isDemo: boolean("is_demo").notNull().default(false),
+  // Cascade, never "set null": a null sandbox_id means public.
+  sandboxId: uuid("sandbox_id").references(() => sandboxes.id, { onDelete: "cascade" }),
+  createdAt: createdAt(),
 });
 
 export const events = pgTable(
@@ -53,7 +54,7 @@ export const events = pgTable(
     organizerId: uuid("organizer_id")
       .notNull()
       .references(() => organizers.id, { onDelete: "cascade" }),
-    sandboxId: uuid("sandbox_id"),
+    sandboxId: uuid("sandbox_id").references(() => sandboxes.id, { onDelete: "cascade" }),
     slug: text("slug").notNull().unique(),
     title: text("title").notNull(),
     description: text("description").notNull(),

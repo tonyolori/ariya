@@ -1,5 +1,5 @@
 {
-  "id": "ddbf7ba3-cbc0-4a9b-94ba-7756a2f77767",
+  "id": "7ae36e6d-e3aa-4e89-9beb-593b080900d9",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -188,6 +188,19 @@
           "tableTo": "organizers",
           "columnsFrom": [
             "organizer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "events_sandbox_id_sandboxes_id_fk": {
+          "name": "events_sandbox_id_sandboxes_id_fk",
+          "tableFrom": "events",
+          "tableTo": "sandboxes",
+          "columnsFrom": [
+            "sandbox_id"
           ],
           "columnsTo": [
             "id"
@@ -384,7 +397,21 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {},
+      "foreignKeys": {
+        "organizers_sandbox_id_sandboxes_id_fk": {
+          "name": "organizers_sandbox_id_sandboxes_id_fk",
+          "tableFrom": "organizers",
+          "tableTo": "sandboxes",
+          "columnsFrom": [
+            "sandbox_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
