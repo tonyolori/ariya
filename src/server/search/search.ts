@@ -78,9 +78,12 @@ function revive({ filters, hits }: SearchResult): SearchResult {
   };
 }
 
-async function embedQuery(text: string): Promise<number[] | undefined> {
-  if (!text) return undefined;
+/** Keyed by the text alone: an embedding does not depend on who asked or when. */
+const embeddingKey = (text: string) => `emb:${sha256(text)}`;
+
+async function embedQuery(text: string): Promise<number[]> {
   const [vector] = await withTimeout(getLLM().embed([text], "query"), LIMITS.llmTimeoutMs);
+  if (!vector?.length) throw new LLMError("invalid_output");
   return vector;
 }
 
@@ -117,7 +120,7 @@ async function smartSearch(
   try {
     const parsed = await parseQuery(query, now);
     filters = { ...parsed, freeText: stripNulls(parsed.freeText) };
-    embedding = await embedQuery(filters.freeText);
+    if (filters.freeText) embedding = await embedQuery(filters.freeText);
   } catch (error) {
     if (!(error instanceof LLMError)) throw error;
     console.warn(`Smart search fell back: ${error.kind}`);
@@ -135,6 +138,8 @@ async function smartSearch(
     }),
   };
   await writeCache(key, result, now);
+  // Removing a filter chip searches the same free text again.
+  if (embedding) await writeCache(embeddingKey(filters.freeText), embedding, now);
   return result;
 }
 
@@ -147,23 +152,25 @@ async function filteredSearch(
   const sanitised = sanitizeFilters(given, now);
   const filters = { ...sanitised, freeText: stripNulls(sanitised.freeText) };
 
-  // The same free text comes back with every chip change, and reusing its embedding is free.
-  const key = filters.freeText ? `emb:${sha256(filters.freeText)}` : null;
-  let embedding = key ? ((await readCache(key, now)) as number[] | undefined) : undefined;
-  if (!embedding) {
-    const limit = LIMITS.chipSearchesPerHourPerIp;
-    const { allowed } = await hit(`search:chip:${ipHash}`, limit, HOUR_SECONDS, now);
-    if (!allowed) return fallback(filters, viewer, now);
-  }
-  if (key && !embedding) {
-    try {
-      embedding = await embedQuery(filters.freeText);
-    } catch (error) {
-      if (!(error instanceof LLMError)) throw error;
-      console.warn(`Filtered search fell back: ${error.kind}`);
-      return fallback(filters, viewer, now);
+  // With no free text there is nothing to pay for, so nothing to limit.
+  let embedding: number[] | undefined;
+  if (filters.freeText) {
+    // The same free text comes back with every chip change, and reusing its embedding is free.
+    const key = embeddingKey(filters.freeText);
+    embedding = (await readCache(key, now)) as number[] | undefined;
+    if (!embedding) {
+      const limit = LIMITS.chipSearchesPerHourPerIp;
+      const { allowed } = await hit(`search:chip:${ipHash}`, limit, HOUR_SECONDS, now);
+      if (!allowed) return fallback(filters, viewer, now);
+      try {
+        embedding = await embedQuery(filters.freeText);
+      } catch (error) {
+        if (!(error instanceof LLMError)) throw error;
+        console.warn(`Filtered search fell back: ${error.kind}`);
+        return fallback(filters, viewer, now);
+      }
+      await writeCache(key, embedding, now);
     }
-    await writeCache(key, embedding, now);
   }
 
   const hits = await hybridSearch(filters, embedding ?? null, viewer, RESULT_LIMIT, now);

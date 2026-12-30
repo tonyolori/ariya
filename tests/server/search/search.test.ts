@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LIMITS } from "@/lib/constants";
+import { env } from "@/lib/env";
 import { db } from "@/server/db/client";
 import { rateCounters, sandboxes, searchCache, searchLogs } from "@/server/db/schema";
 import { fakeLLM, fakeProvider } from "@/server/llm/fake";
+import { LLMError } from "@/server/llm/provider";
 import { hit } from "@/server/ratelimit";
 import { groundedReasons } from "@/server/search/reasons";
 import type { EventHit } from "@/server/search/retrieve";
@@ -153,7 +155,7 @@ describe("fallback", () => {
     await seed();
     await db
       .insert(rateCounters)
-      .values({ key: "search:daily", windowStart: new Date("2030-01-01T00:00:00Z"), count: 800 });
+      .values({ key: "search:daily", windowStart: new Date("2030-01-01T00:00:00Z"), count: env.SEARCH_DAILY_CAP });
     const embed = vi.spyOn(fakeProvider, "embed");
 
     const result = await search("jazz");
@@ -175,6 +177,35 @@ describe("fallback", () => {
     expect(fakeLLM.calls).toBe(0);
     const keys = (await db.select().from(rateCounters)).map((row) => row.key);
     expect(keys).toEqual([`search:ip:${IP}`]);
+  });
+
+  it("falls back with notice when the parse succeeds but the embed fails", async () => {
+    const event = await seed({ area: "Lekki" });
+    respond([], { areas: ["Lekki"], freeText: "jazz" });
+    vi.spyOn(fakeProvider, "embed").mockRejectedValue(new LLMError("unavailable"));
+
+    const result = await search("jazz in lekki");
+
+    expect(fakeLLM.calls).toBe(1);
+    expect(result).toMatchObject({ path: "fallback", notice: NOTICE });
+    expect(result.hits.map((found) => found.id)).toEqual([event.id]);
+    expect(await db.select().from(searchCache)).toEqual([]);
+  });
+
+  it.each([
+    ["no vectors", []],
+    ["an empty vector", [[]]],
+  ])("treats %s from the provider as invalid output", async (_name, vectors) => {
+    const event = await seed();
+    respond([], { freeText: "jazz" });
+    vi.spyOn(fakeProvider, "embed").mockResolvedValue(vectors);
+
+    const result = await search("jazz");
+
+    expect(result).toMatchObject({ path: "fallback", notice: NOTICE });
+    expect(result.hits.map((found) => found.id)).toEqual([event.id]);
+    expect(console.warn).toHaveBeenCalledWith("Smart search fell back: invalid_output");
+    expect(await db.select().from(searchCache)).toEqual([]);
   });
 
   it("propagates errors that are not the LLM's", async () => {
@@ -239,6 +270,27 @@ describe("skipLLM", () => {
 
     expect((await chipSearch("jazz")).path).toBe("smart");
     expect((await chipSearch("salsa")).path).toBe("fallback");
+  });
+
+  it("reuses the smart search's embedding when a chip is removed", async () => {
+    await seed({ area: "Lekki" });
+    respond([], { areas: ["Lekki"], freeText: "jazz" });
+    const embed = vi.spyOn(fakeProvider, "embed");
+    await search("jazz in lekki");
+
+    const result = await search("jazz in lekki", { skipLLM: { filters } });
+
+    expect(result.path).toBe("smart");
+    expect(embed).toHaveBeenCalledTimes(1);
+    expect((await counters()).map(([key]) => key)).not.toContain(`search:chip:${IP}`);
+  });
+
+  it("does not count or refuse a chip search with no free text", async () => {
+    await seed({ area: "Lekki" });
+    for (let i = 0; i < 60; i++) await hit(`search:chip:${IP}`, 60, 3600, NOW);
+
+    expect((await chipSearch("")).path).toBe("smart");
+    expect(await counters()).toEqual([[`search:chip:${IP}`, 60]]);
   });
 
   it("does not embed an empty free text", async () => {
