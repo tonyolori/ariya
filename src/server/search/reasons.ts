@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { LIMITS } from "@/lib/constants";
 import { formatNaira } from "@/lib/format";
+import { formatLagosDateTime } from "@/lib/time";
 import { getLLM, withTimeout } from "@/server/llm/provider";
 import type { EventHit } from "@/server/search/retrieve";
 
@@ -12,16 +13,6 @@ const replySchema = z.object({
   reasons: z.array(z.object({ eventId: z.string(), reason: z.string() })),
 });
 const replyJsonSchema = z.toJSONSchema(replySchema);
-
-const lagosDateTime = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Africa/Lagos",
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-});
 
 const SYSTEM_PROMPT = `You explain why events in Lagos, Nigeria match a search.
 For each event give one short reason, at most ${MAX_REASON_LENGTH} characters, using its eventId.
@@ -34,7 +25,7 @@ function reasonsPrompt(query: string, hits: EventHit[]): string {
     title: hit.title,
     venue: hit.venue,
     area: hit.area,
-    startsAt: lagosDateTime.format(hit.startsAt),
+    startsAt: formatLagosDateTime(hit.startsAt),
     minPrice: formatNaira(hit.minPriceKobo),
     category: hit.category,
   }));

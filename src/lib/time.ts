@@ -19,6 +19,21 @@ const lagosDate = new Intl.DateTimeFormat("en-US", {
   day: "numeric",
 });
 
+const lagosDateTime = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Africa/Lagos",
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+/** Such as "Friday, 4 January 2030 at 19:00". */
+export function formatLagosDateTime(date: Date): string {
+  return lagosDateTime.format(date);
+}
+
 export function lagosDayRange(now: Date, spec: DaySpec): { from: Date; to: Date } {
   const parts = Object.fromEntries(
     lagosDate.formatToParts(now).map(({ type, value }) => [type, Number(value)]),

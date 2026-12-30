@@ -28,6 +28,7 @@ export const orderStatus = pgEnum("order_status", [
   "failed",
   "paid_unfulfilled",
 ]);
+export const emailStatus = pgEnum("email_status", ["sent", "skipped_limit", "failed"]);
 export const searchPath = pgEnum("search_path", ["smart", "fallback"]);
 
 export const sandboxes = pgTable("sandboxes", {
@@ -125,6 +126,8 @@ export const orders = pgTable(
     paymentReference: text("payment_reference").notNull().unique(),
     createdAt: createdAt(),
     paidAt: timestamptz("paid_at"),
+    // What became of the ticket email; null until one has been attempted.
+    emailStatus: emailStatus("email_status"),
   },
   (table) => [
     check("orders_quantity_range", sql`${table.quantity} BETWEEN 1 AND 10`),

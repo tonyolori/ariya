@@ -22,6 +22,13 @@
       "when": 1798620097834,
       "tag": "0002_order_amount_kobo",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798632652824,
+      "tag": "0003_order_email_status",
+      "breakpoints": true
     }
   ]
 }

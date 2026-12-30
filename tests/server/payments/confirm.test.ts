@@ -5,7 +5,7 @@ import { ipHash } from "@/lib/hash";
 import { db } from "@/server/db/client";
 import { orders, ticketTiers, tickets } from "@/server/db/schema";
 import { availableFor, placeHold } from "@/server/inventory";
-import { confirmOrder } from "@/server/payments/confirm";
+import { confirmOrder, type ConfirmResult } from "@/server/payments/confirm";
 import { fakePayments, getPaymentProvider } from "@/server/payments/provider";
 
 import { makeEvent, makeTier, resetDb } from "../../helpers/db";
@@ -49,6 +49,12 @@ async function soldFor(tierId: string) {
 
 const ticketRows = () => db.select().from(tickets);
 
+/** A result without the email outcome, which only the call that settled the order has. */
+const settled = (result: ConfirmResult) =>
+  result.status === "paid"
+    ? { status: result.status, ticketViewKeys: result.ticketViewKeys }
+    : result;
+
 beforeEach(async () => {
   await resetDb();
   fakePayments.reset();
@@ -88,7 +94,7 @@ describe("confirmOrder", () => {
     ]);
 
     expect(first.status).toBe("paid");
-    expect(second).toEqual(first);
+    expect(settled(second)).toEqual(settled(first));
     expect(await ticketRows()).toHaveLength(2);
     expect(await soldFor(tier.id)).toBe(2);
   });
@@ -99,7 +105,7 @@ describe("confirmOrder", () => {
     const first = await confirmOrder(reference);
     const verify = vi.spyOn(getPaymentProvider(), "verify").mockRejectedValue(new Error("down"));
 
-    expect(await confirmOrder(reference)).toEqual(first);
+    expect(await confirmOrder(reference)).toEqual(settled(first));
     expect(verify).not.toHaveBeenCalled();
     expect(await soldFor(tier.id)).toBe(2);
   });

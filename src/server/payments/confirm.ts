@@ -1,18 +1,24 @@
 import { eq, sql } from "drizzle-orm";
 
+import { env } from "@/lib/env";
 import { db, withTransaction, type Tx } from "@/server/db/client";
-import { orders, ticketTiers, tickets } from "@/server/db/schema";
+import { events, orders, ticketTiers, tickets } from "@/server/db/schema";
+import { sendTicketEmail, type EmailOutcome } from "@/server/email";
 import { availableFor } from "@/server/inventory";
 import { getPaymentProvider, type Verification } from "@/server/payments/provider";
 import { issueTickets } from "@/server/tickets";
 
 export type ConfirmResult =
-  | { status: "paid"; ticketViewKeys: string[] }
+  /** `email` is present only on the call that first turned the order paid. */
+  | { status: "paid"; ticketViewKeys: string[]; email?: EmailOutcome }
   | { status: "paid_unfulfilled" }
   | { status: "failed" }
   | { status: "pending" };
 
-type Settlement = { result: ConfirmResult; refundDue: boolean };
+type Order = typeof orders.$inferSelect;
+
+/** `newlyPaid` is the order, if this settlement is the one that turned it paid. */
+type Settlement = { result: ConfirmResult; refundDue: boolean; newlyPaid?: Order };
 
 /**
  * Final states: nothing the provider says can change them. `paidAt` is set once money arrives,
@@ -43,7 +49,7 @@ export async function confirmOrder(
   const verification =
     opts.skipVerify || isSettled(found) ? null : await provider.verify(reference);
 
-  const { result, refundDue } = await withTransaction(
+  const { result, refundDue, newlyPaid } = await withTransaction(
     (tx) => settle(tx, reference, verification, now),
     { isolationLevel: "read committed" },
   );
@@ -56,7 +62,35 @@ export async function confirmOrder(
       console.error(`Refund failed for order ${reference}`, error);
     }
   }
+  // After commit too, so email can neither hold row locks nor undo the purchase.
+  if (newlyPaid && result.status === "paid") {
+    return { ...result, email: await emailTickets(newlyPaid, result.ticketViewKeys) };
+  }
   return result;
+}
+
+/** Emails the ticket links and records what happened. Never throws. */
+async function emailTickets(order: Order, viewKeys: string[]): Promise<EmailOutcome> {
+  let outcome: EmailOutcome = "failed";
+  try {
+    const [event] = await db
+      .select({ title: events.title, startsAt: events.startsAt })
+      .from(events)
+      .where(eq(events.id, order.eventId));
+    outcome = await sendTicketEmail({
+      to: order.buyerEmail,
+      buyerName: order.buyerName,
+      eventTitle: event.title,
+      startsAt: event.startsAt,
+      ticketUrls: viewKeys.map((key) => new URL(`/tickets/${key}`, env.APP_URL).toString()),
+      // The buyer's, from when the tickets were held: a webhook comes from the provider.
+      ipHash: order.ipHash,
+    });
+    await db.update(orders).set({ emailStatus: outcome }).where(eq(orders.id, order.id));
+  } catch (error) {
+    console.error(`Ticket email step failed for order ${order.paymentReference}`, error);
+  }
+  return outcome;
 }
 
 /** `verification` is null when the provider was not asked. */
@@ -127,5 +161,6 @@ async function settle(
     .set({ sold: sql`${ticketTiers.sold} + ${order.quantity}` })
     .where(eq(ticketTiers.id, order.tierId));
   await setStatus({ status: "paid", paidAt: at });
-  return done({ status: "paid", ticketViewKeys: await issueTickets(tx, order.id) });
+  const ticketViewKeys = await issueTickets(tx, order.id);
+  return { ...done({ status: "paid", ticketViewKeys }), newlyPaid: order };
 }
