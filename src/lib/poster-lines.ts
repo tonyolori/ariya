@@ -1,4 +1,5 @@
 import { AREAS } from "@/lib/constants";
+import { lineWidth, POSTER_FIT } from "@/lib/poster-fit";
 
 /** Words that open a trailing adjunct ("… in the Courtyard"): a long head is cut before one. */
 const ADJUNCTS = new Set([
@@ -7,119 +8,140 @@ const ADJUNCTS = new Set([
 ]);
 /** Words that join equals ("Black and White"): cut before only when nothing longer fits. */
 const JOINS = new Set(["and", "&", "+", "of"]);
-/** Articles bind to the word after them, on the same line. */
+/** Articles open a line freely ("THE FLAG") but never close one. */
 const ARTICLES = new Set(["the", "a", "an"]);
-/** Fine inside a mark ("Laugh Till Lagos"), never at its end. */
+/** Fine at a line's edge ("LAUGH TILL / LAGOS"), never at the mark's end. */
 const LINKS = new Set(["till", "until", "vs", "versus"]);
-/** A wordmark never ends on one of these. */
-const isConnector = (word: string) => {
-  const lower = word.toLowerCase();
-  return ADJUNCTS.has(lower) || JOINS.has(lower) || ARTICLES.has(lower) || LINKS.has(lower);
-};
 
-/** About this many characters a line, two lines at most; a head that only fits wider may run to 13. */
+const lower = (word: string) => word.toLowerCase();
+/** A connecting word: no line starts or ends on one. */
+const isConnector = (word: string) => ADJUNCTS.has(lower(word)) || JOINS.has(lower(word));
+/** "Chef's", "Managers'": it needs the noun after it on the same line. */
+const isPossessive = (word: string) => /(['’]s|s['’])$/i.test(word);
+const endsBadly = (word: string) => isConnector(word) || ARTICLES.has(lower(word)) || isPossessive(word);
+
+/** About this many characters a line, two lines at most; a head that only fits wider, 13. */
 const LINE_MAX = 11;
 const LINE_WIDE = 13;
-/** A single word, or an article and its noun, may run this long on a line of its own. */
-const UNIT_MAX = 13;
+/** One word alone may run this long on a line at any width. */
+const WORD_MAX = 13;
+/** Not a width: lines up to 15 characters, if both posters can set them ("BLACK AND WHITE"). */
+const MEASURED = Infinity;
+const LINE_LONGEST = 15;
+
+/** Whether a line fits both posters at their floor size and narrowest width. */
+function fitsPosters(text: string): boolean {
+  return Object.values(POSTER_FIT).every(
+    (spec) => lineWidth(text.toUpperCase(), spec.floor, 62, spec.letterSpacing) <= spec.maxWidth,
+  );
+}
 
 /** "Lagos in Black and White": the city is on every poster, so the mark starts after it. */
 const PLACE_PREFIX = new RegExp(`^(lagos|${AREAS.join("|")})\\s+(in|at|on)\\s+(?=\\S)`, "i");
 
-/** Drops trailing connectors, and the comma that closed a clause. */
-function trimConnectors(words: string[]): string[] {
+/** Drops what may not end a mark: connectors, articles, links, and the comma closing a clause. */
+function trimEnd(words: string[]): string[] {
   const kept = [...words];
-  while (kept.length > 1 && isConnector(kept.at(-1)!)) kept.pop();
+  const dangling = (word: string) => endsBadly(word) || LINKS.has(lower(word));
+  while (kept.length > 1 && dangling(kept.at(-1)!)) kept.pop();
   kept[kept.length - 1] = kept.at(-1)!.replace(/[,;]$/, "");
   return kept;
 }
 
-/** Words grouped so an article never ends a line: "the Flag" is one unit. */
-function units(words: string[]): string[] {
-  const grouped: string[] = [];
-  let pending = "";
-  for (const word of words) {
-    const unit = pending ? `${pending} ${word}` : word;
-    if (ARTICLES.has(word.toLowerCase())) pending = unit;
-    else {
-      // An article and a long noun that would overrun a line part again.
-      if (pending && unit.length > UNIT_MAX) grouped.push(...unit.split(" "));
-      else grouped.push(unit);
-      pending = "";
-    }
-  }
-  if (pending) grouped.push(...pending.split(" "));
-  return grouped;
+/** Drops connectors that would open the mark ("and Innovation"). */
+function trimStart(words: string[]): string[] {
+  const kept = [...words];
+  while (kept.length > 1 && isConnector(kept[0])) kept.shift();
+  return kept;
 }
 
-/** The words filled into lines of `width`, or null when they need more than two. */
-function lay(words: string[], width = LINE_MAX): string[] | null {
-  const lines: string[] = [];
-  for (const unit of units(words)) {
-    if (unit.length > UNIT_MAX) return null;
-    const last = lines.at(-1);
-    if (last && `${last} ${unit}`.length <= width) lines[lines.length - 1] = `${last} ${unit}`;
-    else lines.push(unit);
+function lineFits(words: string[], width: number, alone: boolean): boolean {
+  const text = words.join(" ");
+  const room = words.length === 1 ? Math.max(width, WORD_MAX) : width;
+  // The mark's own end is trimmed already; a line ending inside it must stand on its own.
+  const fits = width === MEASURED ? text.length <= LINE_LONGEST && fitsPosters(text) : text.length <= room;
+  return fits && !isConnector(words[0]) && (alone || !endsBadly(words.at(-1)!));
+}
+
+/**
+ * The words as one line, or two lines broken where neither line starts or ends on a connecting
+ * word or a possessive; the longest first line that fits wins. Null when no layout fits `width`.
+ */
+function layout(words: string[], width = LINE_MAX): string[] | null {
+  if (!words.length) return null;
+  for (let first = words.length; first >= 1; first--) {
+    const lines = [words.slice(0, first), words.slice(first)].filter((line) => line.length);
+    if (lines.every((line, index) => lineFits(line, width, index === lines.length - 1))) {
+      // A comma that closed a clause is not drawn at a line's end.
+      return lines.map((line) => line.join(" ").replace(/[,;]$/, ""));
+    }
   }
-  return lines.length <= 2 ? lines : null;
+  return null;
+}
+
+/** The mark from `words` once trimmed, at the first of `widths` that fits. */
+function lay(words: string[], widths: number[]): string[] | null {
+  const trimmed = trimEnd(trimStart(words));
+  for (const width of widths) {
+    const lines = layout(trimmed, width);
+    if (lines) return lines;
+  }
+  return null;
 }
 
 /** The longest part of the head that ends before an opener and fits one of `widths`. */
-function cutBefore(
-  words: string[],
-  opens: (word: string, before: string) => boolean,
-  widths: number[],
-): string[] | null {
+function cutBefore(words: string[], opens: (word: string, before: string) => boolean, widths: number[]) {
   for (let end = words.length - 1; end >= 1; end--) {
-    if (!opens(words[end].toLowerCase(), words[end - 1])) continue;
-    for (const width of widths) {
-      const before = lay(trimConnectors(words.slice(0, end)), width);
-      if (before) return before;
-    }
+    if (!opens(lower(words[end]), words[end - 1])) continue;
+    const before = lay(words.slice(0, end), widths);
+    if (before) return before;
   }
   return null;
 }
 
 const beforeAdjunct = (word: string) => ADJUNCTS.has(word);
 /** A join, an adjunct, or the end of a clause marked by a comma. */
-const beforeAny = (word: string, before: string) =>
-  ADJUNCTS.has(word) || JOINS.has(word) || /,$/.test(before);
+const beforeAny = (word: string, before: string) => ADJUNCTS.has(word) || JOINS.has(word) || /,$/.test(before);
 
 /**
- * The head if it fits two lines; else the head before its trailing adjunct ("in the Courtyard");
- * else the head a little wider; else the head before any trailing phrase.
+ * The head if it fits two lines (a little wider if need be); else the head before its trailing
+ * adjunct ("in the Courtyard"); else the head as wide as the posters allow; else the head before
+ * any trailing phrase.
  */
 function fitHead(words: string[]): string[] | null {
   return (
-    lay(trimConnectors(words)) ??
+    lay(words, [LINE_MAX, LINE_WIDE]) ??
     cutBefore(words, beforeAdjunct, [LINE_MAX]) ??
-    lay(trimConnectors(words), LINE_WIDE) ??
-    cutBefore(words, beforeAny, [LINE_MAX, LINE_WIDE])
+    lay(words, [MEASURED]) ??
+    cutBefore(words, beforeAny, [LINE_MAX, LINE_WIDE, MEASURED])
   );
 }
 
 /**
  * A title's poster wordmark: one or two lines of about eleven characters. It is the head phrase
  * (before a colon, and before a trailing "in / by / under / and …" phrase when the whole head is
- * too long), never ends on a connecting word, and keeps an article with its noun.
+ * too long). No line starts or ends on a connecting word, and none ends on an article or a
+ * possessive: a possessor that cannot keep its noun gives way to it ("PRODUCT / ROUNDTABLE").
  */
 export function posterLines(title: string): string[] {
   const head = title.split(":").map((part) => part.trim()).find(Boolean) ?? title;
   const words = head.replace(PLACE_PREFIX, "").split(/\s+/).filter(Boolean);
+  const plain = words.filter((word) => !isPossessive(word));
+  const rest = trimStart(words.slice(1));
 
   const fitted =
     fitHead(words) ??
+    // "Product Managers' Roundtable": the possessor gives way to the noun it owns.
+    (plain.length && plain.length < words.length ? fitHead(plain) : null) ??
     // A first word too long for any line ("Cybersecurity") gives way to the phrase after it.
-    (words[0].length > LINE_MAX && words.length > 1 ? fitHead(words.slice(1)) : null);
+    (words[0].length > LINE_MAX && rest.length ? fitHead(rest) : null);
   if (fitted) return fitted.map((line) => line.toUpperCase());
 
-  // No phrase fits: the opening words, as far as two lines go.
-  const kept: string[] = [];
-  for (const word of words) {
-    if (!lay([...kept, word])) break;
-    kept.push(word);
+  // No phrase fits: the longest run of opening words that does.
+  for (let end = words.length - 1; end >= 1; end--) {
+    const lines = lay(words.slice(0, end), [LINE_MAX]);
+    if (lines) return lines.map((line) => line.toUpperCase());
   }
   // A first word longer than any line is set alone, whole; the width axis takes it in.
-  if (!kept.length) return [words[0].toUpperCase()];
-  return lay(trimConnectors(kept))!.map((line) => line.toUpperCase());
+  return [words[0].toUpperCase()];
 }

@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { posterLines } from "@/lib/poster-lines";
 
-/** Words a wordmark must never end on. */
-const DANGLING = /(^|\s)(UNDER|IN|AND|THE|OF|BY|AT|TO|FOR|WITH|WITHOUT|ON|A|AN|FROM|TILL|&)$|[:,]$/;
+const CONNECTOR = "UNDER|IN|AND|OF|BY|AT|TO|FOR|WITH|WITHOUT|ON|FROM|&";
+/** No line ends on a connector, an article or a possessive ("CHEF'S", "MANAGERS'"). */
+const BAD_END = new RegExp(`(^|\\s)(${CONNECTOR}|THE|A|AN)$|['’]S?$|S['’]$|[:,]$`);
+/** No line opens on a connector; an article may open one ("THE FLAG"). */
+const BAD_START = new RegExp(`^(${CONNECTOR})(\\s|$)`);
 
 describe("posterLines", () => {
   it.each([
@@ -11,18 +14,19 @@ describe("posterLines", () => {
     ["Jazz Quartet in the Courtyard", ["JAZZ", "QUARTET"]],
     ["Laugh Till Lagos Traffic Clears", ["LAUGH TILL", "LAGOS"]],
     ["Percussion Workshop and Jam", ["PERCUSSION", "WORKSHOP"]],
-    ["Lagos in Black and White", ["BLACK AND", "WHITE"]],
+    ["Lagos in Black and White", ["BLACK AND WHITE"]],
     ["Cybersecurity Capture the Flag", ["CAPTURE", "THE FLAG"]],
     // A short head is set whole; an article stays with its noun.
     ["The Comedy Hour", ["THE COMEDY", "HOUR"]],
-    ["Gbedu at the Junction", ["GBEDU AT", "THE JUNCTION"]],
+    ["Gbedu at the Junction", ["GBEDU"]],
+    ["Women in Code: Lightning Talks", ["WOMEN IN CODE"]],
     ["Jazz", ["JAZZ"]],
     // A subtitle after a colon is left off.
     ["Amapiano Live: Keys, Log Drum and Voices", ["AMAPIANO", "LIVE"]],
     ["Ship It: Backend Engineers' Meetup", ["SHIP IT"]],
     // A long head stops before its trailing "in / by / under / and …" phrase.
     ["Highlife Under the Almond Trees", ["HIGHLIFE"]],
-    ["Storytime and Puppets in the Garden", ["STORYTIME", "AND PUPPETS"]],
+    ["Storytime and Puppets in the Garden", ["STORYTIME"]],
     ["Family Movie Night Under the Stars", ["FAMILY", "MOVIE NIGHT"]],
     ["Acoustic Sundowner by the Water", ["ACOUSTIC", "SUNDOWNER"]],
     // A single long word takes a line of its own.
@@ -35,9 +39,15 @@ describe("posterLines", () => {
     ["Amapiano Till", ["AMAPIANO"]],
     ["Cloud Without", ["CLOUD"]],
     ["Amapiano Till Sunrise", ["AMAPIANO TILL", "SUNRISE"]],
-    // A place adjunct is dropped before the line widens; "of" holds its phrase together.
+    // No line opens or closes on a connector, so a trailing adjunct is dropped instead.
     ["Slow Brunch in the Garden", ["SLOW BRUNCH"]],
-    ["An Evening of Reflection and Shared Dates", ["AN EVENING OF", "REFLECTION"]],
+    ["An Evening of Reflection and Shared Dates", ["AN EVENING"]],
+    // A line never ends on a possessive: the possessor gives way to the noun it owns.
+    ["Product Managers' Roundtable: Saying No", ["PRODUCT", "ROUNDTABLE"]],
+    ["Fintech Founders' Office Hours", ["FINTECH", "OFFICE HOURS"]],
+    ["Chef's Counter: Seven Courses from the Delta", ["CHEF'S COUNTER"]],
+    // A first word too long for any line gives way to the phrase after it, less its connector.
+    ["Entrepreneurship and Innovation", ["INNOVATION"]],
     [": Untitled", ["UNTITLED"]],
   ])("sets %j as %j", (title, lines) => {
     expect(posterLines(title)).toEqual(lines);
@@ -51,10 +61,12 @@ describe("posterLines", () => {
       expect(lines.length, title).toBeLessThanOrEqual(2);
       for (const line of lines) {
         expect(line, title).not.toBe("");
-        // About 11 characters a line, 13 at most.
-        expect(line.length, `${title}: ${line}`).toBeLessThanOrEqual(13);
+        // About 11 characters a line; a longer one must fit both posters (poster-fit's sweep).
+        expect(line.length, `${title}: ${line}`).toBeLessThanOrEqual(15);
+        expect(line, title).not.toMatch(BAD_START);
+        expect(line, title).not.toMatch(BAD_END);
       }
-      expect(lines.at(-1), title).not.toMatch(DANGLING);
+      expect(lines.at(-1), title).not.toMatch(/(^|\s)(TILL|UNTIL)$/);
     }
   });
 });
