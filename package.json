@@ -9,7 +9,10 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:migrate:test": "DATABASE_URL=postgres://ariya:ariya@localhost:5432/ariya_test drizzle-kit migrate"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",
