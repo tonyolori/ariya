@@ -12,6 +12,7 @@ import {
   assertCanCreateEvent,
   createSandbox,
   createSandboxEvent,
+  getSession,
   getViewer,
   readSession,
   SESSION_COOKIE,
@@ -251,7 +252,7 @@ describe("session", () => {
     const [payload, signature] = sign().split(".");
 
     expect(signature).toBe(hmac(payload));
-    expect(readSession(sign(), NOW)).toEqual({ sandboxId, organizerId });
+    expect(readSession(sign(), NOW)).toEqual({ sandboxId, organizerId, expiresAt: at(24) });
   });
 
   it("tampered or expired session cookie reads as null", () => {
@@ -290,6 +291,17 @@ describe("session", () => {
     expect(getViewer(jar(sign(new Date(Date.now() + HOUR_MS))))).toEqual({ sandboxId });
     expect(getViewer(jar("tampered.cookie"))).toEqual({ sandboxId: null });
     expect(getViewer(jar())).toEqual({ sandboxId: null });
+  });
+
+  it("gives the organizer pages the whole session, or null", () => {
+    const expiresAt = new Date(Date.now() + HOUR_MS);
+    const jar = (value?: string) => ({
+      get: (name: string) => (name === SESSION_COOKIE && value ? { value } : undefined),
+    });
+
+    expect(getSession(jar(sign(expiresAt)))).toEqual({ sandboxId, organizerId, expiresAt });
+    expect(getSession(jar("tampered.cookie"))).toBeNull();
+    expect(getSession(jar())).toBeNull();
   });
 });
 

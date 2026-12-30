@@ -23,6 +23,8 @@ const SOLD_SHARE = 0.6;
 const CHECKED_IN_SHARE = 0.4;
 
 type Session = { sandboxId: string; organizerId: string };
+/** A signed-in demo visitor, and when their sandbox is deleted. */
+export type DemoSession = Session & { expiresAt: Date };
 type CookieStore = { get(name: string): { value: string } | undefined };
 /** Numbers the made-up buyers across the whole sandbox. */
 type Guests = { count: number };
@@ -177,7 +179,7 @@ export function signSession(sandboxId: string, organizerId: string, expiresAt: D
 }
 
 /** The session in a genuine, unexpired cookie value, otherwise null. */
-export function readSession(cookieValue?: string, now = new Date()): Session | null {
+export function readSession(cookieValue?: string, now = new Date()): DemoSession | null {
   const parts = cookieValue?.split(".");
   if (parts?.length !== 2) return null;
   const [payload, given] = parts;
@@ -194,12 +196,17 @@ export function readSession(cookieValue?: string, now = new Date()): Session | n
   }
   const session = sessionSchema.safeParse(json);
   if (!session.success || session.data.e <= now.getTime()) return null;
-  return { sandboxId: session.data.s, organizerId: session.data.o };
+  return { sandboxId: session.data.s, organizerId: session.data.o, expiresAt: new Date(session.data.e) };
+}
+
+/** The demo visitor behind the request's cookie, for organizer pages and routes. */
+export function getSession(cookies: CookieStore): DemoSession | null {
+  return readSession(cookies.get(SESSION_COOKIE)?.value);
 }
 
 /** What the visitor may see: their own sandbox's events on top of the public ones. */
 export function getViewer(cookies: CookieStore): Viewer {
-  return { sandboxId: readSession(cookies.get(SESSION_COOKIE)?.value)?.sandboxId ?? null };
+  return { sandboxId: getSession(cookies)?.sandboxId ?? null };
 }
 
 /** Counts one event creation, and throws `LimitError` past the day's allowance. */
