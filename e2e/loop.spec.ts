@@ -21,7 +21,9 @@ test("full loop: publish, find with search, buy, scan in once", async ({ page })
   await page.getByRole("link", { name: "Create event" }).click();
   const form = page.getByRole("form", { name: "New event" });
   await form.getByLabel("Title").fill(TITLE);
-  await form.getByRole("radio", { name: "Music" }).check({ force: true });
+  // The radio itself is visually hidden; a visitor clicks its label.
+  await form.locator("label").filter({ hasText: /^Music$/ }).click();
+  await expect(form.getByRole("radio", { name: "Music" })).toBeChecked();
   await form
     .getByLabel("Description")
     .fill(

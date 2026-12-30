@@ -58,7 +58,7 @@ flowchart LR
   VercelCron(["Vercel cron, daily"]) --> Cron --> DB
 ```
 
-The model, the payment provider and the email provider each sit behind a small interface (`LLMProvider`, `PaymentProvider`, `EmailProvider`) with a fake for local work and tests, selected by environment variable. `src/lib/env.ts` refuses to start with a fake provider when `VERCEL_ENV=production`.
+The model, the payment provider and the email provider each sit behind a small interface (`LLMProvider`, `PaymentProvider`, `EmailProvider`) with a fake for local work and tests, selected by environment variable. `src/lib/env.ts` parses the environment on first use and rejects a fake provider when `VERCEL_ENV=production`. Parsing is lazy, so a misconfigured deploy still builds and starts; every request that reads configuration then fails with the list of problems.
 
 [docs/architecture.md](docs/architecture.md) goes further: request flows, the lock order, the data model and the daily maintenance job.
 
@@ -119,7 +119,7 @@ The scanner page works with a phone camera or, for a laptop demo, a pasted scan 
 
 `evals/search.jsonl` holds 40 queries over the seed catalogue, each with a pinned "now", the filters it should parse to and the events that should be in the top five. `npm run eval` loads the seed relative to each line's "now", runs every query through the real search pipeline and reports parse accuracy per field, recall@5 and MRR.
 
-**Fake-provider baseline.** This table is from `npm run eval -- --provider fake`, run on 2026-12-31. The fake model returns no filters at all, so the parse-accuracy rows only count lines whose expected answer happens to be empty and say nothing about a model. Recall@5 and MRR show what retrieval alone (hashed-word embeddings plus full-text) gets from the raw sentence. It is a floor and a check that the harness works, not a result.
+**Fake-provider baseline.** This table is from `npm run eval -- --provider fake`, run at 2026-12-30 23:14 UTC. The fake model returns no filters at all, so in the parse-accuracy rows only the lines whose expected value is empty (no area, no category, not free-only) can score as correct. Those rows say nothing about a model. Recall@5 and MRR show what retrieval alone (hashed-word embeddings plus full-text) gets from the raw sentence. It is a floor and a check that the harness works, not a result.
 
 | Measure | Result |
 |---|---|
@@ -144,7 +144,7 @@ The scanner page works with a phone camera or, for a laptop demo, a pasted scan 
 
 These are deliberate trade-offs or known gaps, stated plainly.
 
-- **Refunds are asked for once.** When an order ends `paid_unfulfilled` (the payment was confirmed after the hold lapsed and the tier had sold out), or a verified amount doesn't match what was held, the Paystack refund is requested once, after commit. If that request fails it is only logged, and the order page still says a refund was asked for. A production version would write the refund to an outbox table in the same transaction and have a retrying job send it and record the result.
+- **Refunds are asked for once.** When an order ends `paid_unfulfilled` (the payment was confirmed after the hold lapsed and the tier had sold out), or a verified amount doesn't match what was held, the Paystack refund is requested once, after commit. If that request fails it is only logged. The order page doesn't know: a `paid_unfulfilled` order still says "Your payment is being refunded.", and a mismatched one says that if you were charged anyway, the payment is refunded. A production version would write the refund to an outbox table in the same transaction and have a retrying job send it and record the result.
 - **Confirmation email is sent once,** with an 8 second timeout and no retry. The outcome is stored on the order. The order page shows the tickets whatever happened to the email.
 - **The vector and full-text indexes aren't used yet.** The HNSW (pgvector) and GIN indexes exist, but the hybrid query ranks inside a CTE of pre-filtered candidates, so at seed scale the planner doesn't use them. That is fine for hundreds of events. A production version would restructure the query, for example an index-ordered nearest-neighbour subquery per ranking, before the catalogue grew.
 - **Sandboxes expire after 24 hours, and there is no public sign-up.** That is by design: anything strangers publish publicly would need moderation, so the public catalogue is seed data only and every visitor's events stay private to them.
@@ -198,7 +198,7 @@ Ariya is built for free tiers: Vercel Hobby for the app and the daily cron, Neon
    DATABASE_URL='postgres://...neon.tech/...' LLM_PROVIDER=gemini GEMINI_API_KEY=your-key npm run db:seed
    ```
 
-   Variables set on the command line win over `.env.local`. Neon's direct (non-pooled) URL is the safer choice for migrations if the pooler ever refuses one. The Neon database is currently missing migrations `0003_order_email_status` and `0004_email_status_skipped_demo`; `npm run db:migrate` applies only what is missing.
+   Variables set on the command line win over `.env.local`. Neon's direct (non-pooled) URL is the safer choice for migrations if the pooler ever refuses one. Run `npm run db:migrate` against Neon again after any deploy that adds a migration in `drizzle/`; it applies only what is missing.
 3. **Vercel.** Import the repository as a Next.js project and set these environment variables (the full list and their checks are in `src/lib/env.ts`):
 
    | Variable | Value |
@@ -211,17 +211,17 @@ Ariya is built for free tiers: Vercel Hobby for the app and the daily cron, Neon
    | `PAYMENT_PROVIDER` | `paystack` |
    | `PAYSTACK_SECRET_KEY` | your Paystack **test** secret key (`sk_test_...`) |
    | `EMAIL_PROVIDER` | `resend` |
-   | `RESEND_API_KEY` | from Resend, after the domain is verified |
+   | `RESEND_API_KEY` | from Resend; it can be created before the domain is verified (see below) |
    | `APP_URL` | the deployment's public URL, for example `https://ariya.vercel.app` |
    | `SEARCH_DAILY_CAP`, `EMAIL_DAILY_CAP` | optional; default 800 and 80 |
 
-   `VERCEL_ENV` is set by Vercel. In production any `fake` provider is rejected at startup.
+   `VERCEL_ENV` is set by Vercel. In production any `fake` provider is rejected the first time configuration is read, so every request that needs it fails. `EMAIL_PROVIDER` therefore has to be `resend` from the first production deploy, even before the email domain is verified.
 4. **Cron.** `vercel.json` schedules `GET /api/cron/daily` at 04:00 UTC. With `CRON_SECRET` set, Vercel authenticates the call itself. The job rolls seed events forward by whole weeks so the catalogue never goes stale, deletes 24-hour-old sandboxes and visitors' seed orders, restores seed stock, marks lapsed holds expired and deletes search logs older than 30 days.
 5. **Paystack.** In the Paystack dashboard (test mode), set the webhook URL to `https://<your domain>/api/paystack/webhook`. The callback URL is built from `APP_URL`.
 
 ## Email: DNS for ariya.tonyolori.com
 
-Ticket emails are sent as `Ariya <tickets@ariya.tonyolori.com>`, from a subdomain so that Ariya's mail can't affect the reputation of the main domain. Until the domain is verified, Resend's free tier only delivers to the account owner's own address.
+Ticket emails are sent as `Ariya <tickets@ariya.tonyolori.com>`, from a subdomain so that Ariya's mail can't affect the reputation of the main domain. Until the domain is verified, Resend refuses to send from it: each ticket email fails, the order records its email status as `failed`, and the order page still shows the tickets. (Resend's shared test sender, which only delivers to the account owner, is not used.)
 
 1. In Resend, go to Domains and add `ariya.tonyolori.com`.
 2. Resend then shows the exact records to add at the DNS host for `tonyolori.com`. Copy the names and values from the Resend dashboard; don't type them from memory, because the DKIM key is unique to the domain. They are typically:
@@ -229,6 +229,6 @@ Ticket emails are sent as `Ariya <tickets@ariya.tonyolori.com>`, from a subdomai
    - an **SPF TXT** record on `send.ariya`;
    - a **DKIM TXT** record on `resend._domainkey.ariya`;
    - optionally a **DMARC TXT** record on `_dmarc.ariya`, starting with a monitoring policy (`p=none`).
-3. Wait for Resend to show the domain as verified, then create an API key and set `RESEND_API_KEY` and `EMAIL_PROVIDER=resend` in Vercel.
+3. Create a Resend API key and set `RESEND_API_KEY` and `EMAIL_PROVIDER=resend` in Vercel. This can be done before the domain verifies, and the deploy isn't blocked; ticket emails are recorded as `failed` until Resend shows the domain as verified, and send normally from then on.
 
 Demo-sandbox orders never send email: a sandbox event's title is a visitor's own text, and it shouldn't go out from this domain.
