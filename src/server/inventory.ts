@@ -70,6 +70,10 @@ export async function availableFor(tierId: string, tx?: Tx): Promise<number> {
 
 export async function placeHold(input: HoldInput): Promise<HoldResult> {
   const { tierId, quantity, ipHash } = input;
+  // A programmer error, not a business outcome: the per-IP cap would silently lump buyers together.
+  if (typeof ipHash !== "string" || ipHash.length !== LIMITS.ipHashLength) {
+    throw new Error(`placeHold: ipHash must be ${LIMITS.ipHashLength} characters`);
+  }
   if (!quantitySchema.safeParse(quantity).success) {
     return { ok: false, reason: "invalid_quantity" };
   }
@@ -121,5 +125,6 @@ export async function placeHold(input: HoldInput): Promise<HoldResult> {
       })
       .returning({ id: orders.id });
     return { ok: true, orderId: order.id, reference, expiresAt };
-  });
+    // Pinned: the statements after the locks must see what earlier lock holders committed.
+  }, { isolationLevel: "read committed" });
 }

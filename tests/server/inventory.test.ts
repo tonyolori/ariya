@@ -2,6 +2,7 @@ import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { LIMITS } from "@/lib/constants";
+import { ipHash } from "@/lib/hash";
 import { db, withTransaction } from "@/server/db/client";
 import { orders, ticketTiers } from "@/server/db/schema";
 import { availableFor, placeHold } from "@/server/inventory";
@@ -9,6 +10,8 @@ import { availableFor, placeHold } from "@/server/inventory";
 import { makeEvent, makeTier, resetDb } from "../helpers/db";
 
 const MINUTE_MS = 60_000;
+const IP_A = ipHash("10.0.0.1");
+const IP_B = ipHash("10.0.0.2");
 
 function hold(tierId: string, overrides: Partial<Parameters<typeof placeHold>[0]> = {}) {
   return placeHold({
@@ -16,7 +19,7 @@ function hold(tierId: string, overrides: Partial<Parameters<typeof placeHold>[0]
     quantity: 1,
     buyerName: "Ada Obi",
     buyerEmail: "ada@example.com",
-    ipHash: "ip-a",
+    ipHash: IP_A,
     ...overrides,
   });
 }
@@ -96,7 +99,7 @@ describe("placeHold", () => {
       quantity: 2,
       buyerName: "Ada Obi",
       buyerEmail: "ada@example.com",
-      ipHash: "ip-a",
+      ipHash: IP_A,
       status: "pending",
       expiresAt: result.expiresAt,
       paymentReference: result.reference,
@@ -134,7 +137,7 @@ describe("placeHold", () => {
   it.each([1, 2, 3, 4, 5])("no oversell under concurrency (run %i)", async () => {
     const tier = await newTier(5);
     const results = await Promise.all(
-      Array.from({ length: 50 }, (_, i) => hold(tier.id, { ipHash: `ip-${i}` })),
+      Array.from({ length: 50 }, (_, i) => hold(tier.id, { ipHash: ipHash(`ip-${i}`) })),
     );
 
     expect(outcomes(results).filter((outcome) => outcome === "ok")).toHaveLength(5);
@@ -154,7 +157,10 @@ describe("placeHold", () => {
       Array.from({ length: LIMITS.maxActiveHoldsPerIp + 1 }, () => hold(tier.id)),
     );
 
-    expect(outcomes(results).sort()).toEqual(["ok", "ok", "ok", "ok", "ok", "too_many_holds"]);
+    expect(outcomes(results).sort()).toEqual([
+      ...Array<string>(LIMITS.maxActiveHoldsPerIp).fill("ok"),
+      "too_many_holds",
+    ]);
   });
 
   it("per-IP hold cap holds across tiers bought at the same time", async () => {
@@ -164,14 +170,16 @@ describe("placeHold", () => {
     expect(outcomes(results).filter((outcome) => outcome === "ok")).toHaveLength(
       LIMITS.maxActiveHoldsPerIp,
     );
-    expect(outcomes(results).filter((outcome) => outcome === "too_many_holds")).toHaveLength(15);
+    expect(outcomes(results).filter((outcome) => outcome === "too_many_holds")).toHaveLength(
+      tiers.length - LIMITS.maxActiveHoldsPerIp,
+    );
   });
 
   it("does not count expired or settled orders against the per-IP cap", async () => {
     const tier = await newTier(100);
     for (let i = 0; i < LIMITS.maxActiveHoldsPerIp; i++) await hold(tier.id);
     expect(await hold(tier.id)).toEqual({ ok: false, reason: "too_many_holds" });
-    expect(await hold(tier.id, { ipHash: "ip-b" })).toMatchObject({ ok: true });
+    expect(await hold(tier.id, { ipHash: IP_B })).toMatchObject({ ok: true });
 
     await db.update(orders).set({ status: "paid" });
     expect(await hold(tier.id)).toMatchObject({ ok: true });
@@ -220,6 +228,15 @@ describe("placeHold", () => {
       reason: "event_unavailable",
     });
   });
+
+  it.each(["", "ip-a", "a".repeat(LIMITS.ipHashLength + 1), undefined])(
+    "throws on the malformed ipHash %j",
+    async (bad) => {
+      const tier = await newTier();
+      await expect(hold(tier.id, { ipHash: bad as string })).rejects.toThrow(/ipHash/);
+      expect(await db.select().from(orders)).toHaveLength(0);
+    },
+  );
 
   it.each(["00000000-0000-4000-8000-000000000000", "not-a-uuid"])(
     "rejects the unknown tier %s",

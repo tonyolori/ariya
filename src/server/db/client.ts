@@ -12,6 +12,8 @@ export const db = drizzle(pool, { schema });
 
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-export function withTransaction<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
-  return db.transaction(fn);
+export type TxConfig = Parameters<typeof db.transaction>[1];
+
+export function withTransaction<T>(fn: (tx: Tx) => Promise<T>, config?: TxConfig): Promise<T> {
+  return db.transaction(fn, config);
 }
