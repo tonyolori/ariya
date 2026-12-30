@@ -64,33 +64,63 @@ describe("runDaily", () => {
       startsAt: new Date("2029-12-29T22:30:00+01:00"), // a Saturday, over a week ago
       endsAt: new Date("2029-12-30T04:00:00+01:00"),
     });
-    const imminent = await makeEvent({
-      isSeed: true,
-      startsAt: new Date("2030-01-10T19:00:00+01:00"),
-      endsAt: new Date("2030-01-10T21:00:00+01:00"),
-    });
-    const later = await makeEvent({
-      isSeed: true,
-      startsAt: new Date("2030-01-11T05:00:00+01:00"),
-      endsAt: new Date("2030-01-11T07:00:00+01:00"),
-    });
     const visitors = await makeEvent({
       startsAt: new Date("2029-12-29T22:30:00+01:00"),
       endsAt: new Date("2029-12-30T04:00:00+01:00"),
     });
 
-    expect((await runDaily(NOW)).rolled).toBe(2);
+    expect((await runDaily(NOW)).rolled).toBe(1);
 
     expect(await eventById(past.id)).toMatchObject({
       startsAt: new Date("2030-01-12T22:30:00+01:00"),
       endsAt: new Date("2030-01-13T04:00:00+01:00"),
     });
-    expect(await eventById(imminent.id)).toMatchObject({
-      startsAt: new Date("2030-01-17T19:00:00+01:00"),
-      endsAt: new Date("2030-01-17T21:00:00+01:00"),
-    });
-    expect((await eventById(later.id)).startsAt).toEqual(later.startsAt);
     expect((await eventById(visitors.id)).startsAt).toEqual(visitors.startsAt);
+  });
+
+  const seedAt = (start: string, end: string) =>
+    makeEvent({ isSeed: true, startsAt: new Date(start), endsAt: new Date(end) });
+
+  it("leaves seed events that start later today or before 05:00 tomorrow", async () => {
+    const tonight = await seedAt("2030-01-10T22:00:00+01:00", "2030-01-11T03:00:00+01:00");
+    const early = await seedAt("2030-01-11T04:00:00+01:00", "2030-01-11T06:00:00+01:00");
+
+    expect((await runDaily(NOW)).rolled).toBe(0);
+
+    expect((await eventById(tonight.id)).startsAt).toEqual(tonight.startsAt);
+    expect((await eventById(early.id)).startsAt).toEqual(early.startsAt);
+  });
+
+  it.each([
+    [
+      "started at 20:00 yesterday",
+      ["2030-01-09T20:00:00+01:00", "2030-01-09T23:00:00+01:00"],
+      ["2030-01-16T20:00:00+01:00", "2030-01-16T23:00:00+01:00"],
+    ],
+    [
+      "starts exactly now",
+      ["2030-01-10T05:00:00+01:00", "2030-01-10T07:00:00+01:00"],
+      ["2030-01-17T05:00:00+01:00", "2030-01-17T07:00:00+01:00"],
+    ],
+    [
+      "started exactly two weeks ago",
+      ["2029-12-27T05:00:00+01:00", "2029-12-27T07:00:00+01:00"],
+      ["2030-01-17T05:00:00+01:00", "2030-01-17T07:00:00+01:00"],
+    ],
+    [
+      "started a week ago, later in the day",
+      ["2030-01-03T22:00:00+01:00", "2030-01-04T02:00:00+01:00"],
+      ["2030-01-10T22:00:00+01:00", "2030-01-11T02:00:00+01:00"],
+    ],
+  ])("rolls a seed event that %s to its next slot, once", async (_name, from, to) => {
+    const event = await seedAt(from[0], from[1]);
+
+    expect((await runDaily(NOW)).rolled).toBe(1);
+
+    expect(await eventById(event.id)).toMatchObject({
+      startsAt: new Date(to[0]),
+      endsAt: new Date(to[1]),
+    });
     expect((await runDaily(NOW)).rolled).toBe(0);
   });
 

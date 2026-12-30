@@ -29,13 +29,16 @@ export type DailySummary = {
 const seedEventIds = () =>
   db.select({ id: events.id }).from(events).where(eq(events.isSeed, true));
 
+/** Moves events that have started to their next weekly slot, so tonight's stay listed. */
 async function rollSeedEvents(now: Date): Promise<number> {
   const due = await db
     .select({ id: events.id, startsAt: events.startsAt, endsAt: events.endsAt })
     .from(events)
-    .where(and(eq(events.isSeed, true), lt(events.startsAt, new Date(now.getTime() + DAY_MS))));
+    .where(and(eq(events.isSeed, true), lte(events.startsAt, now)));
+  // One millisecond on, so a slot that falls exactly at `now` is not picked again.
+  const justAfter = new Date(now.getTime() + 1);
   for (const { id, startsAt, endsAt } of due) {
-    const next = rollForwardWeeks(startsAt, now, 1);
+    const next = rollForwardWeeks(startsAt, justAfter, 0);
     const duration = endsAt.getTime() - startsAt.getTime();
     await db
       .update(events)
