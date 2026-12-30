@@ -10,7 +10,6 @@ import { Field } from "@/components/Field";
 import { SiteHeader } from "@/components/SiteHeader";
 import { labelFor } from "@/lib/category-ink";
 import { AREAS, CATEGORIES, type Area, type Category } from "@/lib/constants";
-import { spreadVariants } from "@/lib/poster-variant";
 import { upcomingEvents } from "@/server/catalog";
 import { getViewer } from "@/server/sandbox";
 
@@ -50,7 +49,6 @@ export default async function Browse({ searchParams }: PageProps<"/browse">) {
   const found = await upcomingEvents(viewer, { area, category, limit: shown + 1 });
   const more = found.length > shown;
   const events = found.slice(0, shown);
-  const looks = spreadVariants(events.map((event) => ({ ...event, copy: event.ownedBySandbox })));
 
   const areaPill =
     "flex h-9 shrink-0 items-center whitespace-nowrap rounded-pill border px-3.5 text-sm font-semibold transition-colors duration-150";
@@ -103,8 +101,8 @@ export default async function Browse({ searchParams }: PageProps<"/browse">) {
         <div className="mt-6">
           {events.length ? (
             <EventGrid label="Events">
-              {events.map((event, index) => (
-                <EventCard key={event.id} event={event} look={looks[index]} headingLevel="h2" />
+              {events.map((event) => (
+                <EventCard key={event.id} event={event} headingLevel="h2" />
               ))}
             </EventGrid>
           ) : null}

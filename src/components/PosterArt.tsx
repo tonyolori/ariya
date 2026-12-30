@@ -3,10 +3,11 @@ import type { ReactNode } from "react";
 import { inkFor, labelFor, type Ink } from "@/lib/category-ink";
 import { fitLettering, lineWidth, POSTER_FIT, type Fit } from "@/lib/poster-fit";
 import { posterLines } from "@/lib/poster-lines";
-import { posterVariant, type PosterVariant } from "@/lib/poster-variant";
+import { posterVariant } from "@/lib/poster-variant";
 
 // Events have no photography, so every cover is drawn from its category's line ink and its
-// wordmark. The same event always draws the same poster; a sandbox copy draws its own.
+// wordmark, chosen from the event's title alone: the same event draws the same poster in every
+// list and on every page, and a sandbox copy draws its own.
 
 const NIGHT = "#0e1b3d";
 const PORCELAIN = "#f5f3ee";
@@ -455,14 +456,12 @@ type PosterProps = {
   category: string;
   /** A sandbox's copy of a seed event: same title, but a cover of its own. */
   copy?: boolean;
-  /** Set by a list, so neighbouring cards never look alike; otherwise drawn from the title. */
-  look?: PosterVariant;
   className?: string;
 };
 
 /** A card cover, 400 x 120, sliced to fill whatever box it is given. */
-export function PosterCover({ title, category, copy = false, look, className }: PosterProps) {
-  const { ground, variant } = look ?? posterVariant(title, { copy });
+export function PosterCover({ title, category, copy = false, className }: PosterProps) {
+  const { ground, variant } = posterVariant(title, { copy });
   const p = palette(inkFor(category), ground);
   const lines = posterLines(title);
   const spec = POSTER_FIT.cover;
@@ -498,15 +497,13 @@ const RING_GAP = 40;
 
 /**
  * The featured event's poster for the hero, 1344 x 336, drawn onto the midnight field: rings of
- * the venue's sound, the category's ink at the centre, the wordmark set large to the right.
+ * the venue's sound, the category's ink at the centre, the wordmark set large to the right. A
+ * sandbox copy swaps the ink ring and the centre, so it never shares its seed's poster.
  */
-export function PosterHero({
-  title,
-  category,
-  area,
-  className,
-}: Omit<PosterProps, "copy" | "look"> & { area: string }) {
+export function PosterHero({ title, category, area, copy = false, className }: PosterProps & { area: string }) {
   const ink = inkFor(category);
+  const spot = ink.ink === AMBER ? PORCELAIN : AMBER;
+  const [ring, centre] = copy ? [spot, ink.ink] : [ink.ink, spot];
   const lines = posterLines(title);
   const caption = `${labelFor(category)} · ${area}`.toUpperCase();
   const spec = POSTER_FIT.hero;
@@ -526,8 +523,8 @@ export function PosterHero({
         <circle cx={cx} cy="168" r="212" strokeWidth="2" opacity=".16" />
         <circle cx={cx} cy="168" r="268" strokeWidth="20" opacity=".05" />
       </g>
-      <circle cx={cx} cy="168" r="62" fill="none" stroke={ink.ink} strokeWidth="9" />
-      <circle cx={cx} cy="168" r="30" fill={ink.ink === AMBER ? PORCELAIN : AMBER} />
+      <circle cx={cx} cy="168" r="62" fill="none" stroke={ring} strokeWidth="9" />
+      <circle cx={cx} cy="168" r="30" fill={centre} />
       <Lettering
         lines={lines}
         colors={[PORCELAIN, ink.light]}

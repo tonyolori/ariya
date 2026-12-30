@@ -12,7 +12,6 @@ import { ChevronIcon } from "@/components/icons";
 import { Notice } from "@/components/Notice";
 import { UpcomingSection } from "@/components/UpcomingSection";
 import { chipsFor, withoutChip, type WireFilters } from "@/lib/search-chips";
-import { spreadVariants } from "@/lib/poster-variant";
 import { UPCOMING_ON_HOME, upcomingExcept } from "@/lib/upcoming";
 
 type Hit = {
@@ -185,7 +184,6 @@ export function SearchResults({
   if (state.status === "error") heading = "Search didn't go through";
   else if (result && !busy) heading = hits.length ? `${plural(hits.length)} your search` : "No events match all of that";
 
-  const looks = spreadVariants(hits.map((hit) => ({ ...hit, copy: hit.ownedBySandbox })));
   const others = upcomingExcept(upcoming, result?.hits.map((hit) => hit.id) ?? [], UPCOMING_ON_HOME);
 
   return (
@@ -268,8 +266,8 @@ export function SearchResults({
           {result && hits.length > 0 && state.status !== "error" && (
             <div className={busy ? "opacity-55 transition-opacity" : "transition-opacity"}>
               <EventGrid label="Search results">
-                {hits.map((hit, index) => (
-                  <EventCard key={hit.id} event={hit} reason={hit.reason} look={looks[index]} />
+                {hits.map((hit) => (
+                  <EventCard key={hit.id} event={hit} reason={hit.reason} />
                 ))}
               </EventGrid>
             </div>

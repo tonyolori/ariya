@@ -63,6 +63,7 @@ export function EventHero({
         title={event.title}
         category={event.category}
         area={event.area}
+        copy={event.ownedBySandbox}
         className="pointer-events-none absolute top-0 right-[-4.75rem] hidden h-[21rem] w-[84rem] xl:block"
       />
       <div className="grid gap-6 py-6 md:grid-cols-[1fr_minmax(0,22rem)] md:items-center md:py-8 xl:block xl:h-[21rem] xl:py-0">

@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { posterVariant, spreadVariants } from "@/lib/poster-variant";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
+import { EventCard } from "@/components/EventCard";
+import { EventHero } from "@/components/EventHero";
+import { PosterCover, PosterHero } from "@/components/PosterArt";
+import * as variants from "@/lib/poster-variant";
+
+const { posterVariant } = variants;
 
 const seedEvents = async () =>
   (await import("../../seed/events.json")).default as { title: string; category: string }[];
@@ -35,35 +43,52 @@ describe("posterVariant", () => {
   });
 });
 
-describe("spreadVariants", () => {
-  const same = (a: { ground: number; variant: number }, b: { ground: number; variant: number }) =>
-    a.ground === b.ground && a.variant === b.variant;
+describe("an event's cover", () => {
+  const event = {
+    slug: "lagos-in-black-and-white",
+    title: "Lagos in Black and White",
+    category: "art",
+    area: "Yaba",
+    venue: "Yaba Art House",
+    startsAt: new Date("2027-01-02T19:00:00Z"),
+    minPriceKobo: 500_000,
+    soldOut: false,
+    fewLeft: false,
+  };
+  /** Each <svg class="poster ..."> in some markup, with its class left off. */
+  const posters = (html: string) =>
+    [...html.matchAll(/<svg[^>]*class="poster[^"]*"([^>]*)>([\s\S]*?)<\/svg>/g)].map((m) => m[1] + m[2]);
+  const covers = (owned: boolean) => {
+    const listed = { ...event, ownedBySandbox: owned };
+    // The order and ticket pages draw it from their event as title, category and isDemo.
+    const placed = { title: event.title, category: event.category, isDemo: owned };
+    return {
+      list: posters(renderToStaticMarkup(createElement(EventCard, { event: listed })))[0],
+      // The hero's narrow-screen cover follows its wide poster.
+      event: posters(renderToStaticMarkup(createElement(EventHero, { event: listed, label: "Event" })))[1],
+      order: posters(renderToStaticMarkup(createElement(PosterCover, { ...placed, copy: placed.isDemo })))[0],
+      ticket: posters(renderToStaticMarkup(createElement(PosterCover, { ...placed, copy: placed.isDemo })))[0],
+    };
+  };
 
-  it("keeps an event's own poster when nothing near it looks the same", () => {
-    const events = [
-      { title: "Jazz Quartet in the Courtyard", category: "music" },
-      { title: "Ship It: Backend Engineers' Meetup", category: "tech" },
-    ];
-    expect(spreadVariants(events)).toEqual(events.map((e) => posterVariant(e.title)));
+  it("is the same in the list, on the event page, the order and the ticket", () => {
+    for (const owned of [false, true]) {
+      const { list, event: page, order, ticket } = covers(owned);
+      expect(list).toBeTruthy();
+      expect(page, `event page, copy ${owned}`).toBe(list);
+      expect(order, `order, copy ${owned}`).toBe(list);
+      expect(ticket, `ticket, copy ${owned}`).toBe(list);
+    }
   });
 
-  it("never repeats a cover within three places of the same category, across the seed", async () => {
-    const events = await seedEvents();
-    const looks = spreadVariants(events);
-    events.forEach((event, index) => {
-      for (let back = 1; back <= 3 && index - back >= 0; back++) {
-        if (events[index - back].category !== event.category) continue;
-        expect(same(looks[index], looks[index - back]), `${event.title} after ${events[index - back].title}`).toBe(false);
-      }
-    });
+  it("depends on nothing but the event: a list has no say in it", () => {
+    expect(Object.keys(variants).sort()).toEqual(["posterVariant"]);
   });
 
-  it("does not move a sandbox copy onto its seed's cover when they sit side by side", async () => {
-    const [seed] = await seedEvents();
-    const looks = spreadVariants([
-      { ...seed, copy: true },
-      { ...seed, copy: false },
-    ]);
-    expect(same(looks[0], looks[1])).toBe(false);
+  it("gives a sandbox copy its own cover and its own hero poster", () => {
+    expect(covers(true).list).not.toBe(covers(false).list);
+    const hero = (copy: boolean) =>
+      renderToStaticMarkup(createElement(PosterHero, { title: event.title, category: event.category, area: event.area, copy }));
+    expect(hero(true)).not.toBe(hero(false));
   });
 });

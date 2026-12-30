@@ -6,7 +6,6 @@ import { PosterCover } from "@/components/PosterArt";
 import { inkFor } from "@/lib/category-ink";
 import { cardDate } from "@/lib/display-date";
 import { formatNaira } from "@/lib/format";
-import type { PosterVariant } from "@/lib/poster-variant";
 
 export type EventCardData = {
   slug: string;
@@ -44,13 +43,10 @@ export function CardPrice({ event }: { event: EventCardData }) {
 export function EventCard({
   event,
   reason,
-  look,
   headingLevel: Heading = "h3",
 }: {
   event: EventCardData;
   reason?: string;
-  /** The cover's look, from `spreadVariants` over the list the card sits in. */
-  look?: PosterVariant;
   headingLevel?: "h2" | "h3";
 }) {
   const ink = inkFor(event.category);
@@ -61,7 +57,6 @@ export function EventCard({
           title={event.title}
           category={event.category}
           copy={event.ownedBySandbox}
-          look={look}
           className="h-full w-full"
         />
       </div>
