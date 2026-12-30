@@ -283,11 +283,13 @@ function motif(category: string, p: Palette, variant: number): ReactNode {
           </g>
         );
       }
+      // A print hung on a wire: a hairline frame and one bold half-disc on its mat.
       return (
         <>
-          <rect x="250" y="16" width="104" height="88" fill="none" stroke={t0} strokeWidth="7" />
-          <path d="M258 96l28-30 20 20 14-12 26 22z" fill={t1} />
-          <circle cx="326" cy="40" r="10" fill={p.accent} />
+          <path d="M262 30L302 8L342 30" fill="none" stroke={t0} strokeWidth="1.5" />
+          <circle cx="302" cy="8" r="3" fill={t0} />
+          <rect x="258" y="30" width="88" height="84" fill={t2} fillOpacity=".3" stroke={t0} strokeWidth="1.5" />
+          <path d="M296 38a34 34 0 0 1 0 68z" fill={p.accent} />
         </>
       );
     case "faith":
