@@ -1,9 +1,10 @@
+import type { NextRequest } from "next/server";
 import { z } from "zod";
 
 import { ipHash } from "@/lib/hash";
 import { clientIp } from "@/lib/request";
+import { getViewer } from "@/server/sandbox";
 import { sanitizeFilters, type SearchFilters } from "@/server/search/filters";
-import type { Viewer } from "@/server/search/retrieve";
 import { searchEvents } from "@/server/search/search";
 
 const MAX_TEXT_LENGTH = 200;
@@ -31,13 +32,7 @@ function clientFilters(raw: Record<string, unknown>, now: Date): SearchFilters {
   return { ...filters, freeText: filters.freeText.slice(0, MAX_TEXT_LENGTH) };
 }
 
-/** Everyone is anonymous until there is a session to read a sandbox from. */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-function viewerFromRequest(_req: Request): Viewer {
-  return { sandboxId: null };
-}
-
-export async function POST(req: Request): Promise<Response> {
+export async function POST(req: NextRequest): Promise<Response> {
   const body = bodySchema.safeParse(await req.json().catch(() => null));
   if (!body.success) return Response.json({ error: "invalid_request" }, { status: 400 });
   const { query, filters } = body.data;
@@ -46,7 +41,7 @@ export async function POST(req: Request): Promise<Response> {
   const result = await searchEvents({
     query,
     ipHash: ipHash(clientIp(req)),
-    viewer: viewerFromRequest(req),
+    viewer: getViewer(req.cookies),
     now,
     skipLLM: filters && { filters: clientFilters(filters, now) },
   });

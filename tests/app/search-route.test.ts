@@ -1,17 +1,19 @@
+import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { POST } from "@/app/api/search/route";
 import { ipHash } from "@/lib/hash";
 import { db } from "@/server/db/client";
-import { searchLogs } from "@/server/db/schema";
+import { organizers, sandboxes, searchLogs } from "@/server/db/schema";
 import { fakeLLM } from "@/server/llm/fake";
+import { SESSION_COOKIE, signSession } from "@/server/sandbox";
 import { makeEvent, makeTier, resetDb } from "../helpers/db";
 
-const post = (body: unknown) =>
+const post = (body: unknown, cookie?: string) =>
   POST(
-    new Request("http://localhost:3000/api/search", {
+    new NextRequest("http://localhost:3000/api/search", {
       method: "POST",
-      headers: { "x-forwarded-for": "203.0.113.7" },
+      headers: { "x-forwarded-for": "203.0.113.7", ...(cookie && { cookie }) },
       body: typeof body === "string" ? body : JSON.stringify(body),
     }),
   );
@@ -35,6 +37,28 @@ describe("POST /api/search", () => {
     });
     const [log] = await db.select().from(searchLogs);
     expect(log.ipHash).toBe(ipHash("203.0.113.7"));
+  });
+
+  it("shows a sandbox's events only to the visitor holding its cookie", async () => {
+    const expiresAt = new Date(Date.now() + 3_600_000);
+    const [sandbox] = await db.insert(sandboxes).values({ ipHash: "x", expiresAt }).returning();
+    const [organizer] = await db
+      .insert(organizers)
+      .values({ name: "Demo", isDemo: true, sandboxId: sandbox.id })
+      .returning();
+    const copy = await makeEvent({
+      title: "Jazz night",
+      sandboxId: sandbox.id,
+      organizerId: organizer.id,
+    });
+    await makeTier(copy.id);
+    const cookie = `${SESSION_COOKIE}=${signSession(sandbox.id, organizer.id, expiresAt)}`;
+    const hits = async (value?: string) => (await (await post({ query: "jazz" }, value)).json()).hits;
+
+    // The owner goes first, so a shared cache entry would show up in the later searches.
+    expect(await hits(cookie)).toMatchObject([{ id: copy.id, ownedBySandbox: true }]);
+    expect(await hits()).toEqual([]);
+    expect(await hits(`${cookie}x`)).toEqual([]);
   });
 
   it("sanitises client filters, reading dates from ISO strings", async () => {

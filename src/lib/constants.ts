@@ -38,6 +38,7 @@ export const LIMITS = {
   searchCacheMinutes: 10,
   emailsPerHourPerIp: 3,
   sandboxTtlHours: 24,
+  sandboxCreationsPerHourPerIp: 3,
   eventCreationsPerSandboxPerDay: 10,
   qrWindowSeconds: 30,
   qrAcceptedPreviousWindows: 1,

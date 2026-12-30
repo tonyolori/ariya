@@ -20,18 +20,22 @@ export type CheckInResult =
 const SIGNATURE_LENGTH = 22;
 const idSchema = z.guid();
 
+type TicketedOrder = Pick<typeof orders.$inferSelect, "id" | "eventId" | "tierId" | "quantity">;
+
+/** Creates one ticket per seat in the orders, in one insert, and returns their view keys. */
+export async function issueTicketsForOrders(tx: Tx, placed: TicketedOrder[]): Promise<string[]> {
+  const rows = placed.flatMap(({ id: orderId, eventId, tierId, quantity }) =>
+    Array.from({ length: quantity }, () => ({ orderId, eventId, tierId, viewKey: randomKey() })),
+  );
+  if (rows.length) await tx.insert(tickets).values(rows);
+  return rows.map((row) => row.viewKey);
+}
+
 /** Creates one ticket per seat in the order and returns their view keys, sorted. */
 export async function issueTickets(tx: Tx, orderId: string): Promise<string[]> {
   const [order] = await tx.select().from(orders).where(eq(orders.id, orderId));
   if (!order) throw new Error(`issueTickets: no order ${orderId}`);
-  const rows = Array.from({ length: order.quantity }, () => ({
-    orderId,
-    eventId: order.eventId,
-    tierId: order.tierId,
-    viewKey: randomKey(),
-  }));
-  await tx.insert(tickets).values(rows);
-  return rows.map((row) => row.viewKey).sort();
+  return (await issueTicketsForOrders(tx, [order])).sort();
 }
 
 const qrWindow = (at: Date) => Math.floor(at.getTime() / 1000 / LIMITS.qrWindowSeconds);
