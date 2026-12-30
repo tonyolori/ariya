@@ -44,6 +44,21 @@ describe("seed data meets distribution rules", () => {
     expect(events.filter((e) => areaOf.get(e.venue) !== e.area)).toEqual([]);
   });
 
+  it("answers the headline prompt: Lekki live music under ₦10k on the first Friday", () => {
+    // dayOffset counts from a Wednesday, so 2 is "this Friday".
+    const fits = events.filter(
+      (e) =>
+        e.area === "Lekki" &&
+        e.category === "music" &&
+        e.dayOffset === 2 &&
+        e.tiers.some((t) => t.priceKobo <= 1_000_000 && t.baselineSold < t.capacity),
+    );
+    expect(fits.map((e) => e.title).sort()).toEqual([
+      "Acoustic Sundowner by the Water",
+      "Jazz Quartet in the Courtyard",
+    ]);
+  });
+
   it("names no day of the week, since dates are set when the seed is loaded", () => {
     const day = /\b(mon|tues|wednes|thurs|fri|satur|sun)day|\bweekend\b/i;
     expect(events.filter((e) => day.test(`${e.title} ${e.description}`))).toEqual([]);
