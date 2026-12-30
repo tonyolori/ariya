@@ -1,0 +1,319 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { LIMITS } from "@/lib/constants";
+import { db } from "@/server/db/client";
+import { rateCounters, sandboxes, searchCache, searchLogs } from "@/server/db/schema";
+import { fakeLLM, fakeProvider } from "@/server/llm/fake";
+import { hit } from "@/server/ratelimit";
+import { groundedReasons } from "@/server/search/reasons";
+import type { EventHit } from "@/server/search/retrieve";
+import { searchEvents } from "@/server/search/search";
+import { makeEvent, makeTier, resetDb } from "../../helpers/db";
+
+const NOW = new Date("2030-01-01T12:00:00+01:00");
+const anon = { sandboxId: null };
+const IP = "a".repeat(32);
+const NOTICE = "Smart search is resting; showing keyword results.";
+
+const later = (ms: number) => new Date(NOW.getTime() + ms);
+
+async function seed(overrides: NonNullable<Parameters<typeof makeEvent>[0]> = {}) {
+  const event = await makeEvent({ title: "Jazz night", ...overrides });
+  await makeTier(event.id);
+  return event;
+}
+
+const search = (query: string, overrides: Partial<Parameters<typeof searchEvents>[0]> = {}) =>
+  searchEvents({ query, ipHash: IP, viewer: anon, now: NOW, ...overrides });
+
+/** Answers the reasons request with `reasons`, and every parse with `filters`. */
+function respond(reasons: { eventId: string; reason: string }[], filters: object = {}) {
+  fakeLLM.respondWith(({ prompt }) => (prompt.includes('"eventId"') ? { reasons } : filters));
+}
+
+const asHit = (id: string): EventHit => ({
+  id,
+  slug: id,
+  title: `Event ${id}`,
+  venue: "Test Hall",
+  area: "Yaba",
+  startsAt: new Date("2030-01-04T19:00:00+01:00"),
+  minPriceKobo: 750_000,
+  category: "music",
+  soldOut: false,
+  ownedBySandbox: false,
+});
+
+beforeEach(async () => {
+  await resetDb();
+  fakeLLM.reset();
+  // Fallbacks are expected here; keep their warnings out of the output.
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+});
+afterEach(() => vi.restoreAllMocks());
+
+describe("smart path", () => {
+  it("returns parsed filters and hits with their reasons", async () => {
+    const event = await seed({ area: "Lekki" });
+    await seed({ title: "Elsewhere", area: "Ikeja" });
+    respond([{ eventId: event.id, reason: "Jazz in Lekki." }], {
+      areas: ["Lekki"],
+      freeText: "jazz",
+    });
+
+    const result = await search("jazz in lekki");
+
+    expect(result.path).toBe("smart");
+    expect(result.notice).toBeUndefined();
+    expect(result.filters).toMatchObject({ areas: ["Lekki"], freeText: "jazz" });
+    expect(result.hits).toMatchObject([{ id: event.id, reason: "Jazz in Lekki." }]);
+    expect(fakeLLM.calls).toBe(2);
+  });
+
+  it("cache hit skips LLM on identical query", async () => {
+    const event = await seed();
+    respond([{ eventId: event.id, reason: "Jazz." }], {
+      when: { kind: "tomorrow" },
+      freeText: "jazz",
+    });
+    await seed({ title: "Jazz tomorrow", startsAt: new Date("2030-01-02T19:00:00+01:00") });
+    const first = await search("  Jazz   TOMORROW ");
+    const embed = vi.spyOn(fakeProvider, "embed");
+    fakeLLM.calls = 0;
+
+    const second = await search("jazz tomorrow", { now: later(60_000) });
+
+    expect(fakeLLM.calls).toBe(0);
+    expect(embed).not.toHaveBeenCalled();
+    expect(second).toEqual(first);
+    expect(second.filters.dateFrom).toBeInstanceOf(Date);
+    expect(second.hits[0].startsAt).toBeInstanceOf(Date);
+    // Neither limit was consumed by the hit.
+    const counters = await db.select().from(rateCounters);
+    expect(counters.map((row) => row.count)).toEqual([1, 1]);
+  });
+
+  it("asks the model again once the cache entry expires", async () => {
+    await search("jazz");
+    fakeLLM.calls = 0;
+    await search("jazz", { now: later(LIMITS.searchCacheMinutes * 60_000) });
+    expect(fakeLLM.calls).toBeGreaterThan(0);
+  });
+
+  it("does not reuse a cache entry on another Lagos day", async () => {
+    await search("jazz", { now: new Date("2030-01-01T23:59:00+01:00") });
+    fakeLLM.calls = 0;
+    await search("jazz", { now: new Date("2030-01-02T00:01:00+01:00") });
+    expect(fakeLLM.calls).toBeGreaterThan(0);
+  });
+
+  it("never serves one sandbox's cached results to another visitor", async () => {
+    const [sandbox] = await db
+      .insert(sandboxes)
+      .values({ ipHash: IP, expiresAt: later(86_400_000) })
+      .returning();
+    await seed({ sandboxId: sandbox.id });
+
+    const own = await search("jazz", { viewer: { sandboxId: sandbox.id } });
+    const other = await search("jazz");
+
+    expect(own.hits).toHaveLength(1);
+    expect(other.hits).toEqual([]);
+  });
+});
+
+describe("fallback", () => {
+  it.each(["timeout", "rate_limited", "invalid_output", "unavailable"] as const)(
+    "LLM %s falls back with notice and still returns hits",
+    async (kind) => {
+      const event = await seed({ area: "Lekki" });
+      fakeLLM.failWith(kind);
+
+      const result = await search("jazz in lekki");
+
+      expect(result).toMatchObject({ path: "fallback", notice: NOTICE });
+      expect(result.filters.areas).toEqual(["Lekki"]);
+      expect(result.hits.map((found) => found.id)).toEqual([event.id]);
+      expect(await db.select().from(searchCache)).toEqual([]);
+    },
+  );
+
+  it("drops the free text when it matches nothing", async () => {
+    const event = await seed();
+    fakeLLM.failWith("timeout");
+
+    const result = await search("something mellow");
+
+    expect(result.hits.map((found) => found.id)).toEqual([event.id]);
+  });
+
+  it("daily cap reached → fallback without calling LLM", async () => {
+    await seed();
+    await db
+      .insert(rateCounters)
+      .values({ key: "search:daily", windowStart: new Date("2030-01-01T00:00:00Z"), count: 800 });
+    const embed = vi.spyOn(fakeProvider, "embed");
+
+    const result = await search("jazz");
+
+    expect(result).toMatchObject({ path: "fallback", notice: NOTICE });
+    expect(result.hits).toHaveLength(1);
+    expect(fakeLLM.calls).toBe(0);
+    expect(embed).not.toHaveBeenCalled();
+  });
+
+  it("per-IP limit reached → fallback, leaving the daily cap untouched", async () => {
+    for (let i = 0; i < LIMITS.searchesPerHourPerIp; i++) {
+      await hit(`search:ip:${IP}`, LIMITS.searchesPerHourPerIp, 3600, NOW);
+    }
+
+    const result = await search("jazz");
+
+    expect(result.path).toBe("fallback");
+    expect(fakeLLM.calls).toBe(0);
+    const keys = (await db.select().from(rateCounters)).map((row) => row.key);
+    expect(keys).toEqual([`search:ip:${IP}`]);
+  });
+
+  it("propagates errors that are not the LLM's", async () => {
+    vi.spyOn(fakeProvider, "embed").mockRejectedValue(new Error("boom"));
+    await expect(search("jazz")).rejects.toThrow("boom");
+  });
+});
+
+describe("skipLLM", () => {
+  const filters = { areas: ["Lekki" as const], categories: [], freeOnly: false, freeText: "jazz" };
+
+  it("re-runs retrieval with the given filters and never generates", async () => {
+    const event = await seed({ area: "Lekki" });
+    await seed({ area: "Ikeja" });
+    const embed = vi.spyOn(fakeProvider, "embed");
+
+    const first = await search("jazz in lekki", { skipLLM: { filters } });
+    const second = await search("jazz in lekki", { skipLLM: { filters } });
+
+    expect(first).toMatchObject({ path: "smart", filters });
+    expect(first.notice).toBeUndefined();
+    expect(first.hits.map((found) => [found.id, found.reason])).toEqual([[event.id, undefined]]);
+    expect(second).toEqual(first);
+    expect(fakeLLM.calls).toBe(0);
+    expect(embed).toHaveBeenCalledTimes(1);
+    expect(embed).toHaveBeenCalledWith(["jazz"], "query");
+    expect(await db.select().from(rateCounters)).toEqual([]);
+  });
+
+  it("does not embed an empty free text", async () => {
+    await seed({ area: "Lekki" });
+    const embed = vi.spyOn(fakeProvider, "embed");
+
+    const result = await search("x", { skipLLM: { filters: { ...filters, freeText: "" } } });
+
+    expect(result.hits).toHaveLength(1);
+    expect(embed).not.toHaveBeenCalled();
+  });
+
+  it("sanitises the given filters", async () => {
+    const result = await search("x", {
+      skipLLM: { filters: { ...filters, areas: ["Mars" as never], maxPriceKobo: -1 } },
+    });
+
+    expect(result.filters).toEqual({ ...filters, areas: [] });
+  });
+
+  it("falls back to keyword search with those filters when the embed fails", async () => {
+    const event = await seed({ area: "Lekki" });
+    await seed({ area: "Ikeja" });
+    fakeLLM.failWith("unavailable");
+
+    const result = await search("jazz", { skipLLM: { filters } });
+
+    expect(result).toMatchObject({ path: "fallback", notice: NOTICE, filters });
+    expect(result.hits.map((found) => found.id)).toEqual([event.id]);
+  });
+});
+
+describe("logging", () => {
+  it("logs path, latency and result ids", async () => {
+    const event = await seed({ area: "Lekki" });
+    respond([], { areas: ["Lekki"] });
+
+    await search("Jazz in Lekki");
+    await search("Jazz in Lekki");
+    fakeLLM.failWith("timeout");
+    await search("jazz again");
+
+    const rows = await db.select().from(searchLogs).orderBy(searchLogs.createdAt);
+    expect(rows.map((row) => [row.query, row.path, row.resultIds, row.ipHash])).toEqual([
+      ["Jazz in Lekki", "smart", [event.id], IP],
+      ["Jazz in Lekki", "smart", [event.id], IP],
+      ["jazz again", "fallback", [event.id], IP],
+    ]);
+    expect(rows[0].parsed).toMatchObject({ areas: ["Lekki"] });
+    for (const row of rows) expect(row.latencyMs).toBeGreaterThanOrEqual(0);
+  });
+
+  it("does not fail the search when logging fails", async () => {
+    await seed();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const insert = db.insert.bind(db);
+    vi.spyOn(db, "insert").mockImplementation(((table: Parameters<typeof db.insert>[0]) => {
+      if (table === searchLogs) throw new Error("log table gone");
+      return insert(table);
+    }) as typeof db.insert);
+
+    const result = await search("jazz");
+
+    expect(result.hits).toHaveLength(1);
+    expect(error).toHaveBeenCalled();
+  });
+});
+
+describe("groundedReasons", () => {
+  it("reasons naming unknown event ids are dropped", async () => {
+    respond([
+      { eventId: "a", reason: "Real." },
+      { eventId: "ghost", reason: "Invented." },
+    ]);
+
+    expect(await groundedReasons("jazz", [asHit("a")])).toEqual(new Map([["a", "Real."]]));
+  });
+
+  it("truncates a reason over 90 characters", async () => {
+    respond([
+      { eventId: "a", reason: "x".repeat(90) },
+      { eventId: "b", reason: "y".repeat(91) },
+    ]);
+
+    const reasons = await groundedReasons("jazz", [asHit("a"), asHit("b")]);
+
+    expect(reasons.get("a")).toBe("x".repeat(90));
+    expect(reasons.get("b")).toBe(`${"y".repeat(89)}…`);
+  });
+
+  it("sends only the listed fields of the top 5 hits", async () => {
+    let sent = "";
+    fakeLLM.respondWith(({ prompt }) => {
+      sent = prompt;
+      return { reasons: [{ eventId: "f", reason: "Sixth." }] };
+    });
+
+    const reasons = await groundedReasons("jazz", ["a", "b", "c", "d", "e", "f"].map(asHit));
+
+    expect(reasons.size).toBe(0);
+    expect(sent).toContain("Event e");
+    expect(sent).not.toContain("Event f");
+    expect(sent).toContain("₦7,500");
+    expect(sent).toContain("19:00");
+    expect(sent).not.toContain("slug");
+  });
+
+  it("returns an empty map on an LLM error", async () => {
+    fakeLLM.failWith("timeout");
+    expect(await groundedReasons("jazz", [asHit("a")])).toEqual(new Map());
+  });
+
+  it("does not call the model with no hits", async () => {
+    await groundedReasons("jazz", []);
+    expect(fakeLLM.calls).toBe(0);
+  });
+});
