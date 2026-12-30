@@ -102,7 +102,7 @@ export default async function TicketPage({ params }: PageProps<"/tickets/[viewKe
                 <h2 className="stretch-display text-lg font-extrabold">At the door</h2>
                 <ol className="mt-3 space-y-2 text-ink-2">
                   <li>Open this page on your phone and turn the brightness up.</li>
-                  <li>Show the QR code. If the scanner struggles, read out the ticket code.</li>
+                  <li>Show the QR code: the door scans it. The ticket code under it is for help with your order.</li>
                   <li>One scan lets one person in, so each guest needs their own ticket.</li>
                 </ol>
               </section>

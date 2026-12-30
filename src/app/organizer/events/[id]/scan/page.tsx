@@ -36,7 +36,7 @@ export default async function ScanPage({ params }: PageProps<"/organizer/events/
               {cardDate(event.startsAt)}
             </p>
           </div>
-          <Scanner eventId={event.id} ink={inkFor(event.category).ink} initialStats={event.checkIns} />
+          <Scanner eventId={event.id} initialStats={event.checkIns} />
         </main>
       </div>
     </Field>

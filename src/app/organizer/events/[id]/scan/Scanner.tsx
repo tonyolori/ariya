@@ -8,6 +8,7 @@ import { Button, buttonClass } from "@/components/Button";
 import { CheckIcon, ClockIcon, CloseIcon } from "@/components/icons";
 import { Notice } from "@/components/Notice";
 import { lagosDateParts, shortDay } from "@/lib/display-date";
+import { isPrintedCode, shouldCheckCameraRead } from "@/lib/scan-input";
 
 type Stats = { checkedIn: number; sold: number };
 type Verdict =
@@ -16,6 +17,7 @@ type Verdict =
   | { result: "wrong_event" }
   | { result: "invalid" };
 type Problem = "session" | "gone" | "network";
+type Source = "camera" | "paste";
 type Camera = "idle" | "starting" | "on" | "error";
 
 /** How long an answer fills the screen before the camera is back. */
@@ -79,7 +81,7 @@ function Corners() {
  * The door scanner: the camera reads a ticket's QR, or a code is pasted, and the answer fills the
  * screen in colour, icon and word for two seconds before the camera is back.
  */
-export function Scanner({ eventId, ink, initialStats }: { eventId: string; ink: string; initialStats: Stats }) {
+export function Scanner({ eventId, initialStats }: { eventId: string; initialStats: Stats }) {
   const readerId = `reader-${useId().replaceAll(":", "")}`;
   const pasteId = useId();
   const [camera, setCamera] = useState<Camera>("idle");
@@ -90,14 +92,17 @@ export function Scanner({ eventId, ink, initialStats }: { eventId: string; ink: 
   const [problem, setProblem] = useState<Problem | null>(null);
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState("");
+  const [printedCode, setPrintedCode] = useState(false);
 
   const scanner = useRef<Html5Qrcode | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const holding = useRef(false);
   const checking = useRef(false);
-  const lastCameraToken = useRef<string | null>(null);
+  /** The last code the camera got an answer for: it stays in view after the scan. */
+  const lastVerdictToken = useRef<string | null>(null);
   const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const fromPaste = useRef(false);
+  const feedback = useRef<HTMLDivElement>(null);
 
   const pauseCamera = () => {
     try {
@@ -122,7 +127,7 @@ export function Scanner({ eventId, ink, initialStats }: { eventId: string; ink: 
     }
   }, []);
 
-  async function check(token: string, source: "camera" | "paste") {
+  async function check(token: string, source: Source) {
     if (checking.current || holding.current) return;
     checking.current = true;
     setBusy(true);
@@ -135,11 +140,11 @@ export function Scanner({ eventId, ink, initialStats }: { eventId: string; ink: 
       });
       if (response.status === 401) return setProblem("session");
       if (response.status === 404) return setProblem("gone");
-      if (response.status === 400) return show({ result: "invalid" }, stats, source);
+      if (response.status === 400) return show({ result: "invalid" }, stats, token, source);
       if (!response.ok) return setProblem("network");
       const { stats: next, ...verdict } = (await response.json()) as Verdict & { stats: Stats };
       setStats(next);
-      show(verdict, next, source);
+      show(verdict, next, token, source);
     } catch {
       setProblem("network");
     } finally {
@@ -148,7 +153,10 @@ export function Scanner({ eventId, ink, initialStats }: { eventId: string; ink: 
     }
   }
 
-  function show(verdict: Verdict, count: Stats, source: "camera" | "paste") {
+  function show(verdict: Verdict, count: Stats, token: string, source: Source) {
+    // Only an answered read is remembered: one dropped while busy, or one whose check failed, is
+    // read again the next time the camera sees it.
+    if (source === "camera") lastVerdictToken.current = token;
     holding.current = true;
     fromPaste.current = source === "paste";
     pauseCamera();
@@ -159,6 +167,10 @@ export function Scanner({ eventId, ink, initialStats }: { eventId: string; ink: 
     hold.current = setTimeout(dismiss, HOLD_MS);
   }
 
+  useEffect(() => {
+    if (printedCode || problem) feedback.current?.scrollIntoView({ block: "nearest" });
+  }, [printedCode, problem]);
+
   // The camera calls back many times a second; it always reaches the latest `check`.
   const onDecoded = useRef(check);
   useEffect(() => {
@@ -166,6 +178,7 @@ export function Scanner({ eventId, ink, initialStats }: { eventId: string; ink: 
   });
 
   async function startCamera() {
+    lastVerdictToken.current = null;
     setCamera("starting");
     setCameraError(null);
     try {
@@ -186,10 +199,12 @@ export function Scanner({ eventId, ink, initialStats }: { eventId: string; ink: 
           },
         },
         (text) => {
-          // The guest's code stays in view after a scan: read each one once.
-          if (text === lastCameraToken.current) return;
-          lastCameraToken.current = text;
-          void onDecoded.current(text, "camera");
+          const state = {
+            checking: checking.current,
+            holding: holding.current,
+            lastVerdictToken: lastVerdictToken.current,
+          };
+          if (shouldCheckCameraRead(text, state)) void onDecoded.current(text, "camera");
         },
         () => {},
       );
@@ -204,6 +219,7 @@ export function Scanner({ eventId, ink, initialStats }: { eventId: string; ink: 
   async function stopCamera() {
     const reader = scanner.current;
     scanner.current = null;
+    lastVerdictToken.current = null;
     try {
       if (reader && [SCANNING, PAUSED].includes(reader.getState())) await reader.stop();
       reader?.clear();
@@ -229,7 +245,10 @@ export function Scanner({ eventId, ink, initialStats }: { eventId: string; ink: 
   function paste(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const token = code.trim();
-    if (token) void check(token, "paste");
+    if (!token) return;
+    // The printed code is for help with an order; it never checks a ticket in.
+    setPrintedCode(isPrintedCode(token));
+    if (!isPrintedCode(token)) void check(token, "paste");
   }
 
   const look = shown ? LOOKS[shown.result] : null;
@@ -278,7 +297,10 @@ export function Scanner({ eventId, ink, initialStats }: { eventId: string; ink: 
                 id={pasteId}
                 ref={input}
                 value={code}
-                onChange={(event) => setCode(event.target.value)}
+                onChange={(event) => {
+                  setCode(event.target.value);
+                  setPrintedCode(false);
+                }}
                 maxLength={200}
                 autoComplete="off"
                 autoCapitalize="off"
@@ -295,24 +317,32 @@ export function Scanner({ eventId, ink, initialStats }: { eventId: string; ink: 
               </button>
             </div>
           </form>
-          {problem && (
-            <Notice tone="error" role="alert" className="mt-4">
-              {PROBLEMS[problem]}
-            </Notice>
-          )}
+          {/* On a phone the door count is pinned over the page's foot: keep these clear of it. */}
+          <div ref={feedback} className="scroll-mb-36 lg:scroll-mb-0">
+            {printedCode && (
+              <Notice tone="info" role="status" className="mt-4">
+                That&rsquo;s the printed code. Scan the QR or paste the scan code.
+              </Notice>
+            )}
+            {problem && (
+              <Notice tone="error" role="alert" className="mt-4">
+                {PROBLEMS[problem]}
+              </Notice>
+            )}
+          </div>
 
           <section
             aria-label="Door count"
             className="max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:border-t max-lg:border-night-3 max-lg:bg-night lg:mt-10 lg:border-t lg:border-night-3 lg:pt-6"
           >
             <div className="max-lg:page flex items-center gap-5 max-lg:py-3.5 lg:flex-col lg:items-start lg:gap-0">
-              <p className="num stretch-title shrink-0 text-xl leading-none font-extrabold lg:text-[4rem]">
+              <p className="num stretch-title shrink-0 text-2xl leading-none font-extrabold lg:text-[4rem]">
                 {stats.checkedIn}
                 <span className="text-porcelain-3"> / {stats.sold}</span>
               </p>
               <div className="min-w-0 flex-1 lg:mt-3 lg:w-full lg:max-w-[24rem]">
                 <p className="text-sm font-bold text-porcelain-2">checked in of tickets sold</p>
-                <SoldBar part={stats.checkedIn} whole={stats.sold} ink={ink} onNight className="mt-2" />
+                <SoldBar part={stats.checkedIn} whole={stats.sold} ink="var(--color-porcelain)" onNight className="mt-2" />
               </div>
             </div>
           </section>
@@ -338,7 +368,7 @@ export function Scanner({ eventId, ink, initialStats }: { eventId: string; ink: 
           <p className="mt-4 max-w-[26ch] text-lg font-bold text-balance md:text-[1.75rem] md:leading-tight">
             {detail(shown)}
           </p>
-          <p className="num mt-8 text-lg font-bold">
+          <p className="num mt-8 text-xl font-extrabold">
             {stats.checkedIn} / {stats.sold} checked in
           </p>
           <span className="absolute inset-x-0 bottom-0 h-2 origin-left animate-scan-hold bg-current opacity-35" />
