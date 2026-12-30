@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { LIMITS } from "@/lib/constants";
 import { slugify } from "@/lib/slug";
 import { db } from "@/server/db/client";
 import { events, organizers, sandboxes, ticketTiers } from "@/server/db/schema";
@@ -139,6 +140,41 @@ describe("publishEvent", () => {
 
     expect(await stored(id)).toMatchObject({ status: "published", embedding: null });
     expect(error).toHaveBeenCalled();
+  });
+
+  it("gives up on a slow model after the visitor timeout and publishes anyway", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { id } = await createEvent(organizerId, input());
+    let called!: () => void;
+    const embedding = new Promise<void>((resolve) => (called = resolve));
+    vi.spyOn(fakeProvider, "embed").mockImplementation(() => {
+      // Faked only from here, so the database's own timers are left alone.
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      called();
+      return new Promise<never>(() => {});
+    });
+
+    const published = publishEvent(id);
+    await embedding;
+    await vi.advanceTimersByTimeAsync(LIMITS.llmTimeoutMs);
+    vi.useRealTimers();
+    await published;
+
+    expect(await stored(id)).toMatchObject({ status: "published", embedding: null });
+  });
+
+  it.each([
+    ["no vector", []],
+    ["an empty vector", [[]]],
+  ])("publishes without an embedding when the model returns %s", async (_name, vectors) => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { id } = await createEvent(organizerId, input());
+    vi.spyOn(fakeProvider, "embed").mockResolvedValue(vectors);
+
+    await publishEvent(id);
+
+    expect(await stored(id)).toMatchObject({ status: "published", embedding: null });
+    expect(error).toHaveBeenCalledWith(expect.stringContaining("invalid_output"), expect.anything());
   });
 
   it("propagates errors that are not the model's", async () => {

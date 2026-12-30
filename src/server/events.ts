@@ -2,11 +2,11 @@ import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
-import { AREAS, CATEGORIES } from "@/lib/constants";
+import { AREAS, CATEGORIES, LIMITS } from "@/lib/constants";
 import { slugify } from "@/lib/slug";
 import { db, withTransaction } from "@/server/db/client";
 import { events, ticketTiers } from "@/server/db/schema";
-import { getLLM, LLMError } from "@/server/llm/provider";
+import { getLLM, LLMError, withTimeout } from "@/server/llm/provider";
 
 /** Postgres rejects null bytes in text. */
 export const text = (min: number, max: number) =>
@@ -91,7 +91,13 @@ export async function publishEvent(eventId: string): Promise<void> {
 
   let embedding: number[] | null = null;
   try {
-    [embedding = null] = await getLLM().embed([embeddingText(event)], "document");
+    // A visitor is waiting, so this gets their timeout rather than the offline one.
+    const [vector] = await withTimeout(
+      getLLM().embed([embeddingText(event)], "document"),
+      LIMITS.llmTimeoutMs,
+    );
+    if (!vector?.length) throw new LLMError("invalid_output");
+    embedding = vector;
   } catch (error) {
     if (!(error instanceof LLMError)) throw error;
     console.error(`Published event ${eventId} without an embedding: ${error.kind}`, error);
