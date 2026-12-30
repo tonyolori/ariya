@@ -17,6 +17,7 @@ import {
   SESSION_COOKIE,
   signSession,
 } from "@/server/sandbox";
+import { visibleEventsWhere } from "@/server/search/retrieve";
 import { loadSeed } from "../../scripts/seed";
 import { makeEvent, makeTier, resetDb } from "../helpers/db";
 
@@ -44,7 +45,7 @@ async function seedEvent(title: string, category: string, hours: number) {
 /** One music and one tech event to copy, plus ones that must not be picked. */
 async function seedCatalogue() {
   await seedEvent("Past Jazz", "music", -24);
-  const music = await seedEvent("Jazz Night", "music", 24);
+  const music = await seedEvent("Jazz Night", "music", 30);
   await seedEvent("Later Jazz", "music", 48);
   const tech = await seedEvent("Build Meetup", "tech", 72);
   await seedEvent("Comedy Hour", "comedy", 2);
@@ -141,6 +142,23 @@ describe("createSandbox", () => {
     expect(numbers.sort((a, b) => a - b)).toEqual(buyers.map((_, i) => i + 1));
   });
 
+  it("copies the first seeds that start after the sandbox expires", async () => {
+    for (const category of ["music", "tech"]) {
+      for (const hours of [2, 20, 30]) await seedEvent(`${category} in ${hours}`, category, hours);
+    }
+
+    const { sandboxId, expiresAt } = await createSandbox("ip-a", NOW);
+
+    const copies = await copiesIn(sandboxId);
+    expect(copies.map((copy) => copy.title).sort()).toEqual(["music in 30", "tech in 30"]);
+    const lastMoment = new Date(expiresAt.getTime() - 1);
+    const visible = await db
+      .select({ id: events.id })
+      .from(events)
+      .where(and(visibleEventsWhere({ sandboxId }, lastMoment), eq(events.sandboxId, sandboxId)));
+    expect(visible.map(({ id }) => id).sort()).toEqual(copies.map(({ id }) => id).sort());
+  });
+
   it("sandbox copies don't modify the seed originals", async () => {
     await seedCatalogue();
     const snapshot = async () => ({
@@ -187,10 +205,11 @@ describe("createSandbox", () => {
   });
 
   it.each(["music", "tech"])("leaves nothing behind when no %s seed is upcoming", async (missing) => {
-    await seedEvent("Only", missing === "music" ? "tech" : "music", 24);
-    await seedEvent("Gone", missing, -1);
+    await seedEvent("Only", missing === "music" ? "tech" : "music", 30);
+    // Upcoming, but it would start while the sandbox is still alive.
+    await seedEvent("Too Soon", missing, LIMITS.sandboxTtlHours);
 
-    await expect(createSandbox("ip-a", NOW)).rejects.toThrow(`no upcoming ${missing} seed event`);
+    await expect(createSandbox("ip-a", NOW)).rejects.toThrow(`no ${missing} seed event after the sandbox expires`);
 
     expect(await db.select().from(sandboxes)).toEqual([]);
     expect(await db.select().from(organizers).where(isNotNull(organizers.sandboxId))).toEqual([]);

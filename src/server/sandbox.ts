@@ -17,7 +17,7 @@ export const SESSION_COOKIE = "ariya_demo";
 
 const HOUR_SECONDS = 60 * 60;
 const DAY_SECONDS = 24 * HOUR_SECONDS;
-/** One upcoming seed event of each is copied into a new sandbox. */
+/** One seed event of each is copied into a new sandbox. */
 const COPIED_CATEGORIES: Category[] = ["music", "tech"];
 const SOLD_SHARE = 0.6;
 const CHECKED_IN_SHARE = 0.4;
@@ -27,7 +27,11 @@ type CookieStore = { get(name: string): { value: string } | undefined };
 /** Numbers the made-up buyers across the whole sandbox. */
 type Guests = { count: number };
 
-async function upcomingSeed(tx: Tx, category: Category, now: Date) {
+/**
+ * The first seed event that starts after the sandbox is gone: copies never roll forward, and
+ * one that had started would drop out of its owner's search and stop selling.
+ */
+async function seedToCopy(tx: Tx, category: Category, expiresAt: Date) {
   const [seed] = await tx
     .select()
     .from(events)
@@ -37,12 +41,14 @@ async function upcomingSeed(tx: Tx, category: Category, now: Date) {
         eq(events.status, "published"),
         isNull(events.sandboxId),
         eq(events.category, category),
-        gt(events.startsAt, now),
+        gt(events.startsAt, expiresAt),
       ),
     )
     .orderBy(asc(events.startsAt), asc(events.id))
     .limit(1);
-  if (!seed) throw new Error(`createSandbox: no upcoming ${category} seed event; load the seed`);
+  if (!seed) {
+    throw new Error(`createSandbox: no ${category} seed event after the sandbox expires; load the seed`);
+  }
   return seed;
 }
 
@@ -151,7 +157,7 @@ export async function createSandbox(
 
     const guests: Guests = { count: 0 };
     for (const category of COPIED_CATEGORIES) {
-      const seed = await upcomingSeed(tx, category, now);
+      const seed = await seedToCopy(tx, category, expiresAt);
       await copyEvent(tx, seed, { sandboxId, organizerId }, guests, now);
     }
     return { sandboxId, organizerId, expiresAt };
