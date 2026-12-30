@@ -1,69 +1,87 @@
-import Image from "next/image";
+import Link from "next/link";
+import { cookies } from "next/headers";
 
-export default function Home() {
+import { SearchBox } from "@/app/search/SearchBox";
+import { SampleList, SearchResults } from "@/app/search/SearchResults";
+import { CategoryNav } from "@/components/CategoryNav";
+import { EventCard, EventGrid } from "@/components/EventCard";
+import { EventHero } from "@/components/EventHero";
+import { Field } from "@/components/Field";
+import { Notice } from "@/components/Notice";
+import { SiteHeader } from "@/components/SiteHeader";
+import { featuredEvent, upcomingEvents } from "@/server/catalog";
+import { getViewer } from "@/server/sandbox";
+
+const UPCOMING_ON_HOME = 9;
+const MAX_QUERY_LENGTH = 200;
+
+/** Search and upcoming events. A query in `?q=` is searched on arrival, so results can be shared. */
+export default async function Home({ searchParams }: PageProps<"/">) {
+  const { q } = await searchParams;
+  const query = typeof q === "string" ? q.trim().slice(0, MAX_QUERY_LENGTH) : "";
+  const viewer = getViewer(await cookies());
+  const [featured, upcoming] = await Promise.all([
+    featuredEvent(viewer),
+    upcomingEvents(viewer, { limit: UPCOMING_ON_HOME }),
+  ]);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <>
+      <Field>
+        <SiteHeader search={<SearchBox key={query} initialQuery={query} />} searchOpen />
+        {/* With results to read on a phone, the featured event steps aside. */}
+        {featured && <EventHero event={featured} label="Featured event" hideOnPhone={Boolean(query)} />}
+      </Field>
+
+      <main id="main" className="page pb-16">
+        <div className="mt-5 border-b border-line pb-5">
+          <CategoryNav href={(category) => (category ? `/browse?category=${category}` : "/browse")} />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+
+        {query ? (
+          <SearchResults key={query} query={query} />
+        ) : (
+          <section aria-labelledby="ask-heading" className="mt-8 max-w-[52rem]">
+            <h1 id="ask-heading" className="stretch-display text-xl font-extrabold tracking-[-0.025em] text-balance">
+              Tell Ariya the night you want.
+            </h1>
+            <p className="mt-3 max-w-[60ch] text-md text-ink-2">
+              Type it the way you&rsquo;d tell a friend. Ariya picks out the area, the day, the
+              budget and the vibe, shows you what it understood, and finds events that fit.
+            </p>
+            <div className="mt-5">
+              <SampleList label="Try asking" />
+            </div>
+          </section>
+        )}
+
+        <section aria-labelledby="upcoming-heading" className="mt-14">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 id="upcoming-heading" className="stretch-display text-lg font-extrabold tracking-[-0.02em]">
+              Coming up in Lagos
+            </h2>
+            <Link
+              href="/browse"
+              className="text-sm font-semibold whitespace-nowrap underline decoration-ink/35 underline-offset-3 hover:decoration-current"
+            >
+              Browse all events
+            </Link>
+          </div>
+          <div className="mt-4">
+            {upcoming.length ? (
+              <EventGrid label="Upcoming events">
+                {upcoming.map((event) => (
+                  <EventCard key={event.id} event={event} />
+                ))}
+              </EventGrid>
+            ) : (
+              <Notice title="Nothing is on sale right now.">
+                New events land every day. Check back soon, or try the organizer demo to list one.
+              </Notice>
+            )}
+          </div>
+        </section>
       </main>
-    </div>
+    </>
   );
 }

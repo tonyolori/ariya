@@ -1,26 +1,163 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Ariya: Midnight Lines.
+ * A midnight-enamel field (header and the top plate of every page) over a white catalogue.
+ * Category line inks mark covers, dots and dates; amber is the one primary action.
+ */
+@theme {
+  --color-*: initial;
+
+  /* The enamel field and the type that sits on it. */
+  --color-night: #0e1b3d;
+  --color-night-2: #18284f;
+  --color-night-3: #2b3c6b;
+  --color-porcelain: #f5f3ee;
+  --color-porcelain-2: #c3c9da;
+  --color-porcelain-3: #8e98b6;
+
+  /* The white catalogue. */
+  --color-white: #ffffff;
+  --color-paper: #faf9f6;
+  --color-ink: #0e1b3d;
+  --color-ink-2: #3a4257;
+  --color-mute: #5b6173;
+  --color-line: #e4e2dc;
+  --color-line-2: #d2cfc6;
+
+  /* Line inks. Fills are the ink; -text is AA on white; -light is AA on the field. */
+  --color-scarlet: #e63946;
+  --color-scarlet-text: #c52a37;
+  --color-scarlet-light: #ff8a93;
+  --color-cobalt: #3a7bea;
+  --color-cobalt-text: #2160c9;
+  --color-cobalt-light: #8db4ff;
+  --color-amber: #f4b400;
+  --color-amber-press: #dca200;
+  --color-amber-text: #8a5e00;
+  --color-green: #2bb673;
+  --color-green-text: #17784a;
+  --color-orange: #f07c26;
+  --color-orange-text: #b4520c;
+  --color-magenta: #d6409f;
+  --color-magenta-text: #b02a80;
+  --color-magenta-light: #f08acb;
+  --color-teal: #14a3b8;
+  --color-teal-text: #0b7384;
+
+  /* Tints for notices, from the inks. */
+  --color-scarlet-wash: #fdecee;
+  --color-amber-wash: #fff6d9;
+  --color-green-wash: #e6f6ee;
+  --color-cobalt-wash: #ebf1fd;
+
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
+
+  /* Fixed product scale, about 1.2 between steps. */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.125rem;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.45;
+  --text-md: 1.0625rem;
+  --text-md--line-height: 1.375rem;
+  --text-lg: 1.5rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 2.125rem;
+  --text-xl--line-height: 1.06;
+  --text-2xl: 3rem;
+  --text-2xl--line-height: 1.02;
+
+  --radius-control: 0.625rem;
+  --radius-card: 0.875rem;
+  --radius-pill: 999px;
+
+  --container-page: 78rem;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* Archivo's width axis: wide for the wordmark, a touch wide for display. */
+@utility stretch-display {
+  font-stretch: 110%;
+}
+@utility stretch-wide {
+  font-stretch: 115%;
+}
+@utility stretch-title {
+  font-stretch: 104%;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* The page column: 1248 px at desktop, 20 px gutters on a phone. */
+@utility page {
+  width: 100%;
+  max-width: calc(var(--container-page) + 2.5rem);
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+/* Long rows that scroll sideways on a phone, without a visible scrollbar. */
+@utility scroll-row {
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  &::-webkit-scrollbar {
+    display: none;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    color-scheme: light;
+  }
+
+  body {
+    background: var(--color-white);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    -webkit-font-smoothing: antialiased;
+    caret-color: var(--color-cobalt-text);
+  }
+
+  /* Prices, times and counts line up. */
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-cobalt-text);
+    outline-offset: 2px;
+  }
+
+  /* On the enamel field the ring turns amber, so it stays visible. */
+  .field :focus-visible {
+    outline-color: var(--color-amber);
+  }
+
+  ::selection {
+    background: var(--color-amber);
+    color: var(--color-night);
+  }
+
+  /* Poster lettering is part of the drawing: heavy and a little wide. */
+  .poster text {
+    font-family: var(--font-sans);
+    font-weight: 900;
+    font-stretch: 112%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
