@@ -1,18 +1,17 @@
-import Link from "next/link";
 import { cookies } from "next/headers";
 
 import { SearchBox } from "@/app/search/SearchBox";
 import { SampleList, SearchResults } from "@/app/search/SearchResults";
 import { CategoryNav } from "@/components/CategoryNav";
-import { EventCard, EventGrid } from "@/components/EventCard";
 import { EventHero } from "@/components/EventHero";
 import { Field } from "@/components/Field";
-import { Notice } from "@/components/Notice";
 import { SiteHeader } from "@/components/SiteHeader";
+import { UpcomingSection } from "@/components/UpcomingSection";
+import { UPCOMING_ON_HOME, upcomingExcept } from "@/lib/upcoming";
 import { featuredEvent, upcomingEvents } from "@/server/catalog";
 import { getViewer } from "@/server/sandbox";
+import { RESULT_LIMIT } from "@/server/search/search";
 
-const UPCOMING_ON_HOME = 9;
 const MAX_QUERY_LENGTH = 200;
 
 /** Search and upcoming events. A query in `?q=` is searched on arrival, so results can be shared. */
@@ -20,10 +19,12 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const { q } = await searchParams;
   const query = typeof q === "string" ? q.trim().slice(0, MAX_QUERY_LENGTH) : "";
   const viewer = getViewer(await cookies());
+  // Enough spare events to fill the grid once the featured event and every hit are left out.
   const [featured, upcoming] = await Promise.all([
     featuredEvent(viewer),
-    upcomingEvents(viewer, { limit: UPCOMING_ON_HOME }),
+    upcomingEvents(viewer, { limit: UPCOMING_ON_HOME + RESULT_LIMIT + 1 }),
   ]);
+  const spare = upcomingExcept(upcoming, featured ? [featured.id] : [], UPCOMING_ON_HOME + RESULT_LIMIT);
 
   return (
     <>
@@ -39,7 +40,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         </div>
 
         {query ? (
-          <SearchResults key={query} query={query} />
+          <SearchResults key={query} query={query} upcoming={spare} />
         ) : (
           <section aria-labelledby="ask-heading" className="mt-8 max-w-[52rem]">
             <h1 id="ask-heading" className="stretch-display text-xl font-extrabold tracking-[-0.025em] text-balance">
@@ -55,32 +56,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           </section>
         )}
 
-        <section aria-labelledby="upcoming-heading" className="mt-14">
-          <div className="flex items-baseline justify-between gap-4">
-            <h2 id="upcoming-heading" className="stretch-display text-lg font-extrabold tracking-[-0.02em]">
-              Coming up in Lagos
-            </h2>
-            <Link
-              href="/browse"
-              className="text-sm font-semibold whitespace-nowrap underline decoration-ink/35 underline-offset-3 hover:decoration-current"
-            >
-              Browse all events
-            </Link>
-          </div>
-          <div className="mt-4">
-            {upcoming.length ? (
-              <EventGrid label="Upcoming events">
-                {upcoming.map((event) => (
-                  <EventCard key={event.id} event={event} />
-                ))}
-              </EventGrid>
-            ) : (
-              <Notice title="Nothing is on sale right now.">
-                New events land every day. Check back soon, or try the organizer demo to list one.
-              </Notice>
-            )}
-          </div>
-        </section>
+        {!query && <UpcomingSection events={upcomingExcept(spare, [], UPCOMING_ON_HOME)} />}
       </main>
     </>
   );

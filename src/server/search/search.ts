@@ -29,7 +29,7 @@ type SearchInput = {
 };
 
 const FALLBACK_NOTICE = "Smart search is resting; showing keyword results.";
-const RESULT_LIMIT = 10;
+export const RESULT_LIMIT = 10;
 const HOUR_SECONDS = 60 * 60;
 const DAY_SECONDS = 24 * HOUR_SECONDS;
 
