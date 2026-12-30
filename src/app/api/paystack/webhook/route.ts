@@ -31,6 +31,8 @@ export async function POST(req: Request): Promise<Response> {
       await confirmOrder(reference);
     } catch (error) {
       console.error(`Webhook could not confirm order ${reference}`, error);
+      // Ask Paystack to send it again; confirming is safe to repeat.
+      return new Response(null, { status: 500 });
     }
   }
   return new Response(null, { status: 200 });

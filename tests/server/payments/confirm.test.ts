@@ -194,16 +194,65 @@ describe("confirmOrder", () => {
     expect(await ticketRows()).toHaveLength(0);
   });
 
-  it.each([PRICE, 2 * PRICE + 1])("treats a paid amount of %i for two as failed", async (paid) => {
+  it.each([PRICE, 2 * PRICE + 1])(
+    "fails and refunds once when %i was paid for two",
+    async (paid) => {
+      const tier = await newTier();
+      const { reference } = await hold(tier.id, 2);
+      fakePayments.setVerifyResult(reference, { status: "success", amountKobo: paid });
+      const refund = vi.spyOn(getPaymentProvider(), "refund");
+      const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+      const results = await Promise.all([confirmOrder(reference), confirmOrder(reference)]);
+      results.push(await confirmOrder(reference));
+
+      expect(results).toEqual(Array(3).fill({ status: "failed" }));
+      expect(refund).toHaveBeenCalledExactlyOnceWith(reference);
+      expect(await orderFor(reference)).toMatchObject({
+        status: "failed",
+        paidAt: expect.any(Date),
+      });
+      expect(await ticketRows()).toHaveLength(0);
+      expect(await soldFor(tier.id)).toBe(0);
+      expect(log).toHaveBeenCalledWith(expect.stringContaining(reference));
+    },
+  );
+
+  it("never issues tickets for an order it has refunded", async () => {
     const tier = await newTier();
-    const { reference } = await hold(tier.id, 2);
-    fakePayments.setVerifyResult(reference, { status: "success", amountKobo: paid });
-    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { reference } = await hold(tier.id);
+    fakePayments.setVerifyResult(reference, { status: "success", amountKobo: 1 });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await confirmOrder(reference);
+    fakePayments.setVerifyResult(reference, { status: "success", amountKobo: PRICE });
 
     expect(await confirmOrder(reference)).toEqual({ status: "failed" });
-    expect((await orderFor(reference)).status).toBe("failed");
     expect(await ticketRows()).toHaveLength(0);
-    expect(log).toHaveBeenCalledWith(expect.stringContaining(reference));
+  });
+
+  it("refunds a wrong amount paid on an order that had already failed", async () => {
+    const tier = await newTier();
+    const { reference } = await hold(tier.id);
+    fakePayments.setVerifyResult(reference, { status: "failed", amountKobo: PRICE });
+    await confirmOrder(reference);
+    fakePayments.setVerifyResult(reference, { status: "success", amountKobo: 1 });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    expect(await confirmOrder(reference)).toEqual({ status: "failed" });
+    expect(fakePayments.refunds).toEqual([reference]);
+  });
+
+  it("accepts a later success for a failed order while stock is left", async () => {
+    const tier = await newTier({ capacity: 2 });
+    const { reference } = await hold(tier.id, 2);
+    fakePayments.setVerifyResult(reference, { status: "failed", amountKobo: 2 * PRICE });
+    expect(await confirmOrder(reference)).toEqual({ status: "failed" });
+    fakePayments.setVerifyResult(reference, { status: "success", amountKobo: 2 * PRICE });
+
+    expect(await confirmOrder(reference)).toMatchObject({ status: "paid" });
+    expect(await ticketRows()).toHaveLength(2);
+    expect(await soldFor(tier.id)).toBe(2);
+    expect(fakePayments.refunds).toEqual([]);
   });
 
   it("re-checks stock when a failed order turns out to be paid", async () => {

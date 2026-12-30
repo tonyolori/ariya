@@ -1,8 +1,8 @@
+import { randomBytes } from "node:crypto";
 import { and, count, eq, gt, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 
 import { LIMITS } from "@/lib/constants";
-import { randomKey } from "@/lib/hash";
 import { db, withTransaction, type Tx } from "@/server/db/client";
 import { events, orders, ticketTiers } from "@/server/db/schema";
 
@@ -111,7 +111,8 @@ export async function placeHold(input: HoldInput): Promise<HoldResult> {
       .where(activeHold(eq(orders.ipHash, ipHash), now));
     if (holds >= LIMITS.maxActiveHoldsPerIp) return { ok: false, reason: "too_many_holds" };
 
-    const reference = `ariya_${randomKey(12)}`;
+    // Paystack allows only alphanumerics, "-", "." and "=" here.
+    const reference = `ariya-${randomBytes(12).toString("hex")}`;
     const expiresAt = new Date(now.getTime() + LIMITS.holdTtlMinutes * 60_000);
     const [order] = await tx
       .insert(orders)

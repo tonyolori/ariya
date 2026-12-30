@@ -170,14 +170,39 @@ describe("POST /api/paystack/webhook", () => {
     expect((await onlyOrder()).status).toBe("pending");
   });
 
-  it("answers 200 and logs when confirmation throws", async () => {
+  it.each(["failed", "pending"] as const)("answers 200 to a %s payment", async (status) => {
     await buy((await newTier()).id);
     const { paymentReference } = await onlyOrder();
-    vi.spyOn(getPaymentProvider(), "verify").mockRejectedValue(new Error("down"));
-    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    fakePayments.setVerifyResult(paymentReference, { status, amountKobo: 1_500_000 });
 
     expect((await charge(paymentReference)).status).toBe(200);
+  });
+
+  it("answers 200 when the order cannot be fulfilled", async () => {
+    const tier = await newTier(750_000, 2);
+    await buy(tier.id);
+    const { paymentReference } = await onlyOrder();
+    await db.update(orders).set({ expiresAt: new Date(0) });
+    await buy(tier.id);
+
+    expect((await charge(paymentReference)).status).toBe(200);
+    expect(fakePayments.refunds).toEqual([paymentReference]);
+  });
+
+  it("answers 200 to an unknown reference", async () => {
+    expect((await charge("ariya-unknown")).status).toBe(200);
+  });
+
+  it("answers 500 when confirmation throws, and a retry succeeds", async () => {
+    await buy((await newTier()).id);
+    const { paymentReference } = await onlyOrder();
+    vi.spyOn(getPaymentProvider(), "verify").mockRejectedValueOnce(new Error("down"));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    expect((await charge(paymentReference)).status).toBe(500);
     expect(log).toHaveBeenCalledWith(expect.stringContaining(paymentReference), expect.any(Error));
+    expect((await charge(paymentReference)).status).toBe(200);
+    expect((await onlyOrder()).status).toBe("paid");
   });
 });
 

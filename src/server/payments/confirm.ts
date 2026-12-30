@@ -14,9 +14,13 @@ export type ConfirmResult =
 
 type Settlement = { result: ConfirmResult; refundDue: boolean };
 
-/** Final states: nothing the provider says can change them. */
-function isSettled(status: string): boolean {
-  return status === "paid" || status === "paid_unfulfilled";
+/**
+ * Final states: nothing the provider says can change them. `paidAt` is set once money arrives,
+ * so a failed order that has it was paid the wrong amount and has been sent for refund.
+ */
+function isSettled(order: { status: string; paidAt: Date | null }): boolean {
+  if (order.status === "failed") return order.paidAt !== null;
+  return order.status === "paid" || order.status === "paid_unfulfilled";
 }
 
 /**
@@ -29,7 +33,7 @@ export async function confirmOrder(
   opts: { skipVerify?: boolean } = {},
 ): Promise<ConfirmResult> {
   const [found] = await db
-    .select({ status: orders.status })
+    .select({ status: orders.status, paidAt: orders.paidAt })
     .from(orders)
     .where(eq(orders.paymentReference, reference));
   if (!found) return { status: "failed" };
@@ -37,14 +41,14 @@ export async function confirmOrder(
   const provider = getPaymentProvider();
   // Asked before the transaction, so a slow provider never holds row locks.
   const verification =
-    opts.skipVerify || isSettled(found.status) ? null : await provider.verify(reference);
+    opts.skipVerify || isSettled(found) ? null : await provider.verify(reference);
 
   const { result, refundDue } = await withTransaction(
     (tx) => settle(tx, reference, verification, now),
     { isolationLevel: "read committed" },
   );
 
-  // After commit, and only from the call that moved the order to paid_unfulfilled.
+  // After commit, and only from the call that settled the order as money to give back.
   if (refundDue) {
     try {
       await provider.refund(reference);
@@ -79,6 +83,7 @@ async function settle(
     return done({ status: "paid", ticketViewKeys: rows.map((row) => row.viewKey).sort() });
   }
   if (order.status === "paid_unfulfilled") return done({ status: "paid_unfulfilled" });
+  if (isSettled(order)) return done({ status: "failed" });
 
   // Every change to an order's status or a tier's `sold` happens under the tier lock.
   const [tier] = await tx
@@ -94,16 +99,16 @@ async function settle(
     if (totalKobo !== 0) throw new Error("confirmOrder: skipVerify is only for free orders");
   } else {
     if (verification.status === "pending") return done({ status: "pending" });
-    const wrongAmount =
-      verification.status === "success" && verification.amountKobo !== totalKobo;
-    if (wrongAmount) {
+    if (verification.status === "failed") {
+      await setStatus({ status: "failed" });
+      return done({ status: "failed" });
+    }
+    if (verification.amountKobo !== totalKobo) {
       console.error(
         `Order ${reference}: paid ${verification.amountKobo} kobo, expected ${totalKobo}`,
       );
-    }
-    if (verification.status === "failed" || wrongAmount) {
-      await setStatus({ status: "failed" });
-      return done({ status: "failed" });
+      await setStatus({ status: "failed", paidAt: now ?? new Date() });
+      return done({ status: "failed" }, true);
     }
   }
 

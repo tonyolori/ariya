@@ -24,8 +24,8 @@ export interface PaymentProvider {
 }
 
 const PAYSTACK_URL = "https://api.paystack.co";
-/** Paystack statuses that will not turn into a success. Any other is still in flight. */
-const PAYSTACK_FAILED = ["failed", "abandoned", "reversed"];
+/** Any other status, `abandoned` included, may still turn into a success. */
+const PAYSTACK_FAILED = ["failed", "reversed"];
 
 async function paystackRequest<T>(path: string, body?: unknown): Promise<T> {
   const response = await fetch(`${PAYSTACK_URL}${path}`, {

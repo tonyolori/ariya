@@ -79,12 +79,13 @@ describe("paystack HTTP", () => {
   it.each([
     ["success", "success"],
     ["failed", "failed"],
-    ["abandoned", "failed"],
+    ["abandoned", "pending"],
     ["reversed", "failed"],
     ["ongoing", "pending"],
     ["pending", "pending"],
     ["processing", "pending"],
     ["queued", "pending"],
+    ["something_new", "pending"],
   ])("maps the Paystack status %s to %s", async (theirs, ours) => {
     reply({ status: theirs, amount: 750_000 });
 

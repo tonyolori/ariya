@@ -89,7 +89,8 @@ describe("placeHold", () => {
     });
 
     if (!result.ok) throw new Error(result.reason);
-    expect(result.reference).toMatch(/^ariya_[A-Za-z0-9_-]{16}$/);
+    // Paystack allows only alphanumerics, "-", "." and "=" in a reference.
+    expect(result.reference).toMatch(/^ariya-[0-9a-f]{24}$/);
     expect(result.expiresAt).toEqual(new Date(now.getTime() + LIMITS.holdTtlMinutes * MINUTE_MS));
 
     const [order] = await db.select().from(orders).where(eq(orders.id, result.orderId));
