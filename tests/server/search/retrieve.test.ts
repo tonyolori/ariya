@@ -287,6 +287,13 @@ describe("sandbox visibility", () => {
     expect(await search(anon)).toEqual([["Public party", false]]);
   });
 
+  it("hides another sandbox's events when ordering by date", async () => {
+    const { b } = await seedSandboxes();
+
+    const hits = await hybridSearch(filters(), null, b, 10, NOW);
+    expect(hits.map((hit) => hit.title)).toEqual(["Public party"]);
+  });
+
   it("applies the same rule to browsing with visibleEventsWhere", async () => {
     const { a, b } = await seedSandboxes();
     const browse = async (viewer: { sandboxId: string | null }) =>

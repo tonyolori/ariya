@@ -1,8 +1,9 @@
 import { randomBytes } from "node:crypto";
-import { and, count, eq, gt, sql, type SQL } from "drizzle-orm";
+import { count, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { LIMITS } from "@/lib/constants";
+import { activeHold, unclaimedTickets } from "@/server/availability";
 import { db, withTransaction, type Tx } from "@/server/db/client";
 import { events, orders, ticketTiers } from "@/server/db/schema";
 
@@ -43,21 +44,9 @@ const buyerSchema = z.object({
   buyerEmail: z.string().trim().pipe(z.email()),
 });
 
-/** An active hold is a pending order that has not expired. */
-function activeHold(match: SQL, now: Date) {
-  return and(match, eq(orders.status, "pending"), gt(orders.expiresAt, now));
-}
-
-/** One statement, so `sold` and the holds are read from the same snapshot. */
 async function unclaimed(executor: Tx | typeof db, tierId: string, now: Date): Promise<number> {
-  const held = executor
-    .select({ quantity: sql`coalesce(sum(${orders.quantity}), 0)` })
-    .from(orders)
-    .where(activeHold(eq(orders.tierId, tierId), now));
   const [tier] = await executor
-    .select({
-      available: sql`${ticketTiers.capacity} - ${ticketTiers.sold} - (${held})`.mapWith(Number),
-    })
+    .select({ available: unclaimedTickets(now).mapWith(Number) })
     .from(ticketTiers)
     .where(eq(ticketTiers.id, tierId));
   return tier ? Math.max(0, tier.available) : 0;

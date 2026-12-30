@@ -1,8 +1,9 @@
 import { and, eq, gt, gte, inArray, isNull, lt, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 
+import { unclaimedTickets } from "@/server/availability";
 import { db } from "@/server/db/client";
-import { events, orders, ticketTiers } from "@/server/db/schema";
+import { events, ticketTiers } from "@/server/db/schema";
 import type { SearchFilters } from "@/server/search/filters";
 
 export type Viewer = { sandboxId: string | null };
@@ -41,19 +42,10 @@ export function visibleEventsWhere(viewer: Viewer, now = new Date()): SQL {
   )!;
 }
 
-/**
- * The cheapest tier of the outer event with tickets left, or null if it is sold out.
- * A held ticket is one in a pending order that has not expired, as in `inventory.ts`.
- */
+/** The cheapest tier of the outer event with tickets left, or null if it is sold out. */
 function cheapestAvailablePrice(now: Date): SQL {
-  const held = sql`SELECT coalesce(sum(${orders.quantity}), 0) FROM ${orders} WHERE ${and(
-    eq(orders.tierId, ticketTiers.id),
-    eq(orders.status, "pending"),
-    gt(orders.expiresAt, now),
-  )}`;
   return sql`SELECT min(${ticketTiers.priceKobo}) AS min_price_kobo FROM ${ticketTiers}
-    WHERE ${ticketTiers.eventId} = ${events.id}
-      AND ${ticketTiers.capacity} - ${ticketTiers.sold} - (${held}) > 0`;
+    WHERE ${ticketTiers.eventId} = ${events.id} AND ${unclaimedTickets(now)} > 0`;
 }
 
 /** Every event that passes the hard filters. Ranking only reorders and narrows these. */
