@@ -52,7 +52,8 @@ export function getEmailProvider(): EmailProvider {
   return env.EMAIL_PROVIDER === "resend" ? resendProvider : fakeProvider;
 }
 
-export type EmailOutcome = "sent" | "skipped_limit" | "failed";
+/** `skipped_demo`: a demo sandbox event, whose text a visitor wrote, so nothing is sent. */
+export type EmailOutcome = "sent" | "skipped_limit" | "skipped_demo" | "failed";
 
 export type TicketEmailInput = {
   to: string;
@@ -108,7 +109,9 @@ ${links.join("\n")}
 }
 
 /** Sends within the per-buyer and daily limits. Never throws: a purchase does not depend on it. */
-export async function sendTicketEmail(input: TicketEmailInput): Promise<EmailOutcome> {
+export async function sendTicketEmail(
+  input: TicketEmailInput,
+): Promise<Exclude<EmailOutcome, "skipped_demo">> {
   try {
     // Per IP first, so a buyer who is over their limit does not spend the shared daily cap.
     const perIp = await hit(`email:ip:${input.ipHash}`, LIMITS.emailsPerHourPerIp, 3600);

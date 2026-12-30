@@ -28,7 +28,12 @@ export const orderStatus = pgEnum("order_status", [
   "failed",
   "paid_unfulfilled",
 ]);
-export const emailStatus = pgEnum("email_status", ["sent", "skipped_limit", "failed"]);
+export const emailStatus = pgEnum("email_status", [
+  "sent",
+  "skipped_limit",
+  "failed",
+  "skipped_demo",
+]);
 export const searchPath = pgEnum("search_path", ["smart", "fallback"]);
 
 export const sandboxes = pgTable("sandboxes", {

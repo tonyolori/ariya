@@ -69,23 +69,28 @@ export async function confirmOrder(
   return result;
 }
 
-/** Emails the ticket links and records what happened. Never throws. */
+/** Emails the ticket links, unless it is a demo order, and records the outcome. Never throws. */
 async function emailTickets(order: Order, viewKeys: string[]): Promise<EmailOutcome> {
   let outcome: EmailOutcome = "failed";
   try {
     const [event] = await db
-      .select({ title: events.title, startsAt: events.startsAt })
+      .select({ title: events.title, startsAt: events.startsAt, sandboxId: events.sandboxId })
       .from(events)
       .where(eq(events.id, order.eventId));
-    outcome = await sendTicketEmail({
-      to: order.buyerEmail,
-      buyerName: order.buyerName,
-      eventTitle: event.title,
-      startsAt: event.startsAt,
-      ticketUrls: viewKeys.map((key) => new URL(`/tickets/${key}`, env.APP_URL).toString()),
-      // The buyer's, from when the tickets were held: a webhook comes from the provider.
-      ipHash: order.ipHash,
-    });
+    // A sandbox title is a visitor's own text, never to be mailed from our domain.
+    if (event.sandboxId !== null) {
+      outcome = "skipped_demo";
+    } else {
+      outcome = await sendTicketEmail({
+        to: order.buyerEmail,
+        buyerName: order.buyerName,
+        eventTitle: event.title,
+        startsAt: event.startsAt,
+        ticketUrls: viewKeys.map((key) => new URL(`/tickets/${key}`, env.APP_URL).toString()),
+        // The buyer's, from when the tickets were held: a webhook comes from the provider.
+        ipHash: order.ipHash,
+      });
+    }
     await db.update(orders).set({ emailStatus: outcome }).where(eq(orders.id, order.id));
   } catch (error) {
     console.error(`Ticket email step failed for order ${order.paymentReference}`, error);

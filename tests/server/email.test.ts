@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ipHash } from "@/lib/hash";
 import { db } from "@/server/db/client";
-import { orders, rateCounters } from "@/server/db/schema";
+import { orders, rateCounters, sandboxes } from "@/server/db/schema";
 import { fakeEmail, sendTicketEmail, TICKET_SENDER } from "@/server/email";
 import { placeHold } from "@/server/inventory";
 import { confirmOrder } from "@/server/payments/confirm";
@@ -26,8 +26,12 @@ function input(overrides: Partial<Parameters<typeof sendTicketEmail>[0]> = {}) {
   };
 }
 
-async function hold({ quantity = 1, priceKobo = 750_000, title = "Lagos Jazz Night" } = {}) {
-  const event = await makeEvent({ title });
+async function hold({
+  quantity = 1,
+  priceKobo = 750_000,
+  sandboxId = null as string | null,
+} = {}) {
+  const event = await makeEvent({ title: "Lagos Jazz Night", sandboxId });
   const tier = await makeTier(event.id, { priceKobo });
   const result = await placeHold({
     tierId: tier.id,
@@ -156,6 +160,32 @@ describe("confirmOrder email", () => {
       email: "sent",
     });
     expect(fakeEmail.sent).toHaveLength(1);
+  });
+
+  it("never emails for a demo sandbox event, nor counts it against a limit", async () => {
+    const [sandbox] = await db
+      .insert(sandboxes)
+      .values({ ipHash: BUYER_IP, expiresAt: new Date("2029-06-02T12:30:00Z") })
+      .returning();
+    const demo = await hold({ sandboxId: sandbox.id });
+
+    expect(await confirmOrder(demo.reference)).toMatchObject({
+      status: "paid",
+      email: "skipped_demo",
+    });
+
+    expect(fakeEmail.sent).toEqual([]);
+    expect(await orderFor(demo.reference)).toMatchObject({
+      status: "paid",
+      emailStatus: "skipped_demo",
+    });
+    expect(await countFor(`email:ip:${BUYER_IP}`)).toBe(0);
+    expect(await countFor("email:daily")).toBe(0);
+
+    // The same buyer's order on a public event is emailed as usual.
+    expect(await confirmOrder((await hold()).reference)).toMatchObject({ email: "sent" });
+    expect(fakeEmail.sent).toHaveLength(1);
+    expect(await countFor("email:daily")).toBe(1);
   });
 
   it("4th email in an hour is skipped_limit, purchase still paid", async () => {
