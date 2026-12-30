@@ -63,9 +63,9 @@ async function unclaimed(executor: Tx | typeof db, tierId: string, now: Date): P
   return tier ? Math.max(0, tier.available) : 0;
 }
 
-export async function availableFor(tierId: string, tx?: Tx): Promise<number> {
+export async function availableFor(tierId: string, tx?: Tx, now = new Date()): Promise<number> {
   if (!idSchema.safeParse(tierId).success) return 0;
-  return unclaimed(tx ?? db, tierId, new Date());
+  return unclaimed(tx ?? db, tierId, now);
 }
 
 export async function placeHold(input: HoldInput): Promise<HoldResult> {
@@ -81,6 +81,7 @@ export async function placeHold(input: HoldInput): Promise<HoldResult> {
   if (!buyer.success) return { ok: false, reason: "invalid_buyer" };
   if (!idSchema.safeParse(tierId).success) return { ok: false, reason: "event_unavailable" };
 
+  // Read committed is pinned: statements after the locks must see what earlier holders committed.
   return withTransaction(async (tx) => {
     // Lock order is always IP, then tier. The IP lock makes the per-IP cap hold across tiers;
     // the tier row lock stops two buyers claiming the same tickets. Both last until commit.
@@ -125,6 +126,5 @@ export async function placeHold(input: HoldInput): Promise<HoldResult> {
       })
       .returning({ id: orders.id });
     return { ok: true, orderId: order.id, reference, expiresAt };
-    // Pinned: the statements after the locks must see what earlier lock holders committed.
   }, { isolationLevel: "read committed" });
 }

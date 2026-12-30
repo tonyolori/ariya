@@ -1,0 +1,219 @@
+import { eq } from "drizzle-orm";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { POST as checkout } from "@/app/api/checkout/route";
+import { POST as webhook } from "@/app/api/paystack/webhook/route";
+import { GET as callback } from "@/app/checkout/callback/route";
+import { ipHash } from "@/lib/hash";
+import { clientIp } from "@/lib/request";
+import { db } from "@/server/db/client";
+import { orders, tickets } from "@/server/db/schema";
+import { fakePayments, getPaymentProvider } from "@/server/payments/provider";
+
+import { makeEvent, makeTier, resetDb } from "../helpers/db";
+
+const APP = "http://localhost:3000";
+
+async function newTier(priceKobo = 750_000, capacity = 10) {
+  const event = await makeEvent();
+  return makeTier(event.id, { priceKobo, capacity });
+}
+
+function post(body: string, headers: Record<string, string> = {}) {
+  return new Request(`${APP}/api`, { method: "POST", body, headers });
+}
+
+function buy(tierId: string, overrides: Record<string, unknown> = {}) {
+  return checkout(
+    post(
+      JSON.stringify({
+        tierId,
+        quantity: 2,
+        buyerName: "Ada Obi",
+        buyerEmail: "ada@example.com",
+        ...overrides,
+      }),
+      { "x-forwarded-for": "203.0.113.7, 10.0.0.1" },
+    ),
+  );
+}
+
+async function onlyOrder() {
+  const rows = await db.select().from(orders);
+  expect(rows).toHaveLength(1);
+  return rows[0];
+}
+
+function charge(reference: string, signature = "fake", event = "charge.success") {
+  return webhook(
+    post(JSON.stringify({ event, data: { reference } }), { "x-paystack-signature": signature }),
+  );
+}
+
+const visit = (query: string) => callback(new Request(`${APP}/checkout/callback${query}`));
+
+beforeEach(async () => {
+  await resetDb();
+  fakePayments.reset();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("clientIp", () => {
+  it.each([
+    [{ "x-forwarded-for": " 203.0.113.7 , 10.0.0.1", "x-real-ip": "10.0.0.2" }, "203.0.113.7"],
+    [{ "x-real-ip": "10.0.0.2" }, "10.0.0.2"],
+    [{ "x-forwarded-for": "" }, "0.0.0.0"],
+    [{}, "0.0.0.0"],
+  ] as [Record<string, string>, string][])("reads %j as %s", (headers, ip) => {
+    expect(clientIp(new Request(APP, { headers }))).toBe(ip);
+  });
+});
+
+describe("POST /api/checkout", () => {
+  it("holds the tickets and sends the buyer to the provider", async () => {
+    const tier = await newTier();
+    const initialize = vi.spyOn(getPaymentProvider(), "initialize");
+
+    const response = await buy(tier.id);
+
+    const order = await onlyOrder();
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      redirectUrl: `${APP}/checkout/callback?reference=${order.paymentReference}`,
+    });
+    expect(order).toMatchObject({ status: "pending", ipHash: ipHash("203.0.113.7") });
+    expect(initialize).toHaveBeenCalledExactlyOnceWith({
+      reference: order.paymentReference,
+      amountKobo: 1_500_000,
+      email: "ada@example.com",
+      callbackUrl: `${APP}/checkout/callback`,
+    });
+  });
+
+  it("confirms a free order straight away, without the provider", async () => {
+    const tier = await newTier(0);
+    const provider = getPaymentProvider();
+    const initialize = vi.spyOn(provider, "initialize");
+    const verify = vi.spyOn(provider, "verify");
+
+    const response = await buy(tier.id);
+
+    const order = await onlyOrder();
+    expect(await response.json()).toEqual({ redirectUrl: `/orders/${order.paymentReference}` });
+    expect(order.status).toBe("paid");
+    expect(await db.select().from(tickets)).toHaveLength(2);
+    expect(initialize).not.toHaveBeenCalled();
+    expect(verify).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["invalid JSON", "{"],
+    ["a non-object", "null"],
+    ["missing fields", "{}"],
+    ["a quantity that is not a number", '{"tierId":"a","quantity":"2","buyerName":"A","buyerEmail":"a@b.co"}'],
+  ])("answers 400 to %s", async (_label, body) => {
+    expect((await checkout(post(body))).status).toBe(400);
+  });
+
+  it("answers 409 with the reason for a business failure", async () => {
+    const tier = await newTier(750_000, 1);
+
+    const response = await buy(tier.id);
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ reason: "not_enough" });
+  });
+
+  it("answers 502 when the provider cannot start the payment", async () => {
+    const tier = await newTier();
+    vi.spyOn(getPaymentProvider(), "initialize").mockRejectedValue(new Error("down"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    expect((await buy(tier.id)).status).toBe(502);
+  });
+});
+
+describe("POST /api/paystack/webhook", () => {
+  it("rejects a bad signature without confirming", async () => {
+    await buy((await newTier()).id);
+    const order = await onlyOrder();
+
+    expect((await charge(order.paymentReference, "forged")).status).toBe(401);
+    expect((await onlyOrder()).status).toBe("pending");
+  });
+
+  it("confirms on charge.success, once however often it is delivered", async () => {
+    await buy((await newTier()).id);
+    const { paymentReference } = await onlyOrder();
+
+    const [hook, redirect] = await Promise.all([
+      charge(paymentReference),
+      visit(`?reference=${paymentReference}`),
+    ]);
+
+    expect(hook.status).toBe(200);
+    expect(redirect.status).toBe(303);
+    expect((await charge(paymentReference)).status).toBe(200);
+    expect((await onlyOrder()).status).toBe("paid");
+    expect(await db.select().from(tickets)).toHaveLength(2);
+  });
+
+  it("ignores other events and unreadable bodies", async () => {
+    await buy((await newTier()).id);
+    const { paymentReference } = await onlyOrder();
+
+    expect((await charge(paymentReference, "fake", "charge.failed")).status).toBe(200);
+    expect((await webhook(post("nope", { "x-paystack-signature": "fake" }))).status).toBe(200);
+    expect((await onlyOrder()).status).toBe("pending");
+  });
+
+  it("answers 200 and logs when confirmation throws", async () => {
+    await buy((await newTier()).id);
+    const { paymentReference } = await onlyOrder();
+    vi.spyOn(getPaymentProvider(), "verify").mockRejectedValue(new Error("down"));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    expect((await charge(paymentReference)).status).toBe(200);
+    expect(log).toHaveBeenCalledWith(expect.stringContaining(paymentReference), expect.any(Error));
+  });
+});
+
+describe("GET /checkout/callback", () => {
+  it("confirms and redirects to the order page", async () => {
+    await buy((await newTier()).id);
+    const { paymentReference } = await onlyOrder();
+
+    const response = await visit(`?reference=${paymentReference}`);
+
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe(`${APP}/orders/${paymentReference}`);
+    expect(
+      (await db.select().from(orders).where(eq(orders.paymentReference, paymentReference)))[0]
+        .status,
+    ).toBe("paid");
+  });
+
+  it("still redirects to the order page when confirmation throws", async () => {
+    await buy((await newTier()).id);
+    const { paymentReference } = await onlyOrder();
+    vi.spyOn(getPaymentProvider(), "verify").mockRejectedValue(new Error("down"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const response = await visit(`?reference=${paymentReference}`);
+
+    expect(response.headers.get("location")).toBe(`${APP}/orders/${paymentReference}`);
+  });
+
+  it("keeps an odd reference inside the order path", async () => {
+    const response = await visit("?reference=../../evil");
+
+    expect(response.headers.get("location")).toBe(`${APP}/orders/..%2F..%2Fevil`);
+  });
+
+  it("goes home without a reference", async () => {
+    expect((await visit("")).headers.get("location")).toBe(`${APP}/`);
+  });
+});

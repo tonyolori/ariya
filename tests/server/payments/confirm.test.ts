@@ -1,0 +1,250 @@
+import { eq } from "drizzle-orm";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { ipHash } from "@/lib/hash";
+import { db } from "@/server/db/client";
+import { orders, ticketTiers, tickets } from "@/server/db/schema";
+import { availableFor, placeHold } from "@/server/inventory";
+import { confirmOrder } from "@/server/payments/confirm";
+import { fakePayments, getPaymentProvider } from "@/server/payments/provider";
+
+import { makeEvent, makeTier, resetDb } from "../../helpers/db";
+
+const PRICE = 750_000;
+
+async function newTier(overrides: Parameters<typeof makeTier>[1] = {}) {
+  const event = await makeEvent();
+  return makeTier(event.id, { capacity: 10, priceKobo: PRICE, ...overrides });
+}
+
+async function hold(tierId: string, quantity = 1, buyer = "10.0.0.1") {
+  const result = await placeHold({
+    tierId,
+    quantity,
+    buyerName: "Ada Obi",
+    buyerEmail: "ada@example.com",
+    ipHash: ipHash(buyer),
+  });
+  if (!result.ok) throw new Error(result.reason);
+  return result;
+}
+
+/** Puts the hold's expiry in the past, as if the buyer paid too late. */
+async function expire(reference: string) {
+  await db
+    .update(orders)
+    .set({ expiresAt: new Date(Date.now() - 1000) })
+    .where(eq(orders.paymentReference, reference));
+}
+
+async function orderFor(reference: string) {
+  const [order] = await db.select().from(orders).where(eq(orders.paymentReference, reference));
+  return order;
+}
+
+async function soldFor(tierId: string) {
+  const [tier] = await db.select().from(ticketTiers).where(eq(ticketTiers.id, tierId));
+  return tier.sold;
+}
+
+const ticketRows = () => db.select().from(tickets);
+
+beforeEach(async () => {
+  await resetDb();
+  fakePayments.reset();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("confirmOrder", () => {
+  it("confirms within hold", async () => {
+    const tier = await newTier();
+    const { reference, orderId } = await hold(tier.id, 3);
+
+    const result = await confirmOrder(reference);
+
+    if (result.status !== "paid") throw new Error(result.status);
+    expect(await soldFor(tier.id)).toBe(3);
+    const rows = await ticketRows();
+    expect(rows).toHaveLength(3);
+    expect(rows.map((row) => row.viewKey).sort()).toEqual(result.ticketViewKeys);
+    expect(new Set(result.ticketViewKeys).size).toBe(3);
+    expect(rows[0]).toMatchObject({ orderId, tierId: tier.id, eventId: tier.eventId });
+    const order = await orderFor(reference);
+    expect(order.status).toBe("paid");
+    expect(order.paidAt).toBeInstanceOf(Date);
+    expect(await availableFor(tier.id)).toBe(7);
+  });
+
+  it.each([1, 2, 3, 4, 5])("idempotent under concurrent confirms (run %i)", async () => {
+    const tier = await newTier();
+    const { reference } = await hold(tier.id, 2);
+
+    const [first, second] = await Promise.all([
+      confirmOrder(reference),
+      confirmOrder(reference),
+    ]);
+
+    expect(first.status).toBe("paid");
+    expect(second).toEqual(first);
+    expect(await ticketRows()).toHaveLength(2);
+    expect(await soldFor(tier.id)).toBe(2);
+  });
+
+  it("returns the same tickets for a paid order without asking the provider again", async () => {
+    const tier = await newTier();
+    const { reference } = await hold(tier.id, 2);
+    const first = await confirmOrder(reference);
+    const verify = vi.spyOn(getPaymentProvider(), "verify").mockRejectedValue(new Error("down"));
+
+    expect(await confirmOrder(reference)).toEqual(first);
+    expect(verify).not.toHaveBeenCalled();
+    expect(await soldFor(tier.id)).toBe(2);
+  });
+
+  it("late payment with stock left is accepted", async () => {
+    // Capacity equals the quantity: the order must not count against itself.
+    const tier = await newTier({ capacity: 2 });
+    const { reference } = await hold(tier.id, 2);
+    await expire(reference);
+
+    expect(await confirmOrder(reference)).toMatchObject({ status: "paid" });
+    expect(await soldFor(tier.id)).toBe(2);
+    expect(fakePayments.refunds).toEqual([]);
+  });
+
+  it("late payment after sell-out → paid_unfulfilled and refund called once", async () => {
+    const tier = await newTier({ capacity: 1 });
+    const late = await hold(tier.id);
+    await expire(late.reference);
+    await hold(tier.id, 1, "10.0.0.2");
+    const refund = vi.spyOn(getPaymentProvider(), "refund");
+
+    const results = await Promise.all([
+      confirmOrder(late.reference),
+      confirmOrder(late.reference),
+    ]);
+    results.push(await confirmOrder(late.reference));
+
+    expect(results).toEqual(Array(3).fill({ status: "paid_unfulfilled" }));
+    expect(refund).toHaveBeenCalledExactlyOnceWith(late.reference);
+    expect((await orderFor(late.reference)).status).toBe("paid_unfulfilled");
+    expect(await soldFor(tier.id)).toBe(0);
+    expect(await ticketRows()).toHaveLength(0);
+  });
+
+  it("gives the last ticket to only one of two late payers", async () => {
+    const tier = await newTier({ capacity: 1 });
+    const first = await hold(tier.id);
+    await expire(first.reference);
+    const second = await hold(tier.id, 1, "10.0.0.2");
+    await expire(second.reference);
+
+    const results = await Promise.all([
+      confirmOrder(first.reference),
+      confirmOrder(second.reference),
+    ]);
+
+    expect(results.map((result) => result.status).sort()).toEqual(["paid", "paid_unfulfilled"]);
+    expect(await soldFor(tier.id)).toBe(1);
+    expect(fakePayments.refunds).toHaveLength(1);
+  });
+
+  it("counts a hold as live up to and including its expiry", async () => {
+    const tier = await newTier({ capacity: 1 });
+    const { reference, expiresAt } = await hold(tier.id);
+
+    expect(await confirmOrder(reference, expiresAt)).toMatchObject({ status: "paid" });
+  });
+
+  it("logs a failed refund instead of throwing", async () => {
+    const tier = await newTier({ capacity: 1 });
+    const late = await hold(tier.id);
+    await expire(late.reference);
+    await hold(tier.id, 1, "10.0.0.2");
+    vi.spyOn(getPaymentProvider(), "refund").mockRejectedValue(new Error("down"));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    expect(await confirmOrder(late.reference)).toEqual({ status: "paid_unfulfilled" });
+    expect((await orderFor(late.reference)).status).toBe("paid_unfulfilled");
+    expect(log).toHaveBeenCalledWith(expect.stringContaining(late.reference), expect.any(Error));
+  });
+
+  it("failed verify → failed, no tickets", async () => {
+    const tier = await newTier();
+    const { reference } = await hold(tier.id, 2);
+    fakePayments.setVerifyResult(reference, { status: "failed", amountKobo: 2 * PRICE });
+
+    expect(await confirmOrder(reference)).toEqual({ status: "failed" });
+    expect((await orderFor(reference)).status).toBe("failed");
+    expect(await ticketRows()).toHaveLength(0);
+    expect(await soldFor(tier.id)).toBe(0);
+    expect(await availableFor(tier.id)).toBe(10);
+  });
+
+  it("leaves a pending payment alone", async () => {
+    const tier = await newTier();
+    const { reference } = await hold(tier.id);
+    fakePayments.setVerifyResult(reference, { status: "pending", amountKobo: PRICE });
+
+    expect(await confirmOrder(reference)).toEqual({ status: "pending" });
+    expect((await orderFor(reference)).status).toBe("pending");
+    expect(await ticketRows()).toHaveLength(0);
+  });
+
+  it.each([PRICE, 2 * PRICE + 1])("treats a paid amount of %i for two as failed", async (paid) => {
+    const tier = await newTier();
+    const { reference } = await hold(tier.id, 2);
+    fakePayments.setVerifyResult(reference, { status: "success", amountKobo: paid });
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    expect(await confirmOrder(reference)).toEqual({ status: "failed" });
+    expect((await orderFor(reference)).status).toBe("failed");
+    expect(await ticketRows()).toHaveLength(0);
+    expect(log).toHaveBeenCalledWith(expect.stringContaining(reference));
+  });
+
+  it("re-checks stock when a failed order turns out to be paid", async () => {
+    const tier = await newTier({ capacity: 1 });
+    const { reference } = await hold(tier.id);
+    fakePayments.setVerifyResult(reference, { status: "failed", amountKobo: PRICE });
+    await confirmOrder(reference);
+    await hold(tier.id, 1, "10.0.0.2");
+    fakePayments.setVerifyResult(reference, { status: "success", amountKobo: PRICE });
+
+    // The failed order's hold was released, even though its expiry is still ahead.
+    expect(await confirmOrder(reference)).toEqual({ status: "paid_unfulfilled" });
+    expect(fakePayments.refunds).toEqual([reference]);
+  });
+
+  it("confirms a free order without calling the provider", async () => {
+    const tier = await newTier({ priceKobo: 0 });
+    const { reference } = await hold(tier.id, 2);
+    const verify = vi.spyOn(getPaymentProvider(), "verify");
+
+    expect(await confirmOrder(reference, undefined, { skipVerify: true })).toMatchObject({
+      status: "paid",
+    });
+    expect(verify).not.toHaveBeenCalled();
+    expect(await ticketRows()).toHaveLength(2);
+  });
+
+  it("refuses to skip verification of an order that costs money", async () => {
+    const tier = await newTier();
+    const { reference } = await hold(tier.id);
+
+    await expect(confirmOrder(reference, undefined, { skipVerify: true })).rejects.toThrow(
+      /skipVerify/,
+    );
+    expect(await ticketRows()).toHaveLength(0);
+  });
+
+  it("is failed for an unknown reference, without calling the provider", async () => {
+    const verify = vi.spyOn(getPaymentProvider(), "verify");
+
+    expect(await confirmOrder("ariya_nope")).toEqual({ status: "failed" });
+    expect(verify).not.toHaveBeenCalled();
+  });
+});
