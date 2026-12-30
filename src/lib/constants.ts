@@ -33,6 +33,7 @@ export const LIMITS = {
   maxTicketsPerOrder: 10,
   maxActiveHoldsPerIp: 5,
   searchesPerHourPerIp: 20,
+  chipSearchesPerHourPerIp: 60,
   llmTimeoutMs: 4000,
   searchCacheMinutes: 10,
   emailsPerHourPerIp: 3,

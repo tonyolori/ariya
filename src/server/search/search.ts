@@ -78,20 +78,9 @@ function revive({ filters, hits }: SearchResult): SearchResult {
   };
 }
 
-async function embedQuery(text: string): Promise<number[] | null> {
-  if (!text) return null;
+async function embedQuery(text: string): Promise<number[] | undefined> {
+  if (!text) return undefined;
   const [vector] = await withTimeout(getLLM().embed([text], "query"), LIMITS.llmTimeoutMs);
-  return vector;
-}
-
-/** For edited filters, where the same free text comes back with every change. */
-async function cachedEmbedding(text: string, now: Date): Promise<number[] | null> {
-  if (!text) return null;
-  const key = `emb:${sha256(text)}`;
-  const cached = await readCache(key, now);
-  if (cached) return cached as number[];
-  const vector = await embedQuery(text);
-  await writeCache(key, vector, now);
   return vector;
 }
 
@@ -124,7 +113,7 @@ async function smartSearch(
   if (!(await withinLimits(ipHash, now))) return keywordFallback();
 
   let filters: SearchFilters;
-  let embedding: number[] | null;
+  let embedding: number[] | undefined;
   try {
     const parsed = await parseQuery(query, now);
     filters = { ...parsed, freeText: stripNulls(parsed.freeText) };
@@ -135,7 +124,7 @@ async function smartSearch(
     return keywordFallback();
   }
 
-  const hits = await hybridSearch(filters, embedding, viewer, RESULT_LIMIT, now);
+  const hits = await hybridSearch(filters, embedding ?? null, viewer, RESULT_LIMIT, now);
   const reasons = await groundedReasons(query, hits);
   const result: SearchResult = {
     path: "smart",
@@ -149,24 +138,35 @@ async function smartSearch(
   return result;
 }
 
+/** Retrieval for edited filters. It may pay for an embedding, so it has its own per-IP limit. */
 async function filteredSearch(
   given: SearchFilters,
-  viewer: Viewer,
+  { ipHash, viewer }: SearchInput,
   now: Date,
 ): Promise<SearchResult> {
   const sanitised = sanitizeFilters(given, now);
   const filters = { ...sanitised, freeText: stripNulls(sanitised.freeText) };
 
-  let embedding: number[] | null;
-  try {
-    embedding = await cachedEmbedding(filters.freeText, now);
-  } catch (error) {
-    if (!(error instanceof LLMError)) throw error;
-    console.warn(`Filtered search fell back: ${error.kind}`);
-    return fallback(filters, viewer, now);
+  // The same free text comes back with every chip change, and reusing its embedding is free.
+  const key = filters.freeText ? `emb:${sha256(filters.freeText)}` : null;
+  let embedding = key ? ((await readCache(key, now)) as number[] | undefined) : undefined;
+  if (!embedding) {
+    const limit = LIMITS.chipSearchesPerHourPerIp;
+    const { allowed } = await hit(`search:chip:${ipHash}`, limit, HOUR_SECONDS, now);
+    if (!allowed) return fallback(filters, viewer, now);
+  }
+  if (key && !embedding) {
+    try {
+      embedding = await embedQuery(filters.freeText);
+    } catch (error) {
+      if (!(error instanceof LLMError)) throw error;
+      console.warn(`Filtered search fell back: ${error.kind}`);
+      return fallback(filters, viewer, now);
+    }
+    await writeCache(key, embedding, now);
   }
 
-  const hits = await hybridSearch(filters, embedding, viewer, RESULT_LIMIT, now);
+  const hits = await hybridSearch(filters, embedding ?? null, viewer, RESULT_LIMIT, now);
   return { path: "smart", filters, hits };
 }
 
@@ -194,7 +194,7 @@ export async function searchEvents(input: SearchInput): Promise<SearchResult> {
   const started = performance.now();
   const now = input.now ?? new Date();
   const result = input.skipLLM
-    ? await filteredSearch(input.skipLLM.filters, input.viewer, now)
+    ? await filteredSearch(input.skipLLM.filters, input, now)
     : await smartSearch(normalise(input.query), input, now);
   await logSearch(input, result, Math.round(performance.now() - started));
   return result;

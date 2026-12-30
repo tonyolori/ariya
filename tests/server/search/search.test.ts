@@ -108,17 +108,19 @@ describe("smart path", () => {
   });
 
   it("never serves one sandbox's cached results to another visitor", async () => {
-    const [sandbox] = await db
+    const [a, b] = await db
       .insert(sandboxes)
-      .values({ ipHash: IP, expiresAt: later(86_400_000) })
+      .values([1, 2].map(() => ({ ipHash: IP, expiresAt: later(86_400_000) })))
       .returning();
-    await seed({ sandboxId: sandbox.id });
+    const event = await seed({ sandboxId: a.id });
 
-    const own = await search("jazz", { viewer: { sandboxId: sandbox.id } });
-    const other = await search("jazz");
+    const own = await search("jazz", { viewer: { sandboxId: a.id } });
+    const neighbour = await search("jazz", { viewer: { sandboxId: b.id } });
+    const visitor = await search("jazz");
 
-    expect(own.hits).toHaveLength(1);
-    expect(other.hits).toEqual([]);
+    expect(own.hits.map((found) => found.id)).toEqual([event.id]);
+    expect(neighbour.hits).toEqual([]);
+    expect(visitor.hits).toEqual([]);
   });
 });
 
@@ -199,7 +201,44 @@ describe("skipLLM", () => {
     expect(fakeLLM.calls).toBe(0);
     expect(embed).toHaveBeenCalledTimes(1);
     expect(embed).toHaveBeenCalledWith(["jazz"], "query");
-    expect(await db.select().from(rateCounters)).toEqual([]);
+  });
+
+  const chipSearch = (freeText: string, at = NOW) =>
+    search("jazz", { now: at, skipLLM: { filters: { ...filters, freeText } } });
+  const counters = async () =>
+    (await db.select().from(rateCounters)).map((row) => [row.key, row.count]);
+
+  it("falls back without embedding after 60 chip searches in an hour", async () => {
+    const event = await seed({ area: "Lekki" });
+    const embed = vi.spyOn(fakeProvider, "embed");
+    for (let i = 1; i <= 60; i++) expect((await chipSearch(`jazz ${i}`)).path).toBe("smart");
+
+    const refused = await chipSearch("jazz 61");
+
+    expect(refused).toMatchObject({ path: "fallback", notice: NOTICE });
+    expect(refused.filters).toEqual({ ...filters, freeText: "jazz 61" });
+    expect(refused.hits.map((found) => found.id)).toEqual([event.id]);
+    expect(embed).toHaveBeenCalledTimes(60);
+    expect(fakeLLM.calls).toBe(0);
+  });
+
+  it("counts chip searches per IP, apart from the smart search limits", async () => {
+    await chipSearch("jazz");
+    expect(await counters()).toEqual([[`search:chip:${IP}`, 1]]);
+  });
+
+  it("does not consume the limit on an embedding cache hit", async () => {
+    await chipSearch("jazz");
+    await chipSearch("jazz");
+    expect(await counters()).toEqual([[`search:chip:${IP}`, 1]]);
+  });
+
+  it("still serves a cached embedding once the limit is reached", async () => {
+    await chipSearch("jazz");
+    for (let i = 0; i < 60; i++) await hit(`search:chip:${IP}`, 60, 3600, NOW);
+
+    expect((await chipSearch("jazz")).path).toBe("smart");
+    expect((await chipSearch("salsa")).path).toBe("fallback");
   });
 
   it("does not embed an empty free text", async () => {
