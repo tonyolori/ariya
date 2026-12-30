@@ -169,8 +169,17 @@ function motif(category: string, p: Palette, variant: number): ReactNode {
   }
 }
 
-/** Heavy wide caps run about 0.86 em each; longer lines are squeezed to fit, never cut. */
+/** Heavy wide caps run about 0.86 em each. */
 const CAP_EM = 0.86;
+
+/**
+ * The largest size, up to `size`, at which the longest line fits `maxWidth`, but not below
+ * `floor`: past that the line is squeezed to fit instead, never cut.
+ */
+export function fitSize(lines: string[], size: number, maxWidth: number, floor: number): number {
+  const longest = Math.max(...lines.map((line) => line.length));
+  return Math.max(floor, Math.min(size, Math.floor(maxWidth / (longest * CAP_EM))));
+}
 
 function Lettering({
   lines,
@@ -210,13 +219,16 @@ function Lettering({
 
 type PosterProps = { title: string; category: string; className?: string };
 
+/** The cover's lettering ends at x = 218, clear of every motif, which start at 224 or later. */
+const COVER_TEXT_WIDTH = 200;
+
 /** A card cover, 400 x 120, sliced to fill whatever box it is given. */
 export function PosterCover({ title, category, className }: PosterProps) {
   const seed = hash(title);
   const p = palette(inkFor(category), seed % 3);
   const lines = posterLines(title);
   const single = lines.length === 1;
-  const size = single ? (lines[0].length <= 7 ? 40 : 30) : 26;
+  const size = fitSize(lines, single ? (lines[0].length <= 7 ? 40 : 30) : 26, COVER_TEXT_WIDTH, 15);
 
   return (
     <svg
@@ -232,9 +244,9 @@ export function PosterCover({ title, category, className }: PosterProps) {
         lines={lines}
         colors={p.lines}
         x={18}
-        baseline={single ? 72 : 52}
+        baseline={single ? 60 + size * 0.35 : 60 - size * 0.3}
         size={size}
-        maxWidth={226}
+        maxWidth={COVER_TEXT_WIDTH}
       />
     </svg>
   );
@@ -248,12 +260,12 @@ export function PosterHero({ title, category, area, className }: PosterProps & {
   const ink = inkFor(category);
   const lines = posterLines(title);
   const caption = `${labelFor(category)} · ${area}`.toUpperCase();
-  const size = 74;
-  const maxWidth = 470;
+  const maxWidth = 520;
+  const size = fitSize(lines, 74, maxWidth, 48);
   const lastBaseline = 112 + (lines.length - 1) * size;
   // The rings sit clear of the lettering's left edge, but never under the title copy.
   const widest = Math.max(...lines.map((line) => Math.min(line.length * size * CAP_EM, maxWidth)));
-  const cx = Math.max(720, Math.min(930, 1248 - widest - 110));
+  const cx = Math.max(650, Math.min(930, 1248 - widest - 100));
 
   return (
     <svg viewBox="0 0 1344 336" className={`poster ${className ?? ""}`} aria-hidden="true" focusable="false">

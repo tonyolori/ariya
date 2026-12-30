@@ -63,15 +63,15 @@ export function EventHero({
         title={event.title}
         category={event.category}
         area={event.area}
-        className="pointer-events-none absolute top-0 right-[-4.75rem] hidden h-[21rem] w-[84rem] lg:block"
+        className="pointer-events-none absolute top-0 right-[-4.75rem] hidden h-[21rem] w-[84rem] xl:block"
       />
-      <div className="grid gap-6 py-6 md:grid-cols-[1fr_minmax(0,22rem)] md:items-center md:py-8 lg:block lg:h-[21rem] lg:py-0">
+      <div className="grid gap-6 py-6 md:grid-cols-[1fr_minmax(0,22rem)] md:items-center md:py-8 xl:block xl:h-[21rem] xl:py-0">
         <PosterCover
           title={event.title}
           category={event.category}
-          className="aspect-[10/3] w-full rounded-card md:order-last lg:hidden"
+          className="aspect-[10/3] w-full rounded-card md:order-last xl:hidden"
         />
-        <div className="relative flex h-full flex-col lg:max-w-[min(38.75rem,46%)] lg:pt-[2.375rem] lg:pb-10">
+        <div className="relative flex h-full flex-col xl:max-w-[min(38.75rem,46%)] xl:pt-[2.375rem] xl:pb-10">
           <Heading className="stretch-display text-xl font-extrabold tracking-[-0.025em] text-balance lg:text-2xl">
             {linkTitle ? (
               <Link
@@ -93,7 +93,7 @@ export function EventHero({
               {event.ownedBySandbox && <PrivateBadge onNight />}
             </div>
           )}
-          <div className="mt-6 flex items-center gap-6 lg:mt-auto">
+          <div className="mt-6 flex items-center gap-6 xl:mt-auto">
             {soldOut ? (
               <p className="stretch-title text-[1.625rem] font-extrabold text-scarlet-light">Sold out</p>
             ) : (
