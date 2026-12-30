@@ -15,11 +15,22 @@ const SEED_FILE = new URL("../seed/events.json", import.meta.url);
 const HOUR_MS = 60 * 60 * 1000;
 
 const lagosDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" });
+const WEDNESDAY = 3; // 0 = Sunday
 
+/**
+ * The first Lagos date, from about three days before `dayOffset` on, that falls on the
+ * event's authored weekday (see SeedEvent.dayOffset). On a Wednesday it is `dayOffset` days
+ * ahead; on other days it is within 1 to 6 days of the earliest date considered.
+ */
 function schedule({ dayOffset, startTime, durationHours }: SeedEvent, now: Date) {
+  const today = lagosDate.format(now);
+  const earliest = Math.max(1, dayOffset - 3);
+  const weekday = (new Date(today).getUTCDay() + earliest) % 7;
+  const days = earliest + ((WEDNESDAY + dayOffset - weekday + 7) % 7);
   // Lagos is UTC+1 all year, so whole days can be added as hours.
-  const today = new Date(`${lagosDate.format(now)}T${startTime}:00+01:00`);
-  const startsAt = new Date(today.getTime() + dayOffset * 24 * HOUR_MS);
+  const startsAt = new Date(
+    new Date(`${today}T${startTime}:00+01:00`).getTime() + days * 24 * HOUR_MS,
+  );
   return { startsAt, endsAt: new Date(startsAt.getTime() + durationHours * HOUR_MS) };
 }
 

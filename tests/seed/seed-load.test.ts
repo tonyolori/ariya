@@ -7,6 +7,7 @@ import { db } from "@/server/db/client";
 import { events, orders, organizers, ticketTiers } from "@/server/db/schema";
 import { fakeLLM, fakeProvider } from "@/server/llm/fake";
 import { SeedFile } from "@/server/seed-schema";
+import { runDaily } from "@/server/maintenance";
 import { loadSeed } from "../../scripts/seed";
 import { resetDb } from "../helpers/db";
 
@@ -19,11 +20,43 @@ beforeEach(async () => {
   fakeLLM.reset();
 });
 
+const lagosParts = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Africa/Lagos",
+  weekday: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+function lagos(date: Date) {
+  const parts = Object.fromEntries(lagosParts.formatToParts(date).map((p) => [p.type, p.value]));
+  return { weekday: parts.weekday, time: `${parts.hour}:${parts.minute}` };
+}
+
+const lagosDay = (date: Date) => Math.floor((date.getTime() + 3_600_000) / 86_400_000);
+
+// Offsets are authored against a Wednesday, so an offset of 0 would be a Wednesday.
+const AUTHORED_FROM_WEDNESDAY = ["Wed", "Thu", "Fri", "Sat", "Sun", "Mon", "Tue"];
+
+const authored = seed.map((event) => ({
+  slug: slugify(event.title),
+  weekday: AUTHORED_FROM_WEDNESDAY[event.dayOffset % 7],
+  time: event.startTime,
+}));
+
+/** The stored weekday and time of every seed event, in the file's order. */
+async function storedSchedule() {
+  const rows = new Map((await db.select().from(events)).map((row) => [row.slug, row]));
+  return seed.map((event) => {
+    const slug = slugify(event.title);
+    return { slug, ...lagos(rows.get(slug)!.startsAt) };
+  });
+}
+
 const bySlug = async (slug: string) =>
   (await db.select().from(events).where(eq(events.slug, slug)))[0];
 
 describe("loadSeed", () => {
-  it("loads published, embedded events dated from the Lagos date of now", async () => {
+  it("loads published, embedded events at their authored times", async () => {
     const embed = vi.spyOn(fakeProvider, "embed");
 
     await loadSeed(NOW);
@@ -35,10 +68,10 @@ describe("loadSeed", () => {
 
     const [sample] = seed;
     const event = await bySlug(slugify(sample.title));
-    const day = new Date(Date.UTC(2030, 0, 3 + sample.dayOffset)).toISOString().slice(0, 10);
-    const startsAt = new Date(`${day}T${sample.startTime}:00+01:00`);
-    expect(event.startsAt).toEqual(startsAt);
-    expect(event.endsAt).toEqual(new Date(startsAt.getTime() + sample.durationHours * 3_600_000));
+    expect(lagos(event.startsAt).time).toBe(sample.startTime);
+    expect(event.endsAt).toEqual(
+      new Date(event.startsAt.getTime() + sample.durationHours * 3_600_000),
+    );
 
     const tiers = await db.select().from(ticketTiers);
     expect(tiers).toHaveLength(seed.flatMap((e) => e.tiers).length);
@@ -46,6 +79,43 @@ describe("loadSeed", () => {
     const names = await db.select().from(organizers);
     expect(names).toHaveLength(new Set(seed.map((e) => e.organizer)).size);
     embed.mockRestore();
+  });
+
+  it.each([
+    ["Wednesday", "2030-01-02T12:00:00+01:00"],
+    ["Saturday, just after midnight in Lagos", "2030-01-04T23:30:00Z"],
+    ["Monday", "2030-01-07T12:00:00+01:00"],
+  ])("keeps authored weekdays and times when loaded on a %s", async (_day, at) => {
+    const now = new Date(at);
+
+    await loadSeed(now);
+
+    expect(await storedSchedule()).toEqual(authored);
+    for (const { startsAt } of await db.select().from(events)) {
+      const ahead = lagosDay(startsAt) - lagosDay(now);
+      expect(ahead).toBeGreaterThanOrEqual(1);
+      expect(ahead).toBeLessThanOrEqual(60);
+    }
+  });
+
+  it("dates events exactly dayOffset days ahead on a Wednesday", async () => {
+    const now = new Date("2030-01-02T12:00:00+01:00");
+
+    await loadSeed(now);
+
+    const rows = new Map((await db.select().from(events)).map((row) => [row.slug, row]));
+    expect(seed.map((e) => lagosDay(rows.get(slugify(e.title))!.startsAt) - lagosDay(now))).toEqual(
+      seed.map((e) => e.dayOffset),
+    );
+  });
+
+  it("keeps authored weekdays through the daily roll forward", async () => {
+    await loadSeed(NOW);
+
+    const { rolled } = await runDaily(new Date(NOW.getTime() + 75 * 86_400_000));
+
+    expect(rolled).toBe(seed.length);
+    expect(await storedSchedule()).toEqual(authored);
   });
 
   it("is idempotent, keeping ids and counting paid orders on top of the baseline", async () => {

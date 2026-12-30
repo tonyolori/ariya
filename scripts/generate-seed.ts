@@ -19,7 +19,8 @@ Venue and organiser names are invented: no real brands, venues, artists or ticke
 Each listing has a specific title, and 2 to 4 sentences with concrete details: line-up, food,
 dress code, what to expect. Never name a weekday or a month: dates are set later.
 Prices are in kobo (100 kobo = 1 naira), from 0 to 5000000, in 1 to 3 tiers.
-dayOffset is 1 to 56 days from today. Times suit the event: brunch late morning, nightlife
+dayOffset is 1 to 56 days counted from a Wednesday, so 4 is a Sunday and 2 a Friday.
+Weekdays and times suit the event: brunch late morning, nightlife
 from 22:00, tech meetups early evening. Some events are sold out or nearly sold out.`;
 
 const string = { type: "string" };

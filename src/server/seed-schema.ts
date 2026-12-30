@@ -22,7 +22,11 @@ const SeedTier = z
 export const SeedEvent = z.object({
   ...eventFields,
   organizer: text(1, 100),
-  /** Days after the Lagos date the seed is loaded on. */
+  /**
+   * Days ahead as authored against a Wednesday, so it also fixes the weekday:
+   * (Wednesday + dayOffset) mod 7, where 4 is a Sunday. The loader keeps that weekday
+   * whatever day it runs on, moving the date by a few days if it has to.
+   */
   dayOffset: z.int().min(1).max(56),
   startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   durationHours: z.number().positive().max(24),
