@@ -14,6 +14,8 @@ export type SearchFilters = {
 /** How far ahead a search can look. */
 const SEARCH_WINDOW_DAYS = 120;
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** Prices are stored in a Postgres integer, and comparing against anything larger errors. */
+const MAX_PRICE_KOBO = 2_147_483_647;
 
 const known = <T extends string>(list: readonly T[], value: unknown): T[] =>
   Array.isArray(value) ? list.filter((item) => value.includes(item)) : [];
@@ -45,8 +47,8 @@ export function sanitizeFilters(raw: unknown, now: Date): SearchFilters {
     ...dateRange(input.dateFrom, input.dateTo, now),
     areas: known(AREAS, input.areas),
     ...(typeof price === "number" &&
-      Number.isFinite(price) &&
-      price >= 0 && { maxPriceKobo: Math.round(price) }),
+      price >= 0 &&
+      price <= MAX_PRICE_KOBO && { maxPriceKobo: Math.floor(price) }),
     categories: known(CATEGORIES, input.categories),
     freeOnly: input.freeOnly === true,
     freeText: typeof input.freeText === "string" ? input.freeText.trim() : "",

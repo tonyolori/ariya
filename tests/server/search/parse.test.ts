@@ -180,6 +180,15 @@ describe("sanitizeFilters", () => {
     expect(sanitizeFilters({ maxPriceKobo }, NOW)).toStrictEqual(EMPTY);
   });
 
+  it("drops a price too big for the price column", () => {
+    expect(sanitizeFilters({ maxPriceKobo: 2_147_483_647 }, NOW).maxPriceKobo).toBe(2_147_483_647);
+    expect(sanitizeFilters({ maxPriceKobo: 2_147_483_648 }, NOW)).toStrictEqual(EMPTY);
+  });
+
+  it("rounds part of a kobo down", () => {
+    expect(sanitizeFilters({ maxPriceKobo: 100.9 }, NOW).maxPriceKobo).toBe(100);
+  });
+
   it("removes repeated and unknown list entries", () => {
     expect(
       sanitizeFilters({ areas: ["Yaba", "Yaba", 3], categories: "music" }, NOW),
@@ -234,6 +243,47 @@ describe("parseQueryFallback", () => {
 
   it("does not read a distance as a price", () => {
     expect(parseQueryFallback("run under 5km", NOW).maxPriceKobo).toBeUndefined();
+  });
+
+  it.each([
+    "run under 5 km",
+    "kids under 12",
+    "under 200 people",
+    "under 120 minutes",
+    "below 150m",
+    "less than 100 miles",
+    "under 100 mi",
+    "under 300 hours",
+    "under 300 hrs",
+    "under 150 mins",
+    "under 150 years",
+    "under 150 yrs",
+    "under 150 yo",
+    "under 1,000 guests",
+    "under 5k people",
+  ])('does not read "%s" as a price', (text) => {
+    expect(parseQueryFallback(text, NOW)).toMatchObject({ freeText: text });
+    expect(parseQueryFallback(text, NOW).maxPriceKobo).toBeUndefined();
+  });
+
+  it.each([
+    ["under 5k", 500_000],
+    ["under ₦50", 5_000],
+    ["under N50", 5_000],
+    ["under 100", 10_000],
+  ])('still reads "%s" as a price', (text, maxPriceKobo) => {
+    expect(parseQueryFallback(text, NOW).maxPriceKobo).toBe(maxPriceKobo);
+  });
+
+  it("finds the price after a number that is not one", () => {
+    expect(parseQueryFallback("kids under 12 under 5k", NOW)).toMatchObject({
+      maxPriceKobo: 500_000,
+      freeText: "kids under 12",
+    });
+  });
+
+  it("drops a price too big to search with", () => {
+    expect(parseQueryFallback("under 100000000", NOW).maxPriceKobo).toBeUndefined();
   });
 
   it.each([

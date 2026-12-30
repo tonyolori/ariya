@@ -38,6 +38,9 @@ const replySchema = z.object({
   freeText: z.string().optional(),
 });
 
+// toFixed absorbs float error (4.35 * 100), so that rounding down later loses no kobo.
+const nairaToKobo = (naira: number) => Number((naira * KOBO_PER_NAIRA).toFixed(6));
+
 type When = z.infer<typeof replySchema>["when"];
 
 // The SDK sends a schema that has $schema as responseJsonSchema, so this needs no translating.
@@ -117,7 +120,7 @@ export async function parseQuery(text: string, now: Date): Promise<SearchFilters
       areas: reply.areas,
       categories: reply.categories,
       maxPriceKobo:
-        reply.maxPriceNaira === undefined ? undefined : reply.maxPriceNaira * KOBO_PER_NAIRA,
+        reply.maxPriceNaira === undefined ? undefined : nairaToKobo(reply.maxPriceNaira),
       freeOnly: reply.freeOnly,
       freeText: reply.freeText ?? text,
     },
@@ -138,9 +141,21 @@ const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "frida
 const DATE_PATTERN = words(
   `(?:(?:on|this|next)\\s+)?(?:${WEEKDAYS.join("|")})|today|tonight|tomorrow|(?:this|next)\\s+weekend`,
 );
+/** A number followed by one of these is a distance, a time, an age or a head count. */
+const UNITS = "km|m|mi|miles|hours|hrs|mins|minutes|years|yrs|yo|people|guests";
+/** Below this, a number with no ₦, N or k is more likely an age or a count than a price. */
+const MIN_BARE_PRICE_NAIRA = 100;
 const PRICE_PATTERN = words(
-  "(?:under|below|less\\s+than)\\s*[₦N]?\\s*(\\d+(?:,\\d{3})*(?:\\.\\d+)?)\\s*(k)?",
+  "(?:under|below|less\\s+than)\\s*([₦N])?\\s*" +
+    // The lookahead stops a match ending partway through a number such as 1,000.
+    "(\\d+(?:,\\d{3})*(?:\\.\\d+)?)(?![.,]?\\d)" +
+    `\\s*(k)?(?!\\s*(?:${UNITS})(?![\\p{L}\\p{N}]))`,
 );
+
+const priceNaira = ([, , digits, k]: RegExpMatchArray) =>
+  Number(digits.replaceAll(",", "")) * (k ? 1000 : 1);
+const isPrice = (match: RegExpMatchArray) =>
+  Boolean(match[1] || match[3]) || priceNaira(match) >= MIN_BARE_PRICE_NAIRA;
 
 function toDaySpec(match: string): DaySpec {
   const phrase = match.toLowerCase().split(/\s+/);
@@ -153,14 +168,17 @@ function toDaySpec(match: string): DaySpec {
 /** Reads the obvious filters with no model, for when it cannot be used. */
 export function parseQueryFallback(text: string, now: Date): SearchFilters {
   let rest = text;
-  /** Takes every match out of the text and returns the first one. */
-  const take = (pattern: RegExp) => {
-    const [first] = rest.matchAll(pattern);
-    if (first) rest = rest.replace(pattern, " ");
-    return first;
+  /** Takes every accepted match out of the text and returns the first one. */
+  const take = (pattern: RegExp, accept: (match: RegExpMatchArray) => boolean = () => true) => {
+    const found = [...rest.matchAll(pattern)].filter(accept);
+    // From the end, so that earlier positions stay valid.
+    for (const { index, 0: matched } of found.toReversed()) {
+      rest = `${rest.slice(0, index)} ${rest.slice(index + matched.length)}`;
+    }
+    return found[0];
   };
 
-  const price = take(PRICE_PATTERN);
+  const price = take(PRICE_PATTERN, isPrice);
   const date = take(DATE_PATTERN);
   const areas = AREAS.filter((area) => take(areaPattern(area)));
   const categories = CATEGORIES.filter((category) => take(words(category)));
@@ -173,9 +191,7 @@ export function parseQueryFallback(text: string, now: Date): SearchFilters {
       dateTo: range?.to,
       areas,
       categories,
-      maxPriceKobo:
-        price &&
-        Number(price[1].replaceAll(",", "")) * (price[2] ? 1000 : 1) * KOBO_PER_NAIRA,
+      maxPriceKobo: price && nairaToKobo(priceNaira(price)),
       freeOnly,
       freeText: rest.replace(/\s+/g, " "),
     },
