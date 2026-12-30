@@ -18,7 +18,7 @@ const schema = z
     RESEND_API_KEY: secret.optional(),
     SEARCH_DAILY_CAP: cap(800),
     EMAIL_DAILY_CAP: cap(80),
-    APP_URL: z.url(),
+    APP_URL: z.url({ protocol: /^https?$/ }),
     VERCEL_ENV: z.string().optional(),
   })
   .superRefine((value, ctx) => {
@@ -49,8 +49,8 @@ const schema = z
 export type Env = z.infer<typeof schema>;
 
 export function parseEnv(raw: Record<string, string | undefined>): Env {
-  // An empty variable (`KEY=`) counts as unset, so defaults and required checks apply.
-  const present = Object.fromEntries(Object.entries(raw).filter(([, value]) => value !== ""));
+  // An empty or blank variable (`KEY=`) counts as unset, so defaults and required checks apply.
+  const present = Object.fromEntries(Object.entries(raw).filter(([, value]) => value?.trim()));
   const result = schema.safeParse(present);
   if (!result.success) {
     const issues = result.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`);
@@ -60,11 +60,13 @@ export function parseEnv(raw: Record<string, string | undefined>): Env {
 }
 
 let cached: Env | undefined;
+const load = () => (cached ??= parseEnv(process.env));
 
-/** Parsed on first property access, so importing this module never throws. */
+/** Parsed on first access, so importing this module never throws. */
 export const env: Env = new Proxy({} as Env, {
-  get(_target, property) {
-    cached ??= parseEnv(process.env);
-    return cached[property as keyof Env];
-  },
+  get: (_target, property) => load()[property as keyof Env],
+  has: (_target, property) => property in load(),
+  ownKeys: () => Reflect.ownKeys(load()),
+  getOwnPropertyDescriptor: (_target, property) =>
+    Reflect.getOwnPropertyDescriptor(load(), property),
 });

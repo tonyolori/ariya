@@ -40,9 +40,8 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# local env and scratch
-.env*.local
+# committed example env
 !.env.example
+
+# scratch
 .superpowers/
-node_modules
-.next

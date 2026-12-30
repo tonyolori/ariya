@@ -73,9 +73,39 @@ describe("parseEnv", () => {
     expect(parsed.SEARCH_DAILY_CAP).toBe(5);
     expect(parsed.EMAIL_DAILY_CAP).toBe(80);
   });
+
+  it("treats a whitespace-only cap as unset", () => {
+    const parsed = parseEnv({ ...valid, SEARCH_DAILY_CAP: "  ", EMAIL_DAILY_CAP: "\t\n" });
+    expect(parsed.SEARCH_DAILY_CAP).toBe(800);
+    expect(parsed.EMAIL_DAILY_CAP).toBe(80);
+  });
+
+  it("requires an http(s) APP_URL", () => {
+    for (const url of ["localhost:3000", "ariya.example.com", "ftp://ariya.example.com"]) {
+      expect(() => parseEnv({ ...valid, APP_URL: url })).toThrow(/APP_URL/);
+    }
+    expect(parseEnv({ ...valid, APP_URL: "https://ariya.example.com" }).APP_URL).toBe(
+      "https://ariya.example.com",
+    );
+  });
 });
 
 describe("env", () => {
+  it("supports in, Object.keys and spread before any property read", async () => {
+    for (const [key, value] of Object.entries(valid)) vi.stubEnv(key, value);
+    const freshEnv = async () => {
+      vi.resetModules();
+      return (await import("@/lib/env")).env;
+    };
+
+    expect("APP_URL" in (await freshEnv())).toBe(true);
+    expect(Object.keys(await freshEnv())).toContain("DATABASE_URL");
+    expect({ ...(await freshEnv()) }).toMatchObject({ APP_URL: valid.APP_URL });
+    expect(Object.getOwnPropertyDescriptor(await freshEnv(), "QR_SECRET")?.value).toBe(
+      valid.QR_SECRET,
+    );
+  });
+
   it("parses process.env on first access, not at import", () => {
     for (const key of Object.keys(valid)) vi.stubEnv(key, "");
     expect(() => env.DATABASE_URL).toThrow(/DATABASE_URL/);
