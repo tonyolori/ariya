@@ -71,34 +71,34 @@ export function EventRow({ event }: { event: OrganizerEvent }) {
         </p>
       </div>
 
+      {/* Tier lines share the row's columns: under Tickets sold and Revenue at every width. */}
       <ul
         aria-label={`Sales by ticket for ${event.title}`}
-        className="col-span-3 border-t border-line lg:col-span-4 lg:col-start-2 lg:grid lg:grid-cols-subgrid"
+        className="col-span-3 grid grid-cols-subgrid border-t border-line lg:col-span-4 lg:col-start-2"
       >
         {event.tiers.map((tier) => (
           <li
             key={tier.id}
-            className="grid grid-cols-[minmax(0,1fr)_6.5rem_6rem] items-center gap-x-4 border-b border-line py-2 text-sm last:border-b-0 lg:col-span-4 lg:grid-cols-subgrid lg:gap-x-7"
+            className="col-span-3 grid grid-cols-subgrid items-center gap-y-1.5 border-b border-line py-2.5 text-sm last:border-b-0 lg:col-span-4"
           >
-            <span className="min-w-0 lg:truncate">
-              <span className="font-semibold max-lg:block max-lg:truncate">{tier.name}</span>
-              <span className="num text-mute max-lg:block">
-                <span className="max-lg:hidden"> · </span>
-                {formatNaira(tier.priceKobo)}
-              </span>
+            <span className="col-span-3 min-w-0 truncate lg:col-span-1">
+              <span className="font-semibold">{tier.name}</span>
+              <span className="num text-mute"> · {formatNaira(tier.priceKobo)}</span>
             </span>
             <span>
               <span className="sr-only">Sold </span>
-              <span className="num font-semibold">
+              <span className="num font-semibold whitespace-nowrap">
                 {tier.sold} / {tier.capacity}
               </span>
+              <span className="num whitespace-nowrap text-mute"> · {Math.max(0, tier.capacity - tier.sold)} left</span>
               <SoldBar part={tier.sold} whole={tier.capacity} ink={ink.ink} className="mt-1" />
             </span>
-            <span className="num text-right font-semibold lg:text-left">
+            <span className="num font-semibold">
               <span className="sr-only">Revenue </span>
               {formatAmount(tier.revenueKobo)}
             </span>
-            <span className="num text-mute max-lg:hidden">{Math.max(0, tier.capacity - tier.sold)} left</span>
+            {/* Check-ins are counted per event, not per ticket. */}
+            <span aria-hidden="true" />
           </li>
         ))}
       </ul>

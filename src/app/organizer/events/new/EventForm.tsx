@@ -446,7 +446,7 @@ export function EventForm({ today }: { today: string }) {
               const id = (key: string) => fieldId(base, path(key));
               return (
                 <li key={index} className="py-4">
-                  <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.5rem] gap-x-3 gap-y-3 sm:grid-cols-[minmax(0,1fr)_8.5rem_7.5rem_2.5rem]">
+                  <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.75rem] items-start gap-x-3 gap-y-3 sm:grid-cols-[minmax(0,1fr)_8.5rem_7.5rem_2.75rem]">
                     <div className="col-span-3 sm:col-span-1">
                       <Label htmlFor={id("name")}>Ticket {index + 1}</Label>
                       <input
@@ -459,6 +459,9 @@ export function EventForm({ today }: { today: string }) {
                         aria-invalid={errors.includes(path("name")) || undefined}
                         aria-describedby={errors.includes(path("name")) ? `${id("name")}-error` : undefined}
                       />
+                      {errors.includes(path("name")) && (
+                        <FieldError id={`${id("name")}-error`} message={fieldMessage(path("name"))} />
+                      )}
                     </div>
                     <div>
                       <Label htmlFor={id("priceKobo")}>Price</Label>
@@ -477,6 +480,9 @@ export function EventForm({ today }: { today: string }) {
                           aria-describedby={errors.includes(path("priceKobo")) ? `${id("priceKobo")}-error` : undefined}
                         />
                       </div>
+                      {errors.includes(path("priceKobo")) && (
+                        <FieldError id={`${id("priceKobo")}-error`} message={fieldMessage(path("priceKobo"))} />
+                      )}
                     </div>
                     <div>
                       <Label htmlFor={id("capacity")}>How many</Label>
@@ -490,8 +496,12 @@ export function EventForm({ today }: { today: string }) {
                         aria-invalid={errors.includes(path("capacity")) || undefined}
                         aria-describedby={errors.includes(path("capacity")) ? `${id("capacity")}-error` : undefined}
                       />
+                      {errors.includes(path("capacity")) && (
+                        <FieldError id={`${id("capacity")}-error`} message={fieldMessage(path("capacity"))} />
+                      )}
                     </div>
-                    <div className="flex items-end">
+                    {/* Level with the inputs, below their labels, whatever errors grow beneath. */}
+                    <div className="pt-6">
                       {form.tiers.length > 1 && (
                         <button
                           type="button"
@@ -506,11 +516,6 @@ export function EventForm({ today }: { today: string }) {
                       )}
                     </div>
                   </div>
-                  {["name", "priceKobo", "capacity"].map((key) =>
-                    errors.includes(path(key)) ? (
-                      <FieldError key={key} id={`${id(key)}-error`} message={fieldMessage(path(key))} />
-                    ) : null,
-                  )}
                 </li>
               );
             })}

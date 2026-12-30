@@ -144,9 +144,6 @@ export default async function OrganizerEventPage({ params }: PageProps<"/organiz
                 </>
               )}
             </p>
-            <Link href={`/organizer/events/${event.id}/scan`} className={`${buttonClass("outline")} mt-5`}>
-              Open the door scanner
-            </Link>
           </section>
         </div>
       </main>
