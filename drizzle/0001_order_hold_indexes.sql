@@ -1,0 +1,2 @@
+CREATE INDEX "orders_tier_status_expires_idx" ON "orders" USING btree ("tier_id","status","expires_at");--> statement-breakpoint
+CREATE INDEX "orders_ip_status_expires_idx" ON "orders" USING btree ("ip_hash","status","expires_at");

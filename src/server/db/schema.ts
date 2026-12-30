@@ -124,7 +124,11 @@ export const orders = pgTable(
     createdAt: createdAt(),
     paidAt: timestamptz("paid_at"),
   },
-  (table) => [check("orders_quantity_range", sql`${table.quantity} BETWEEN 1 AND 10`)],
+  (table) => [
+    check("orders_quantity_range", sql`${table.quantity} BETWEEN 1 AND 10`),
+    index("orders_tier_status_expires_idx").on(table.tierId, table.status, table.expiresAt),
+    index("orders_ip_status_expires_idx").on(table.ipHash, table.status, table.expiresAt),
+  ],
 );
 
 export const tickets = pgTable("tickets", {
