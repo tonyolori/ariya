@@ -20,6 +20,7 @@ async function sellTicket(eventId: string, tierId: string, key: string) {
       tierId,
       eventId,
       quantity: 1,
+      amountKobo: 750_000,
       buyerName: "Ada",
       buyerEmail: "ada@example.com",
       ipHash: "hash",

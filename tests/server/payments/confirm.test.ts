@@ -152,11 +152,46 @@ describe("confirmOrder", () => {
     expect(fakePayments.refunds).toHaveLength(1);
   });
 
-  it("counts a hold as live up to and including its expiry", async () => {
+  it("counts a hold as live until just before its expiry", async () => {
     const tier = await newTier({ capacity: 1 });
     const { reference, expiresAt } = await hold(tier.id);
 
-    expect(await confirmOrder(reference, expiresAt)).toMatchObject({ status: "paid" });
+    expect(await confirmOrder(reference, new Date(expiresAt.getTime() - 1))).toMatchObject({
+      status: "paid",
+    });
+  });
+
+  it("cannot oversell to a competing hold made at exactly expiresAt", async () => {
+    const tier = await newTier({ capacity: 1 });
+    const first = await hold(tier.id);
+    const second = await placeHold({
+      tierId: tier.id,
+      quantity: 1,
+      buyerName: "Bola Ade",
+      buyerEmail: "bola@example.com",
+      ipHash: ipHash("10.0.0.2"),
+      now: first.expiresAt,
+    });
+    if (!second.ok) throw new Error(second.reason);
+
+    expect(await confirmOrder(first.reference, first.expiresAt)).toEqual({
+      status: "paid_unfulfilled",
+    });
+    expect(await confirmOrder(second.reference, first.expiresAt)).toMatchObject({
+      status: "paid",
+    });
+    expect(await soldFor(tier.id)).toBe(1);
+    expect(await ticketRows()).toHaveLength(1);
+  });
+
+  it("expects the amount stored on the order, not the current tier price", async () => {
+    const tier = await newTier();
+    const { reference } = await hold(tier.id, 2);
+    await db.update(ticketTiers).set({ priceKobo: 2 * PRICE });
+    fakePayments.setVerifyResult(reference, { status: "success", amountKobo: 2 * PRICE });
+
+    expect(await confirmOrder(reference)).toMatchObject({ status: "paid" });
+    expect(fakePayments.refunds).toEqual([]);
   });
 
   it("logs a failed refund instead of throwing", async () => {
@@ -293,7 +328,7 @@ describe("confirmOrder", () => {
   it("is failed for an unknown reference, without calling the provider", async () => {
     const verify = vi.spyOn(getPaymentProvider(), "verify");
 
-    expect(await confirmOrder("ariya_nope")).toEqual({ status: "failed" });
+    expect(await confirmOrder("ariya-000000000000000000000000")).toEqual({ status: "failed" });
     expect(verify).not.toHaveBeenCalled();
   });
 });

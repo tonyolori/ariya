@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 
 import { env } from "@/lib/env";
 import { db } from "@/server/db/client";
-import { orders, ticketTiers } from "@/server/db/schema";
+import { orders } from "@/server/db/schema";
 
 export type PaymentStatus = "success" | "failed" | "pending";
 
@@ -24,6 +24,7 @@ export interface PaymentProvider {
 }
 
 const PAYSTACK_URL = "https://api.paystack.co";
+const PAYSTACK_TIMEOUT_MS = 8000;
 /** Any other status, `abandoned` included, may still turn into a success. */
 const PAYSTACK_FAILED = ["failed", "reversed"];
 
@@ -36,6 +37,8 @@ async function paystackRequest<T>(path: string, body?: unknown): Promise<T> {
     },
     body: body ? JSON.stringify(body) : undefined,
     cache: "no-store",
+    // Throws on timeout, so the webhook answers 500 and Paystack retries.
+    signal: AbortSignal.timeout(PAYSTACK_TIMEOUT_MS),
   });
   const payload = (await response.json().catch(() => null)) as {
     status?: boolean;
@@ -111,12 +114,11 @@ const fakeProvider: PaymentProvider = {
     const set = verifyResults.get(reference);
     if (set) return set;
     const [order] = await db
-      .select({ quantity: orders.quantity, priceKobo: ticketTiers.priceKobo })
+      .select({ amountKobo: orders.amountKobo })
       .from(orders)
-      .innerJoin(ticketTiers, eq(ticketTiers.id, orders.tierId))
       .where(eq(orders.paymentReference, reference));
     if (!order) return { status: "failed", amountKobo: 0 };
-    return { status: "success", amountKobo: order.priceKobo * order.quantity };
+    return { status: "success", amountKobo: order.amountKobo };
   },
 
   async refund(reference) {

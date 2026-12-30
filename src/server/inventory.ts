@@ -16,7 +16,7 @@ export type HoldInput = {
 };
 
 export type HoldResult =
-  | { ok: true; orderId: string; reference: string; expiresAt: Date }
+  | { ok: true; orderId: string; reference: string; amountKobo: number; expiresAt: Date }
   | {
       ok: false;
       reason:
@@ -87,7 +87,12 @@ export async function placeHold(input: HoldInput): Promise<HoldResult> {
     // the tier row lock stops two buyers claiming the same tickets. Both last until commit.
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`hold-ip:${ipHash}`}))`);
     const [tier] = await tx
-      .select({ eventId: events.id, status: events.status, startsAt: events.startsAt })
+      .select({
+        eventId: events.id,
+        status: events.status,
+        startsAt: events.startsAt,
+        priceKobo: ticketTiers.priceKobo,
+      })
       .from(ticketTiers)
       .innerJoin(events, eq(events.id, ticketTiers.eventId))
       .where(eq(ticketTiers.id, tierId))
@@ -114,6 +119,7 @@ export async function placeHold(input: HoldInput): Promise<HoldResult> {
     // Paystack allows only alphanumerics, "-", "." and "=" here.
     const reference = `ariya-${randomBytes(12).toString("hex")}`;
     const expiresAt = new Date(now.getTime() + LIMITS.holdTtlMinutes * 60_000);
+    const amountKobo = tier.priceKobo * quantity;
     const [order] = await tx
       .insert(orders)
       .values({
@@ -121,11 +127,31 @@ export async function placeHold(input: HoldInput): Promise<HoldResult> {
         tierId,
         eventId: tier.eventId,
         quantity,
+        amountKobo,
         ipHash,
         expiresAt,
         paymentReference: reference,
       })
       .returning({ id: orders.id });
-    return { ok: true, orderId: order.id, reference, expiresAt };
+    return { ok: true, orderId: order.id, reference, amountKobo, expiresAt };
+  }, { isolationLevel: "read committed" });
+}
+
+/** Gives up a pending order, freeing its tickets and its place under the per-IP cap. */
+export async function releaseHold(reference: string): Promise<void> {
+  await withTransaction(async (tx) => {
+    // Lock order is order, then tier, as in confirmOrder.
+    const [order] = await tx
+      .select({ id: orders.id, tierId: orders.tierId, status: orders.status })
+      .from(orders)
+      .where(eq(orders.paymentReference, reference))
+      .for("update");
+    if (order?.status !== "pending") return;
+    await tx
+      .select({ id: ticketTiers.id })
+      .from(ticketTiers)
+      .where(eq(ticketTiers.id, order.tierId))
+      .for("update");
+    await tx.update(orders).set({ status: "failed" }).where(eq(orders.id, order.id));
   }, { isolationLevel: "read committed" });
 }

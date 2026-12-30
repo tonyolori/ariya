@@ -86,12 +86,12 @@ async function settle(
   if (isSettled(order)) return done({ status: "failed" });
 
   // Every change to an order's status or a tier's `sold` happens under the tier lock.
-  const [tier] = await tx
-    .select({ priceKobo: ticketTiers.priceKobo })
+  await tx
+    .select({ id: ticketTiers.id })
     .from(ticketTiers)
     .where(eq(ticketTiers.id, order.tierId))
     .for("update");
-  const totalKobo = tier.priceKobo * order.quantity;
+  const totalKobo = order.amountKobo;
   const setStatus = (values: Partial<typeof orders.$inferInsert>) =>
     tx.update(orders).set(values).where(eq(orders.id, order.id));
 
@@ -115,7 +115,8 @@ async function settle(
   // Read the clock after the locks: a hold that is live now was live for every earlier buyer.
   const at = now ?? new Date();
   // Only a pending hold has kept its seats; a failed or expired one must find them again.
-  const holdsSeats = order.status === "pending" && at <= order.expiresAt;
+  // Strictly before, as in inventory: at `expiresAt` someone else may already hold the seats.
+  const holdsSeats = order.status === "pending" && at < order.expiresAt;
   if (!holdsSeats && (await availableFor(order.tierId, tx, at)) < order.quantity) {
     await setStatus({ status: "paid_unfulfilled", paidAt: at });
     return done({ status: "paid_unfulfilled" }, totalKobo > 0);

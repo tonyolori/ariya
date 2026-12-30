@@ -115,6 +115,8 @@ export const orders = pgTable(
       .notNull()
       .references(() => events.id, { onDelete: "cascade" }),
     quantity: integer("quantity").notNull(),
+    // Fixed when the hold is placed, so a later price change cannot reject the payment.
+    amountKobo: integer("amount_kobo").notNull(),
     buyerName: text("buyer_name").notNull(),
     buyerEmail: text("buyer_email").notNull(),
     ipHash: text("ip_hash").notNull(),

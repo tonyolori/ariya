@@ -8,9 +8,17 @@ import { ipHash } from "@/lib/hash";
 import { clientIp } from "@/lib/request";
 import { db } from "@/server/db/client";
 import { orders, tickets } from "@/server/db/schema";
+import { availableFor } from "@/server/inventory";
+import { confirmOrder } from "@/server/payments/confirm";
 import { fakePayments, getPaymentProvider } from "@/server/payments/provider";
 
 import { makeEvent, makeTier, resetDb } from "../helpers/db";
+
+// Real by default; a test can override one call.
+vi.mock("@/server/payments/confirm", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/server/payments/confirm")>();
+  return { ...actual, confirmOrder: vi.fn(actual.confirmOrder) };
+});
 
 const APP = "http://localhost:3000";
 
@@ -134,6 +142,41 @@ describe("POST /api/checkout", () => {
 
     expect((await buy(tier.id)).status).toBe(502);
   });
+
+  it("releases the hold when the provider cannot start the payment", async () => {
+    const tier = await newTier(750_000, 2);
+    vi.spyOn(getPaymentProvider(), "initialize").mockRejectedValueOnce(new Error("down"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await buy(tier.id);
+
+    expect((await onlyOrder()).status).toBe("failed");
+    expect(await availableFor(tier.id)).toBe(2);
+    expect((await buy(tier.id)).status).toBe(200);
+  });
+
+  it.each([
+    [{ status: "paid_unfulfilled" }, 409, { reason: "sold_out" }],
+    [{ status: "failed" }, 500, { error: "checkout_failed" }],
+    [{ status: "pending" }, 500, { error: "checkout_failed" }],
+  ] as const)("does not report a free order as bought when it is %j", async (result, code, body) => {
+    vi.mocked(confirmOrder).mockResolvedValueOnce(result);
+
+    const response = await buy((await newTier(0)).id);
+
+    expect(response.status).toBe(code);
+    expect(await response.json()).toEqual(body);
+  });
+
+  it("answers 500 when confirming a free order throws", async () => {
+    vi.mocked(confirmOrder).mockRejectedValueOnce(new Error("down"));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const response = await buy((await newTier(0)).id);
+
+    expect(response.status).toBe(500);
+    expect(log).toHaveBeenCalled();
+  });
 });
 
 describe("POST /api/paystack/webhook", () => {
@@ -176,6 +219,7 @@ describe("POST /api/paystack/webhook", () => {
     fakePayments.setVerifyResult(paymentReference, { status, amountKobo: 1_500_000 });
 
     expect((await charge(paymentReference)).status).toBe(200);
+    expect((await onlyOrder()).status).toBe(status);
   });
 
   it("answers 200 when the order cannot be fulfilled", async () => {
@@ -190,7 +234,7 @@ describe("POST /api/paystack/webhook", () => {
   });
 
   it("answers 200 to an unknown reference", async () => {
-    expect((await charge("ariya-unknown")).status).toBe(200);
+    expect((await charge("ariya-000000000000000000000000")).status).toBe(200);
   });
 
   it("answers 500 when confirmation throws, and a retry succeeds", async () => {

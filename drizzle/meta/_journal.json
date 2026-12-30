@@ -15,6 +15,13 @@
       "when": 1798619356219,
       "tag": "0001_order_hold_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798620097834,
+      "tag": "0002_order_amount_kobo",
+      "breakpoints": true
     }
   ]
 }

@@ -65,7 +65,8 @@ describe("availableFor", () => {
         buyerEmail: "ada@example.com",
         ipHash: "ip-a",
         expiresAt: new Date(Date.now() + MINUTE_MS),
-        paymentReference: "ariya_in_tx",
+        paymentReference: "ariya-0123456789abcdef01234567",
+        amountKobo: 1_500_000,
       });
       expect(await availableFor(tier.id, tx)).toBe(8);
     });
@@ -105,6 +106,17 @@ describe("placeHold", () => {
       expiresAt: result.expiresAt,
       paymentReference: result.reference,
     });
+  });
+
+  it("stores and returns the price of the tickets at the time of the hold", async () => {
+    const event = await makeEvent();
+    const tier = await makeTier(event.id, { priceKobo: 250_000 });
+    const result = await hold(tier.id, { quantity: 3 });
+    await db.update(ticketTiers).set({ priceKobo: 999 });
+
+    expect(result).toMatchObject({ ok: true, amountKobo: 750_000 });
+    const [order] = await db.select().from(orders);
+    expect(order.amountKobo).toBe(750_000);
   });
 
   it("trims a long buyer name to the limit without splitting a character", async () => {

@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // HMAC-SHA512 of BODY under SECRET, computed with openssl rather than the code under test.
 const SECRET = "sk_test_dummy";
-const BODY = '{"event":"charge.success","data":{"reference":"ariya_abc123"}}';
-const SIGNATURE = "e0ec24419cbfe7941158f18639460f5c2773cb9c574396a34db5e070861c521860818240ba9128ee6a2976b2c5f3bb45b63b9c530a0aef8609d3deafb19a10ad";
+const BODY = '{"event":"charge.success","data":{"reference":"ariya-0123456789abcdef01234567"}}';
+const SIGNATURE = "ed6851311d96aeda8d201c381a2bb1832305c0a874b9e46ac468dbf6a455515c860e11c9425b35bc24b95dc6c349f5aa41cfe58eaf520e8194bb32e6b66fd23d";
 
 const fetchMock = vi.fn();
 
@@ -40,7 +40,7 @@ describe("paystack webhook signature", () => {
   });
 
   it.each([
-    ["a tampered body", BODY.replace("abc123", "abc124"), SIGNATURE],
+    ["a tampered body", BODY.replace("4567", "4568"), SIGNATURE],
     ["a missing signature", BODY, null],
     ["a short signature", BODY, SIGNATURE.slice(0, -2)],
     ["a padded signature", BODY, `${SIGNATURE}zz`],
@@ -57,7 +57,7 @@ describe("paystack HTTP", () => {
     reply({ authorization_url: "https://checkout.paystack.com/x" });
 
     const result = await (await paystack()).initialize({
-      reference: "ariya_abc",
+      reference: "ariya-0123456789abcdef01234567",
       amountKobo: 1_500_000,
       email: "ada@example.com",
       callbackUrl: "http://localhost:3000/checkout/callback",
@@ -71,7 +71,7 @@ describe("paystack HTTP", () => {
     expect(JSON.parse(init.body)).toEqual({
       email: "ada@example.com",
       amount: 1_500_000,
-      reference: "ariya_abc",
+      reference: "ariya-0123456789abcdef01234567",
       callback_url: "http://localhost:3000/checkout/callback",
     });
   });
@@ -102,12 +102,12 @@ describe("paystack HTTP", () => {
   it("refunds by reference", async () => {
     reply({});
 
-    await (await paystack()).refund("ariya_abc");
+    await (await paystack()).refund("ariya-0123456789abcdef01234567");
 
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("https://api.paystack.co/refund");
     expect(init.method).toBe("POST");
-    expect(JSON.parse(init.body)).toEqual({ transaction: "ariya_abc" });
+    expect(JSON.parse(init.body)).toEqual({ transaction: "ariya-0123456789abcdef01234567" });
   });
 
   it.each([
@@ -116,6 +116,19 @@ describe("paystack HTTP", () => {
   ])("throws on %s", async (_label, init) => {
     reply(null, init);
 
-    await expect((await paystack()).refund("ariya_abc")).rejects.toThrow(/Paystack/);
+    await expect((await paystack()).refund("ariya-0123456789abcdef01234567")).rejects.toThrow(/Paystack/);
+  });
+
+  it("gives up on a request after 8 seconds by throwing", async () => {
+    const timedOut = AbortSignal.abort(new DOMException("timed out", "TimeoutError"));
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(timedOut);
+    fetchMock.mockImplementationOnce(async (_url: string, init: RequestInit) => {
+      init.signal?.throwIfAborted();
+      return new Response("{}");
+    });
+
+    await expect((await paystack()).verify("ariya-0123456789abcdef01234567")).rejects.toThrow("timed out");
+    expect(timeout).toHaveBeenCalledExactlyOnceWith(8000);
+    timeout.mockRestore();
   });
 });
