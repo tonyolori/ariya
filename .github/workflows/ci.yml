@@ -47,3 +47,41 @@ jobs:
       - run: npm run db:migrate:test
       - run: npm test
       - run: npm run build
+
+  # The full loop in a browser against a production build. Its own Postgres, so it never shares
+  # a database with the Vitest job, which truncates ariya_test between tests.
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: ariya
+          POSTGRES_PASSWORD: ariya
+          POSTGRES_DB: ariya_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U ariya -d ariya_e2e"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # playwright.config.ts sets the server's environment (fake providers, port 3200), and its
+      # globalSetup migrates and seeds ariya_e2e.
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
