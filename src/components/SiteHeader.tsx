@@ -1,104 +1,15 @@
-"use client";
+import { cookies } from "next/headers";
+import type { ReactNode } from "react";
 
-import Link from "next/link";
-import { useId, useState, type ReactNode } from "react";
-
-import { buttonClass } from "@/components/Button";
-import { CloseIcon, MenuIcon, SearchIcon } from "@/components/icons";
-
-export function Wordmark({ className = "" }: { className?: string }) {
-  return (
-    <Link
-      href="/"
-      className={`stretch-wide text-[1.625rem] leading-none font-extrabold tracking-[-0.03em] ${className}`}
-    >
-      ariya<span className="text-amber">.</span>
-      <span className="sr-only"> home</span>
-    </Link>
-  );
-}
-
-/** A form, so the demo starts without JavaScript too. */
-function DemoButton({ full = false }: { full?: boolean }) {
-  return (
-    <form action="/api/demo" method="post" className={full ? "w-full" : undefined}>
-      <button type="submit" className={`${buttonClass("outline-night")} ${full ? "w-full" : ""}`}>
-        Try the organizer demo
-      </button>
-    </form>
-  );
-}
+import { SiteHeaderBar } from "@/components/SiteHeaderBar";
+import { timeLeft } from "@/lib/time-left";
+import { getSession } from "@/server/sandbox";
 
 /**
- * The header on the midnight field. At desktop: wordmark, search, Browse and the demo. On a phone
- * it folds to the wordmark, a search toggle and a menu; `searchOpen` keeps the search row out.
+ * The site header, told on the server whether the visitor is in a demo sandbox: the signed
+ * cookie decides, never a script reading it in the browser.
  */
-export function SiteHeader({ search, searchOpen = false }: { search?: ReactNode; searchOpen?: boolean }) {
-  const [showSearch, setShowSearch] = useState(searchOpen);
-  const [showMenu, setShowMenu] = useState(false);
-  const searchId = useId();
-  const menuId = useId();
-
-  const iconButton =
-    "grid size-10 place-items-center rounded-full text-porcelain transition-colors hover:bg-night-2";
-
-  return (
-    <header className="border-b border-porcelain/12">
-      <div className="page flex flex-wrap items-center gap-x-10">
-        <div className="flex h-16 items-center">
-          <Wordmark />
-        </div>
-        {search && (
-          <div
-            id={searchId}
-            className={`max-md:order-last max-md:w-full max-md:pb-3 md:max-w-160 md:flex-1 ${showSearch ? "" : "max-md:hidden"}`}
-          >
-            {search}
-          </div>
-        )}
-        <nav aria-label="Main" className="ml-auto hidden items-center gap-7 font-semibold md:flex">
-          <Link href="/browse" className="text-porcelain-2 transition-colors hover:text-porcelain">
-            Browse
-          </Link>
-          <DemoButton />
-        </nav>
-        <div className="ml-auto flex items-center gap-1 md:hidden">
-          {search && (
-            <button
-              type="button"
-              className={iconButton}
-              aria-expanded={showSearch}
-              aria-controls={searchId}
-              onClick={() => setShowSearch((open) => !open)}
-            >
-              <SearchIcon />
-              <span className="sr-only">{showSearch ? "Hide search" : "Show search"}</span>
-            </button>
-          )}
-          <button
-            type="button"
-            className={iconButton}
-            aria-expanded={showMenu}
-            aria-controls={menuId}
-            onClick={() => setShowMenu((open) => !open)}
-          >
-            {showMenu ? <CloseIcon /> : <MenuIcon />}
-            <span className="sr-only">Menu</span>
-          </button>
-        </div>
-      </div>
-      <nav id={menuId} aria-label="Menu" hidden={!showMenu} className="page pb-4 md:hidden">
-        <ul className="flex flex-col gap-3 border-t border-porcelain/12 pt-4">
-          <li>
-            <Link href="/browse" className="flex h-10 items-center font-semibold text-porcelain">
-              Browse events
-            </Link>
-          </li>
-          <li>
-            <DemoButton full />
-          </li>
-        </ul>
-      </nav>
-    </header>
-  );
+export async function SiteHeader(props: { search?: ReactNode; searchOpen?: boolean; current?: "organizer" }) {
+  const session = getSession(await cookies());
+  return <SiteHeaderBar {...props} demo={session ? { timeLeft: timeLeft(session.expiresAt) } : null} />;
 }

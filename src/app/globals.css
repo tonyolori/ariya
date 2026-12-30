@@ -76,6 +76,25 @@
   --container-page: 78rem;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* The scanner's answer: it lands at once, and a line drains over the two seconds it holds. */
+  --animate-scan-in: scan-in 160ms var(--ease-out);
+  --animate-scan-hold: scan-hold 2s linear forwards;
+
+  @keyframes scan-in {
+    from {
+      opacity: 0.4;
+      transform: scale(1.03);
+    }
+  }
+  @keyframes scan-hold {
+    from {
+      transform: scaleX(1);
+    }
+    to {
+      transform: scaleX(0);
+    }
+  }
 }
 
 /* Archivo's width axis: wide for the wordmark, a touch wide for display. */

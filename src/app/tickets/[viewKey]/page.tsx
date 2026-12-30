@@ -73,6 +73,7 @@ export default async function TicketPage({ params }: PageProps<"/tickets/[viewKe
                   viewKey={ticket.viewKey}
                   initial={initial}
                   checkedIn={checkedIn}
+                  scanCode={event.isDemo}
                   picture={{
                     title: event.title,
                     when: cardDate(event.startsAt),

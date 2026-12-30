@@ -23,15 +23,19 @@ export function RotatingQr({
   initial,
   checkedIn,
   picture,
+  scanCode = false,
 }: {
   viewKey: string;
   initial: Qr & { refreshInMs: number };
   checkedIn: boolean;
   picture: Omit<TicketPicture, "qrDataUrl" | "url" | "checkedIn">;
+  /** A demo ticket: offer the QR's text, so the visitor can paste it into their own scanner. */
+  scanCode?: boolean;
 }) {
   const [qr, setQr] = useState<Qr>(initial);
   const [stale, setStale] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [copied, setCopied] = useState<"yes" | "failed" | null>(null);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
@@ -80,6 +84,15 @@ export function RotatingQr({
     }
   }
 
+  async function copyScanCode() {
+    try {
+      await navigator.clipboard.writeText(qr.token);
+      setCopied("yes");
+    } catch {
+      setCopied("failed");
+    }
+  }
+
   return (
     <div className="flex flex-col items-center">
       <div className="relative size-60 overflow-hidden rounded-control border border-line bg-white p-2">
@@ -115,6 +128,29 @@ export function RotatingQr({
       <p className="mt-2 max-w-[18rem] text-center text-xs text-mute">
         The image keeps your ticket code and this page&rsquo;s link, so you can open it again at the door.
       </p>
+      {scanCode && !checkedIn && (
+        <div className="mt-5 flex w-full flex-col items-center border-t border-line pt-4">
+          <Button variant="quiet" onClick={copyScanCode}>
+            Copy scan code
+          </Button>
+          <p className="mt-1.5 max-w-[19rem] text-center text-xs text-mute" aria-live="polite">
+            {copied === "yes"
+              ? "Copied. Paste it into your door scanner within a minute."
+              : copied === "failed"
+                ? "Couldn't copy here. Select the code below and copy it."
+                : "Testing your door scanner without a camera? Paste this code into it."}
+          </p>
+          {copied === "failed" && (
+            <input
+              readOnly
+              value={qr.token}
+              aria-label="Scan code"
+              onFocus={(event) => event.currentTarget.select()}
+              className="num mt-2 h-9 w-full rounded-control border border-line-2 px-2 text-xs text-ink"
+            />
+          )}
+        </div>
+      )}
     </div>
   );
 }
