@@ -129,6 +129,7 @@ describe("gemini provider", () => {
         systemInstruction: "system text",
         responseMimeType: "application/json",
         responseSchema: jsonSchema,
+        thinkingConfig: { thinkingBudget: 0 },
         abortSignal: expect.any(AbortSignal),
       },
     });
@@ -166,6 +167,37 @@ describe("gemini provider", () => {
     const result = geminiProvider.generateJson(request).catch((error: unknown) => error);
 
     await vi.advanceTimersByTimeAsync(4000);
+
+    await expect(result).resolves.toMatchObject({ kind: "timeout" });
+  });
+
+  it("aborts the request it gave up on", async () => {
+    vi.useFakeTimers();
+    sdk.generateContent.mockReturnValue(new Promise(() => {}));
+    const result = geminiProvider.generateJson(request).catch((error: unknown) => error);
+    const { abortSignal } = sdk.generateContent.mock.calls[0][0].config;
+
+    await vi.advanceTimersByTimeAsync(3999);
+    expect(abortSignal.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+
+    await result;
+    expect(abortSignal.aborted).toBe(true);
+  });
+
+  it.each([
+    ["query", 4000],
+    ["document", 30_000],
+  ] as const)("gives a %s embedding batch %ims", async (purpose, ms) => {
+    vi.useFakeTimers();
+    sdk.embedContent.mockReturnValue(new Promise(() => {}));
+    const settled = vi.fn();
+    const result = geminiProvider.embed(["jazz"], purpose).catch((error: unknown) => error);
+    void result.then(settled);
+
+    await vi.advanceTimersByTimeAsync(ms - 1);
+    expect(settled).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
 
     await expect(result).resolves.toMatchObject({ kind: "timeout" });
   });

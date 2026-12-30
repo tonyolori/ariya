@@ -9,13 +9,16 @@ import {
   validate,
   withTimeout,
   type LLMProvider,
-} from "@/server/llm/provider";
+} from "@/server/llm/core";
 
 export const GEMINI_MODEL = "gemini-2.5-flash";
 export const GEMINI_EMBEDDING_MODEL = "gemini-embedding-001";
 
 /** The most texts the Gemini API embeds in one request. */
 const EMBEDDING_BATCH_SIZE = 100;
+
+/** Seeding and publishing embed whole batches, and nobody is waiting on a search. */
+const DOCUMENT_EMBEDDING_TIMEOUT_MS = 30_000;
 
 const TASK_TYPES = { query: "RETRIEVAL_QUERY", document: "RETRIEVAL_DOCUMENT" } as const;
 
@@ -26,17 +29,20 @@ function toLLMError(error: unknown): LLMError {
   if (error instanceof LLMError) return error;
   const cause = { cause: error };
   if (error instanceof ApiError && error.status === 429) return new LLMError("rate_limited", cause);
-  // The abort signal below can fire just before withTimeout does.
+  // We abort only after withTimeout gives up, so this abort came from the SDK or the network.
   if (error instanceof Error && error.name === "AbortError") return new LLMError("timeout", cause);
   if (error instanceof SyntaxError) return new LLMError("invalid_output", cause);
   return new LLMError("unavailable", cause);
 }
 
 /** One attempt (the SDK does not retry unless asked), cancelled after the timeout. */
-async function call<T>(run: (abortSignal: AbortSignal) => Promise<T>): Promise<T> {
+async function call<T>(
+  run: (abortSignal: AbortSignal) => Promise<T>,
+  timeoutMs: number = LIMITS.llmTimeoutMs,
+): Promise<T> {
   const controller = new AbortController();
   try {
-    return await withTimeout(run(controller.signal), LIMITS.llmTimeoutMs);
+    return await withTimeout(run(controller.signal), timeoutMs);
   } catch (error) {
     controller.abort();
     throw toLLMError(error);
@@ -53,6 +59,8 @@ export const geminiProvider: LLMProvider = {
           systemInstruction: system,
           responseMimeType: "application/json",
           responseSchema: jsonSchema,
+          // Filling in a form needs no reasoning, and thinking eats into the timeout.
+          thinkingConfig: { thinkingBudget: 0 },
           abortSignal,
         },
       }),
@@ -68,18 +76,21 @@ export const geminiProvider: LLMProvider = {
 
   async embed(texts, purpose) {
     const vectors: number[][] = [];
+    const timeoutMs = purpose === "document" ? DOCUMENT_EMBEDDING_TIMEOUT_MS : LIMITS.llmTimeoutMs;
     for (let start = 0; start < texts.length; start += EMBEDDING_BATCH_SIZE) {
       const contents = texts.slice(start, start + EMBEDDING_BATCH_SIZE);
-      const { embeddings = [] } = await call((abortSignal) =>
-        models().embedContent({
-          model: GEMINI_EMBEDDING_MODEL,
-          contents,
-          config: {
-            outputDimensionality: EMBEDDING_DIMENSIONS,
-            taskType: TASK_TYPES[purpose],
-            abortSignal,
-          },
-        }),
+      const { embeddings = [] } = await call(
+        (abortSignal) =>
+          models().embedContent({
+            model: GEMINI_EMBEDDING_MODEL,
+            contents,
+            config: {
+              outputDimensionality: EMBEDDING_DIMENSIONS,
+              taskType: TASK_TYPES[purpose],
+              abortSignal,
+            },
+          }),
+        timeoutMs,
       );
       const complete =
         embeddings.length === contents.length &&

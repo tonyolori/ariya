@@ -7,7 +7,7 @@ import {
   validate,
   type LLMErrorKind,
   type LLMProvider,
-} from "@/server/llm/provider";
+} from "@/server/llm/core";
 
 type Responder = (input: { system: string; prompt: string }) => unknown;
 
