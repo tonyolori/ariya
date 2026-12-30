@@ -1,5 +1,8 @@
 import Link from "next/link";
 
+const link =
+  "whitespace-nowrap font-semibold text-ink underline decoration-ink/35 underline-offset-3 hover:decoration-current";
+
 export function SiteFooter() {
   return (
     <footer className="mt-auto border-t border-line">
@@ -13,8 +16,12 @@ export function SiteFooter() {
         <p className="max-w-[60ch] md:text-right">
           Every event, venue and organizer here is made up for this demo. Payments run in Paystack
           test mode, so no real money moves.{" "}
-          <Link href="/browse" className="font-semibold text-ink underline decoration-ink/35 underline-offset-3 hover:decoration-current">
+          <Link href="/browse" className={link}>
             Browse events
+          </Link>
+          <span aria-hidden="true"> · </span>
+          <Link href="/insights" className={link}>
+            How search is doing
           </Link>
         </p>
       </div>

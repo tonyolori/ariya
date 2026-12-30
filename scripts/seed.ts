@@ -22,7 +22,7 @@ const WEDNESDAY = 3; // 0 = Sunday
  * event's authored weekday (see SeedEvent.dayOffset). On a Wednesday it is `dayOffset` days
  * ahead; on other days it is within 1 to 6 days of the earliest date considered.
  */
-function schedule({ dayOffset, startTime, durationHours }: SeedEvent, now: Date) {
+export function schedule({ dayOffset, startTime, durationHours }: SeedEvent, now: Date) {
   const today = lagosDate.format(now);
   const earliest = Math.max(1, dayOffset - 3);
   const weekday = (new Date(today).getUTCDay() + earliest) % 7;

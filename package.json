@@ -13,6 +13,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts",
+    "eval": "tsx --env-file-if-exists=.env.local scripts/eval.ts",
     "db:migrate:test": "DATABASE_URL=postgres://ariya:ariya@localhost:5432/ariya_test drizzle-kit migrate"
   },
   "dependencies": {

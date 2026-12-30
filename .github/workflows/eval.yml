@@ -1,0 +1,53 @@
+name: Search eval
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: ariya
+          POSTGRES_PASSWORD: ariya
+          POSTGRES_DB: ariya_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U ariya -d ariya_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      DATABASE_URL: postgres://ariya:ariya@localhost:5432/ariya_test
+      IP_HASH_SECRET: ci-ip-hash-secret
+      QR_SECRET: ci-qr-secret
+      SESSION_SECRET: ci-session-secret
+      CRON_SECRET: ci-cron-secret
+      LLM_PROVIDER: gemini
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      PAYMENT_PROVIDER: fake
+      EMAIL_PROVIDER: fake
+      APP_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run db:migrate:test
+      - run: npm run eval -- --provider gemini
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: search-eval
+          path: evals/results/latest.md
+          if-no-files-found: warn

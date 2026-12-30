@@ -48,3 +48,6 @@ seed/events.draft.json
 
 # scratch
 .superpowers/
+
+# output of npm run eval (CI uploads it as an artifact)
+/evals/results/
