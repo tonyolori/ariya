@@ -2,9 +2,11 @@ import Link from "next/link";
 
 import { EventCard, EventGrid, type EventCardData } from "@/components/EventCard";
 import { Notice } from "@/components/Notice";
+import { spreadVariants } from "@/lib/poster-variant";
 
 /** "Coming up in Lagos": the home page's grid of soonest events, below any search. */
 export function UpcomingSection({ events }: { events: (EventCardData & { id: string })[] }) {
+  const looks = spreadVariants(events.map((event) => ({ ...event, copy: event.ownedBySandbox })));
   return (
     <section aria-labelledby="upcoming-heading" className="mt-14">
       <div className="flex items-baseline justify-between gap-4">
@@ -21,8 +23,8 @@ export function UpcomingSection({ events }: { events: (EventCardData & { id: str
       <div className="mt-4">
         {events.length ? (
           <EventGrid label="Upcoming events">
-            {events.map((event) => (
-              <EventCard key={event.id} event={event} />
+            {events.map((event, index) => (
+              <EventCard key={event.id} event={event} look={looks[index]} />
             ))}
           </EventGrid>
         ) : (

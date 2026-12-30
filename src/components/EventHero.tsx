@@ -69,6 +69,7 @@ export function EventHero({
         <PosterCover
           title={event.title}
           category={event.category}
+          copy={event.ownedBySandbox}
           className="aspect-[10/3] w-full rounded-card md:order-last xl:hidden"
         />
         <div className="relative flex h-full flex-col xl:max-w-[min(38.75rem,46%)] xl:pt-[2.375rem] xl:pb-10">

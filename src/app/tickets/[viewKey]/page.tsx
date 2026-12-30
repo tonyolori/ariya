@@ -56,7 +56,7 @@ export default async function TicketPage({ params }: PageProps<"/tickets/[viewKe
       <main id="main" className="page pt-8 pb-16">
         <div className="mx-auto grid max-w-[54rem] items-start gap-8 md:grid-cols-[22rem_minmax(0,1fr)] md:gap-12">
           <article aria-label="Ticket" className="overflow-hidden rounded-card border border-line">
-            <PosterCover title={event.title} category={event.category} className="aspect-[10/3] w-full" />
+            <PosterCover title={event.title} category={event.category} copy={event.isDemo} className="aspect-[10/3] w-full" />
             <div className="border-t-[3px] px-5 pt-4 pb-6" style={{ borderTopColor: ink.ink }}>
               <dl className="grid grid-cols-2 gap-4 text-sm">
                 <div>

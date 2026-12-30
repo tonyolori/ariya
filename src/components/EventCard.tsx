@@ -6,6 +6,7 @@ import { PosterCover } from "@/components/PosterArt";
 import { inkFor } from "@/lib/category-ink";
 import { cardDate } from "@/lib/display-date";
 import { formatNaira } from "@/lib/format";
+import type { PosterVariant } from "@/lib/poster-variant";
 
 export type EventCardData = {
   slug: string;
@@ -43,17 +44,26 @@ export function CardPrice({ event }: { event: EventCardData }) {
 export function EventCard({
   event,
   reason,
+  look,
   headingLevel: Heading = "h3",
 }: {
   event: EventCardData;
   reason?: string;
+  /** The cover's look, from `spreadVariants` over the list the card sits in. */
+  look?: PosterVariant;
   headingLevel?: "h2" | "h3";
 }) {
   const ink = inkFor(event.category);
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-card border border-line bg-white transition-colors duration-150 hover:border-line-2 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-cobalt-text">
       <div className="relative h-[7.5rem]">
-        <PosterCover title={event.title} category={event.category} className="h-full w-full" />
+        <PosterCover
+          title={event.title}
+          category={event.category}
+          copy={event.ownedBySandbox}
+          look={look}
+          className="h-full w-full"
+        />
       </div>
       <div className="flex flex-1 flex-col border-t-[3px] px-4 pb-4 pt-3.5" style={{ borderTopColor: ink.ink }}>
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
