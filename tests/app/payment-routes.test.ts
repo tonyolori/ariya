@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST as checkout } from "@/app/api/checkout/route";
@@ -13,6 +14,7 @@ import { confirmOrder } from "@/server/payments/confirm";
 import { fakePayments, getPaymentProvider } from "@/server/payments/provider";
 
 import { makeEvent, makeTier, resetDb } from "../helpers/db";
+import { makeSandbox } from "../helpers/sandbox";
 
 // Real by default; a test can override one call.
 vi.mock("@/server/payments/confirm", async (importOriginal) => {
@@ -28,10 +30,10 @@ async function newTier(priceKobo = 750_000, capacity = 10) {
 }
 
 function post(body: string, headers: Record<string, string> = {}) {
-  return new Request(`${APP}/api`, { method: "POST", body, headers });
+  return new NextRequest(`${APP}/api`, { method: "POST", body, headers });
 }
 
-function buy(tierId: string, overrides: Record<string, unknown> = {}) {
+function buy(tierId: string, overrides: Record<string, unknown> = {}, cookie?: string) {
   return checkout(
     post(
       JSON.stringify({
@@ -41,7 +43,7 @@ function buy(tierId: string, overrides: Record<string, unknown> = {}) {
         buyerEmail: "ada@example.com",
         ...overrides,
       }),
-      { "x-forwarded-for": "203.0.113.7, 10.0.0.1" },
+      { "x-forwarded-for": "203.0.113.7, 10.0.0.1", ...(cookie && { cookie }) },
     ),
   );
 }
@@ -176,6 +178,49 @@ describe("POST /api/checkout", () => {
 
     expect(response.status).toBe(500);
     expect(log).toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/checkout visibility", () => {
+  async function sandboxTier() {
+    const sandbox = await makeSandbox();
+    const event = await makeEvent({ sandboxId: sandbox.sandboxId, organizerId: sandbox.organizerId });
+    return { ...sandbox, tier: await makeTier(event.id) };
+  }
+
+  it("sells a public seed tier to anyone", async () => {
+    const tier = await makeTier((await makeEvent({ isSeed: true })).id);
+
+    expect((await buy(tier.id)).status).toBe(200);
+  });
+
+  it("sells a sandbox tier to the visitor who owns the sandbox", async () => {
+    const { tier, cookie } = await sandboxTier();
+
+    expect((await buy(tier.id, {}, cookie)).status).toBe(200);
+  });
+
+  it("refuses a sandbox tier to a visitor with no cookie, holding nothing", async () => {
+    const { tier } = await sandboxTier();
+
+    const response = await buy(tier.id);
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ reason: "event_unavailable" });
+    expect(await db.select().from(orders)).toEqual([]);
+  });
+
+  it("refuses another sandbox's tier", async () => {
+    const { tier } = await sandboxTier();
+    const other = await makeSandbox();
+
+    expect((await buy(tier.id, {}, other.cookie)).status).toBe(404);
+    expect(await db.select().from(orders)).toEqual([]);
+  });
+
+  it("refuses a tier that does not exist", async () => {
+    expect((await buy("00000000-0000-4000-8000-000000000000")).status).toBe(404);
+    expect((await buy("not-a-uuid")).status).toBe(404);
   });
 });
 

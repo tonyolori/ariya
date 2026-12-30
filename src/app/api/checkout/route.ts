@@ -1,11 +1,14 @@
+import type { NextRequest } from "next/server";
 import { z } from "zod";
 
 import { env } from "@/lib/env";
 import { ipHash } from "@/lib/hash";
 import { clientIp } from "@/lib/request";
+import { tierVisibleTo } from "@/server/catalog";
 import { placeHold, releaseHold } from "@/server/inventory";
 import { confirmOrder } from "@/server/payments/confirm";
 import { getPaymentProvider } from "@/server/payments/provider";
+import { getViewer } from "@/server/sandbox";
 
 // Shape only: placeHold owns the business rules and names the one that failed.
 const bodySchema = z.object({
@@ -31,10 +34,15 @@ async function confirmFree(reference: string): Promise<Response> {
   return Response.json({ error: "checkout_failed" }, { status: 500 });
 }
 
-export async function POST(req: Request): Promise<Response> {
+export async function POST(req: NextRequest): Promise<Response> {
   const body = bodySchema.safeParse(await req.json().catch(() => null));
   if (!body.success) return Response.json({ error: "invalid_request" }, { status: 400 });
-  const { buyerEmail } = body.data;
+  const { tierId, buyerEmail } = body.data;
+
+  // A sandbox's events are its owner's alone: to anyone else the tier does not exist.
+  if (!(await tierVisibleTo(tierId, getViewer(req.cookies)))) {
+    return Response.json({ reason: "event_unavailable" }, { status: 404 });
+  }
 
   const hold = await placeHold({ ...body.data, ipHash: ipHash(clientIp(req)) });
   if (!hold.ok) return Response.json({ reason: hold.reason }, { status: 409 });
