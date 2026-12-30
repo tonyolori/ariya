@@ -9,6 +9,7 @@ import { buttonClass } from "@/components/Button";
 import { Field } from "@/components/Field";
 import { ArrowIcon } from "@/components/icons";
 import { Notice, type NoticeTone } from "@/components/Notice";
+import { PosterCover } from "@/components/PosterArt";
 import { SiteHeader } from "@/components/SiteHeader";
 import { inkFor } from "@/lib/category-ink";
 import { LIMITS } from "@/lib/constants";
@@ -95,9 +96,13 @@ function StatusBody({ order }: { order: OrderView }): ReactNode {
     case "paid_unfulfilled":
       return (
         <div className="space-y-5">
-          <Notice tone="warning" title="Sold out while you were paying. Your payment is being refunded." role="status">
-            Your hold had run out, and the last tickets went to other buyers before your payment
-            arrived. You won&rsquo;t get tickets for this order.
+          <Notice
+            tone="warning"
+            title={`We've asked Paystack to return the full ${formatNaira(order.amountKobo)} to you.`}
+            role="status"
+          >
+            It goes back to the card or account you paid with. Your hold had run out, and the last
+            tickets went to other buyers before your payment arrived, so this order has no tickets.
           </Notice>
           <Link href="/browse" className={buttonClass("primary", "lg")}>
             Find another event
@@ -158,6 +163,12 @@ export default async function OrderPage({ params }: PageProps<"/orders/[referenc
           </div>
           <aside aria-labelledby="summary-heading" className="lg:col-start-2">
             <div className="overflow-hidden rounded-card border border-line">
+              <PosterCover
+                title={order.event.title}
+                category={order.event.category}
+                copy={order.event.isDemo}
+                className="aspect-[10/3] w-full"
+              />
               <div className="border-t-[3px] px-5 pt-4 pb-5" style={{ borderTopColor: ink.ink }}>
                 <h2 id="summary-heading" className="text-sm font-bold text-mute">
                   Order summary
