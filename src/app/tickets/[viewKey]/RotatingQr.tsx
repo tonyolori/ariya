@@ -110,8 +110,11 @@ export function RotatingQr({
       </p>
       <Button variant="outline" className="mt-4" onClick={download} disabled={saving}>
         <DownloadIcon size={16} />
-        {saving ? "Saving…" : "Download"}
+        {saving ? "Saving…" : "Save ticket image"}
       </Button>
+      <p className="mt-2 max-w-[18rem] text-center text-xs text-mute">
+        The image keeps your ticket code and this page&rsquo;s link, so you can open it again at the door.
+      </p>
     </div>
   );
 }
