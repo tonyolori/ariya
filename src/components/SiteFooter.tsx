@@ -19,10 +19,13 @@ export function SiteFooter() {
           <Link href="/browse" className={link}>
             Browse events
           </Link>
-          <span aria-hidden="true"> · </span>
-          <Link href="/insights" className={link}>
-            How search is doing
-          </Link>
+          {/* The separator travels with the second link, so neither is left alone on a line. */}
+          <span className="whitespace-nowrap">
+            <span aria-hidden="true"> · </span>
+            <Link href="/insights" className={link}>
+              How search is doing
+            </Link>
+          </span>
         </p>
       </div>
     </footer>

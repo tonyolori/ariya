@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { SoldBar } from "@/app/organizer/SoldBar";
+import { SearchBox } from "@/app/search/SearchBox";
 import { buttonClass } from "@/components/Button";
 import { Field } from "@/components/Field";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -20,7 +21,8 @@ export const dynamic = "force-dynamic";
 const DAYS = 7;
 /** Below this, one search moves the figures a lot, and the page says so. */
 const SMALL_WEEK = 20;
-const NIGHT = "#0e1b3d";
+/** The night token itself, so the area bars follow the palette. */
+const NIGHT = "var(--color-night)";
 
 const count = new Intl.NumberFormat("en-NG");
 const asOf = new Intl.DateTimeFormat("en-GB", {
@@ -44,7 +46,8 @@ function percent(share: number): string {
 const link =
   "font-semibold text-ink underline decoration-ink/35 underline-offset-3 hover:decoration-current";
 
-type Figure = { label: string; value: string; unit?: string; note: string };
+/** A null value has nothing to show yet: a dash on screen, words for a screen reader. */
+type Figure = { label: string; value: string | null; unit?: string; note: string };
 
 function figures({ searches, fallbackRate, p50Ms, p95Ms }: Insights): Figure[] {
   const none = searches === 0;
@@ -56,20 +59,22 @@ function figures({ searches, fallbackRate, p50Ms, p95Ms }: Insights): Figure[] {
     },
     {
       label: "Fell back to keywords",
-      value: none ? "—" : percent(fallbackRate),
-      note: "Answered by keyword search when the model could not be used.",
+      value: none ? null : percent(fallbackRate),
+      note: none
+        ? "No searches yet, so none has fallen back."
+        : "The share answered by keyword search because the model could not be used.",
     },
     {
       label: "Typical answer (p50)",
-      value: p50Ms === null ? "—" : count.format(p50Ms),
-      unit: p50Ms === null ? undefined : "ms",
-      note: "Half of all searches were answered faster.",
+      value: p50Ms === null ? null : count.format(p50Ms),
+      unit: "ms",
+      note: p50Ms === null ? "No searches to time yet." : "Half of searches are answered within this time.",
     },
     {
       label: "Slow answer (p95)",
-      value: p95Ms === null ? "—" : count.format(p95Ms),
-      unit: p95Ms === null ? undefined : "ms",
-      note: "19 in 20 searches were answered faster.",
+      value: p95Ms === null ? null : count.format(p95Ms),
+      unit: "ms",
+      note: p95Ms === null ? "No searches to time yet." : "19 in 20 searches are answered within this time.",
     },
   ];
 }
@@ -84,9 +89,23 @@ function Board({ insights }: { insights: Insights }) {
           className="flex flex-col bg-white py-5 pr-3 pl-4 max-lg:odd:pl-0 sm:pr-5 sm:pl-5 lg:py-7 lg:first:pl-0"
         >
           <dt className="text-sm font-semibold text-ink-2">{label}</dt>
-          <dd className="num stretch-title mt-2 text-xl font-extrabold tracking-[-0.025em] lg:text-2xl">
-            {value}
-            {unit && <span className="ml-1 text-md font-bold tracking-normal text-ink-2">{unit}</span>}
+          {/* Door-count steps: the figures outrank the page title. */}
+          <dd className="num stretch-title mt-2 text-[2.5rem] leading-none font-extrabold tracking-[-0.025em] lg:text-[4rem]">
+            {value === null ? (
+              <>
+                <span aria-hidden="true">—</span>
+                <span className="sr-only">None yet</span>
+              </>
+            ) : (
+              <>
+                {value}
+                {unit && (
+                  <span className="ml-1 text-md font-bold tracking-normal text-ink-2 lg:ml-1.5 lg:text-lg">
+                    {unit}
+                  </span>
+                )}
+              </>
+            )}
           </dd>
           <dd className="mt-2 max-w-[30ch] text-sm text-pretty text-mute">{note}</dd>
         </div>
@@ -152,7 +171,7 @@ function RankedLine({
 
 function QuietWeek() {
   return (
-    <div className="rounded-card border border-dashed border-line-2 px-5 py-8 md:px-8">
+    <div className="max-w-[68ch] rounded-card border border-dashed border-line-2 px-5 py-8 md:px-8">
       <p className="text-md font-semibold">It&rsquo;s been a quiet week.</p>
       <p className="mt-1 max-w-[60ch] text-ink-2">
         Nobody has searched Ariya in the last {DAYS} days, so there is nothing to count yet. Ask for
@@ -193,7 +212,7 @@ export default async function InsightsPage() {
   return (
     <>
       <Field>
-        <SiteHeader />
+        <SiteHeader search={<SearchBox />} />
         <div className="page pt-8 pb-8 md:pt-10 md:pb-10">
           <h1 className="stretch-display text-xl font-extrabold tracking-[-0.025em] lg:text-2xl">
             How search is doing

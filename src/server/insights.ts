@@ -1,5 +1,5 @@
 // Aggregates of recent searches for the public /insights page. Never any query text.
-import { and, gte, lte, sql } from "drizzle-orm";
+import { and, gte, lte, sql, type SQL } from "drizzle-orm";
 
 import { AREAS, CATEGORIES, type Area, type Category } from "@/lib/constants";
 import { db } from "@/server/db/client";
@@ -23,7 +23,7 @@ const TOP = 5;
 async function topNames<T extends string>(
   field: "areas" | "categories",
   allowed: readonly T[],
-  inWindow: ReturnType<typeof and>,
+  inWindow: SQL,
 ): Promise<{ name: T; count: number }[]> {
   // Only names from the fixed lists come out, whatever a stored row holds.
   const list = sql`CASE WHEN jsonb_typeof(${searchLogs.parsed} -> ${field}) = 'array'
@@ -42,7 +42,8 @@ async function topNames<T extends string>(
 /** Searches over the `days` before `now`: volume, fallback share, latency and what was asked. */
 export async function getInsights(days = 7, now = new Date()): Promise<Insights> {
   const since = new Date(now.getTime() - days * DAY_MS);
-  const inWindow = and(gte(searchLogs.createdAt, since), lte(searchLogs.createdAt, now));
+  // Both conditions are always present, so `and` never returns undefined here.
+  const inWindow = and(gte(searchLogs.createdAt, since), lte(searchLogs.createdAt, now))!;
   const percentile = (fraction: number) =>
     sql<number | null>`percentile_cont(${fraction}::float8) WITHIN GROUP (ORDER BY ${searchLogs.latencyMs})`;
 
