@@ -462,7 +462,7 @@ export function Scanner({ eventId, initialStats }: { eventId: string; initialSta
                 <span className="text-porcelain-3"> / {stats.sold}</span>
               </p>
               <div className="min-w-0 flex-1 lg:mt-3 lg:w-full lg:max-w-[24rem]">
-                <p className="text-sm font-bold text-porcelain-2">checked in of tickets sold</p>
+                <p className="num text-sm font-bold text-porcelain-2">checked in · {stats.sold.toLocaleString("en-NG")} sold</p>
                 <SoldBar part={stats.checkedIn} whole={stats.sold} ink={cssColor("porcelain")} onNight className="mt-2" />
               </div>
             </div>

@@ -135,7 +135,7 @@ export default async function OrganizerEventPage({ params }: PageProps<"/organiz
               {checkedIn}
               <span className="text-[1.75rem] font-bold text-mute"> / {sold}</span>
             </p>
-            <p className="mt-1.5 text-sm font-semibold text-ink-2">checked in of tickets sold</p>
+            <p className="num mt-1.5 text-sm font-semibold text-ink-2">checked in · {sold.toLocaleString("en-NG")} sold</p>
             <SoldBar part={checkedIn} whole={sold} ink={ink.css.ink} className="mt-3" />
             <p className="mt-4 text-sm text-ink-2">
               {sold > 0 ? (
