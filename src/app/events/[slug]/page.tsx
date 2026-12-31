@@ -42,7 +42,7 @@ export default async function EventPage({ params }: PageProps<"/events/[slug]">)
       </Field>
 
       <main id="main" className="page pt-8 pb-16 lg:pt-10">
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-14">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-14">
           <aside id="tickets" aria-label="Get tickets" className="scroll-mt-6 lg:col-start-2 lg:row-start-1">
             <div className="lg:sticky lg:top-6">
               <Checkout
@@ -58,7 +58,7 @@ export default async function EventPage({ params }: PageProps<"/events/[slug]">)
               <h2 id="when-heading" className="stretch-display text-lg font-extrabold tracking-[-0.02em]">
                 When and where
               </h2>
-              <dl className="mt-4 grid gap-x-8 gap-y-4 border-y border-line py-5 sm:grid-cols-2">
+              <dl className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-4 border-y border-line py-5 sm:grid-cols-2">
                 <div>
                   <dt className="text-sm text-mute">Date</dt>
                   <dd className="mt-0.5 font-semibold">{longDate(event.startsAt)}</dd>

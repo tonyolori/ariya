@@ -58,7 +58,7 @@ export default async function TicketPage({ params }: PageProps<"/tickets/[viewKe
       </Field>
 
       <main id="main" className="page pt-8 pb-16">
-        <div className="mx-auto grid max-w-[54rem] items-start gap-8 md:grid-cols-[22rem_minmax(0,1fr)] md:gap-12">
+        <div className="mx-auto grid max-w-[54rem] grid-cols-[minmax(0,1fr)] items-start gap-8 md:grid-cols-[22rem_minmax(0,1fr)] md:gap-12">
           <article aria-label="Ticket" className="overflow-hidden rounded-card border border-line">
             {/* On a phone the title is just above, so the code comes first instead of the poster. */}
             <PosterCover
@@ -68,7 +68,7 @@ export default async function TicketPage({ params }: PageProps<"/tickets/[viewKe
               className="aspect-[10/3] w-full max-md:hidden"
             />
             <div className="border-t-[3px] px-5 pt-4 pb-6" style={{ borderTopColor: ink.css.ink }}>
-              <dl className="grid grid-cols-2 gap-4 text-sm">
+              <dl className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-4 text-sm">
                 <div>
                   <dt className="text-mute">Ticket</dt>
                   <dd className="mt-0.5 font-bold">{ticket.tierName}</dd>

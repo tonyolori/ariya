@@ -77,7 +77,7 @@ export default async function OrganizerEventPage({ params }: PageProps<"/organiz
       </Field>
 
       <main id="main" className="page pt-8 pb-16 lg:pt-10">
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-14">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-14">
           <section aria-labelledby="sales-heading">
             <h2 id="sales-heading" className="stretch-display text-lg font-extrabold tracking-[-0.02em]">
               Ticket sales

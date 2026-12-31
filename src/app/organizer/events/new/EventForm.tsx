@@ -282,8 +282,12 @@ export function EventForm({
     clearErrors(`tiers.${index}.${key === "price" ? "priceKobo" : key}`);
   };
   const removeTier = (index: number) => {
+    const left = form.tiers.length - 1;
     change((current) => ({ ...current, tiers: current.tiers.filter((_, at) => at !== index) }));
     setErrors((current) => errorsAfterRemovingTier(current, index));
+    // The focused remove button is gone: hand focus to the ticket that took its place, or the one before.
+    const next = Math.min(index, left - 1);
+    requestAnimationFrame(() => document.getElementById(fieldId(base, `tiers.${next}.name`))?.focus());
   };
 
   /** The error for a field, or for any part of it ("tags.2" answers for "tags"). Tiers answer per row. */
@@ -382,7 +386,7 @@ export function EventForm({
   };
 
   return (
-    <div className="grid gap-10 lg:grid-cols-[minmax(0,42rem)_20rem] lg:gap-16">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,42rem)_20rem] lg:gap-16">
       <form noValidate onSubmit={submit} aria-label={edit ? "Edit event" : "New event"} className="min-w-0">
         {offerDraft && (
           <Notice tone="info" title="You started an event earlier in this tab" className="mb-8">
@@ -510,7 +514,7 @@ export function EventForm({
 
         <fieldset className="mt-10 space-y-5 border-t border-line pt-8">
           <legend className={`${legend} float-left w-full`}>When</legend>
-          <div className="clear-both grid gap-4 sm:grid-cols-[minmax(0,1fr)_8.5rem_8.5rem]">
+          <div className="clear-both grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-[minmax(0,1fr)_8.5rem_8.5rem]">
             <div>
               <Label htmlFor={fieldId(base, "date")}>Date</Label>
               <input
@@ -560,7 +564,7 @@ export function EventForm({
 
         <fieldset className="mt-10 border-t border-line pt-8">
           <legend className={`${legend} float-left w-full`}>Where</legend>
-          <div className="clear-both grid gap-4 pt-5 sm:grid-cols-[minmax(0,1fr)_14rem]">
+          <div className="clear-both grid grid-cols-[minmax(0,1fr)] gap-4 pt-5 sm:grid-cols-[minmax(0,1fr)_14rem]">
             <div>
               <Label htmlFor={fieldId(base, "venue")}>Venue</Label>
               <input
