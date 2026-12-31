@@ -7,13 +7,11 @@ import { useEffect, useRef, useState } from "react";
 import { drawTicket, type TicketPicture } from "@/app/tickets/[viewKey]/ticket-png";
 import { Button, buttonClass } from "@/components/Button";
 import { DownloadIcon } from "@/components/icons";
-import { qrValidUntil } from "@/lib/qr-clock";
+import { nextQrCheck, qrValidUntil } from "@/lib/qr-clock";
 import { QR_OPTIONS } from "@/lib/qr-options";
 
 type Qr = { token: string; dataUrl: string };
 
-/** Ask again a little after the window turns, so the server is surely on the new one. */
-const SETTLE_MS = 250;
 const RETRY_MS = 5000;
 
 /** `stale`: a refresh failed but the code still gets in. `expired`: it no longer does. */
@@ -21,7 +19,8 @@ type Freshness = "fresh" | "stale" | "expired";
 
 /**
  * The ticket's QR, fetched again each time its 30-second window turns and whenever the page
- * comes back into view. The box has a fixed size, so a new code never moves the page. Also
+ * comes back into view. Once used it keeps a slow watch while the page is in view, so a
+ * check-in taken back at the door brings the live code back. The box has a fixed size, so a new code never moves the page. Also
  * offers the ticket as a PNG.
  */
 export function RotatingQr({
@@ -60,25 +59,25 @@ export function RotatingQr({
 
     async function load() {
       clearTimeout(timer.current);
-      if (used.current || stopped) return;
+      if (stopped) return;
+      // A used ticket only watches while someone is looking; coming back into view asks at once.
+      if (used.current && document.visibilityState === "hidden") return;
       try {
         const response = await fetch(`/api/tickets/${encodeURIComponent(viewKey)}/qr`, { cache: "no-store" });
         if (!response.ok) throw new Error(`QR answered ${response.status}`);
         const body = (await response.json()) as { token: string; refreshInMs: number; checkedIn?: boolean };
         if (stopped) return;
-        // Scanned at the door since the page opened: show it as used and stop rotating.
-        if (body.checkedIn) {
-          used.current = true;
-          setCheckedIn(true);
-          setFreshness("fresh");
-          return;
+        const next = nextQrCheck({ checkedIn: Boolean(body.checkedIn), refreshInMs: body.refreshInMs });
+        used.current = next.used;
+        setCheckedIn(next.used);
+        if (!next.used) {
+          const dataUrl = await QRCode.toDataURL(body.token, QR_OPTIONS);
+          if (stopped) return;
+          validUntil.current = qrValidUntil(Date.now(), body.refreshInMs);
+          setQr({ token: body.token, dataUrl });
         }
-        const dataUrl = await QRCode.toDataURL(body.token, QR_OPTIONS);
-        if (stopped) return;
-        validUntil.current = qrValidUntil(Date.now(), body.refreshInMs);
-        setQr({ token: body.token, dataUrl });
         setFreshness("fresh");
-        timer.current = setTimeout(load, body.refreshInMs + SETTLE_MS);
+        timer.current = setTimeout(load, next.inMs);
       } catch {
         if (stopped) return;
         setFreshness(Date.now() < validUntil.current ? "stale" : "expired");
@@ -88,7 +87,7 @@ export function RotatingQr({
 
     refresh.current = load;
     validUntil.current = qrValidUntil(Date.now(), initial.refreshInMs);
-    timer.current = setTimeout(load, initial.refreshInMs + SETTLE_MS);
+    timer.current = setTimeout(load, nextQrCheck({ checkedIn: used.current, refreshInMs: initial.refreshInMs }).inMs);
     // A phone that slept or a page restored from the back cache has been holding an old code.
     const onVisible = () => {
       if (document.visibilityState === "visible") void load();
