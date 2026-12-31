@@ -1,4 +1,5 @@
 import { LIMITS } from "@/lib/constants";
+import { formatNaira } from "@/lib/format";
 
 export type TierAvailability =
   | { state: "sold_out"; label: string }
@@ -50,4 +51,9 @@ export function buyerErrors(name: string, email: string): BuyerErrors {
   if (!email.trim()) errors.email = "Add the email address your tickets should go to.";
   else if (!EMAIL.test(email.trim())) errors.email = "That email address doesn't look complete. Check it for typos.";
   return errors;
+}
+
+/** The checkout total: none until a ticket is chosen, so an empty choice never reads as "Free". */
+export function checkoutTotal(priceKobo: number | null, count: number): string | null {
+  return priceKobo === null ? null : formatNaira(priceKobo * count);
 }

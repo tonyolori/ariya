@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { admitsFromName, buyerErrors, maxQuantity, tierAvailability } from "@/lib/availability-label";
+import { admitsFromName, buyerErrors, checkoutTotal, maxQuantity, tierAvailability } from "@/lib/availability-label";
 
 describe("tierAvailability", () => {
   it.each([
@@ -53,5 +53,16 @@ describe("buyerErrors", () => {
     });
     expect(buyerErrors("x".repeat(81), "ada@example").email).toMatch(/doesn't look complete/);
     expect(buyerErrors("x".repeat(81), "ada@example.com").name).toMatch(/80 characters/);
+  });
+});
+
+describe("checkoutTotal", () => {
+  it("is no figure at all until a ticket is chosen, so nothing reads as Free", () => {
+    expect(checkoutTotal(null, 1)).toBeNull();
+  });
+
+  it("is the chosen ticket's price times how many, Free only for a free ticket", () => {
+    expect(checkoutTotal(500_000, 3)).toBe("₦15,000");
+    expect(checkoutTotal(0, 2)).toBe("Free");
   });
 });

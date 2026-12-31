@@ -10,6 +10,7 @@ import { Notice } from "@/components/Notice";
 import {
   admitsFromName,
   buyerErrors,
+  checkoutTotal,
   maxQuantity,
   tierAvailability,
   type BuyerErrors,
@@ -311,7 +312,13 @@ export function Checkout({
               "No ticket chosen"
             )}
           </span>
-          <span className="num stretch-title text-lg font-extrabold">{formatNaira(total)}</span>
+          {tier ? (
+            <span className="num stretch-title text-lg font-extrabold">{checkoutTotal(tier.priceKobo, count)}</span>
+          ) : (
+            <span aria-hidden="true" className="text-lg text-mute">
+              —
+            </span>
+          )}
         </div>
 
         {error && (
