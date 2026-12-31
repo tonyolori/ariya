@@ -20,7 +20,7 @@ export default async function EditEventPage({ params }: PageProps<"/organizer/ev
   const event = session ? await sandboxEventForEdit(session, id) : null;
   if (!event) notFound();
   const locks: Record<string, TierLock> = Object.fromEntries(
-    event.tiers.map((tier) => [tier.id, { sold: tier.sold, hasOrders: tier.hasOrders }]),
+    event.tiers.map((tier) => [tier.id, { sold: tier.sold, capacity: tier.capacity, hasOrders: tier.hasOrders }]),
   );
 
   return (

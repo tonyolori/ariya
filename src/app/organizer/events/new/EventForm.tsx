@@ -32,8 +32,11 @@ import { inFlight } from "@/lib/in-flight";
 type Published = { id: string; slug: string; searchQuery: string; title: string; category: string };
 type Failure = "limit" | "editLimit" | "session" | "network" | "server" | "gone";
 
-/** What an existing tier allows: one with orders keeps its price and stays; none goes below sold. */
-export type TierLock = { sold: number; hasOrders: boolean };
+/**
+ * What an existing tier allows: one with orders keeps its price, stays, and can't drop below the
+ * capacity it has now; none goes below sold.
+ */
+export type TierLock = { sold: number; capacity: number; hasOrders: boolean };
 
 /** Editing an event that exists, instead of creating one. */
 export type EditMode = { eventId: string; initial: Form; locks: Record<string, TierLock> };
@@ -609,7 +612,7 @@ export function EventForm({
           <p className="clear-both pt-1 text-sm text-pretty text-mute">
             Up to {MAX_TIERS} kinds of ticket, each from ₦0 (free) to ₦{FORM_LIMITS.priceMaxNaira.toLocaleString("en-NG")}, and
             1 to {FORM_LIMITS.capacityMax.toLocaleString("en-NG")} of each.
-            {edit && " A ticket that has orders keeps its price, and can't go below what's sold."}
+            {edit && " A ticket that has orders keeps its price and can sell more, never fewer."}
           </p>
           <ul className="mt-4 divide-y divide-line border-y border-line">
             {form.tiers.map((tier, index) => {
@@ -671,6 +674,9 @@ export function EventForm({
                       />
                       {errors.includes(path("capacity")) && (
                         <FieldError id={`${id("capacity")}-error`} message={say(path("capacity"))} />
+                      )}
+                      {lock?.hasOrders && (
+                        <p className="num mt-1 text-xs text-mute">{lock.capacity.toLocaleString("en-NG")} or more</p>
                       )}
                     </div>
                     {/* Level with the inputs, below their labels, whatever errors grow beneath. */}

@@ -2,10 +2,12 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { LIMITS } from "@/lib/constants";
-import { db } from "@/server/db/client";
+import { ipHash } from "@/lib/hash";
+import { db, withTransaction } from "@/server/db/client";
 import { events, orders, ticketTiers } from "@/server/db/schema";
 import { LimitError } from "@/server/errors";
-import { EventInput } from "@/server/events";
+import { EventInput, updateEvent } from "@/server/events";
+import { placeHold } from "@/server/inventory";
 import { fakeLLM } from "@/server/llm/fake";
 import { assertCanCreateEvent, sandboxEventForEdit, updateSandboxEvent } from "@/server/sandbox";
 
@@ -128,7 +130,9 @@ describe("editing an event", () => {
       NOW,
     );
     expect(priced).toMatchObject({ ok: false, fields: ["tiers.0.priceKobo", "tiers.0.capacity"] });
-    expect(priced && !priced.ok && priced.messages["tiers.0.capacity"]).toBe("10 of these are sold, so keep at least 10.");
+    expect(priced && !priced.ok && priced.messages["tiers.0.capacity"]).toBe(
+      "This ticket has orders, so keep at least 50. You can raise it.",
+    );
 
     const removed = await updateSandboxEvent(session, event.id, input(event, [tier(spare)]), NOW);
     expect(removed).toMatchObject({ ok: false, fields: ["tiers"] });
@@ -136,6 +140,37 @@ describe("editing an event", () => {
     // Nothing was written by either.
     const [row] = await db.select().from(ticketTiers).where(eq(ticketTiers.id, sold.id));
     expect([row.priceKobo, row.capacity]).toEqual([500_000, 50]);
+  });
+
+  it("never lowers a tier with orders, a live hold included, so a held seat can still settle", async () => {
+    const { session, event, sold, spare } = await setUp();
+    const hold = await placeHold({
+      tierId: spare.id,
+      quantity: 3,
+      buyerName: "Bola",
+      buyerEmail: "bola@example.com",
+      ipHash: ipHash("10.0.0.9"),
+      now: NOW,
+    });
+    expect(hold.ok).toBe(true);
+
+    // Above what's sold, but below what the tier already promised.
+    const lowered = await updateSandboxEvent(
+      session,
+      event.id,
+      input(event, [tier(sold, { capacity: 20 }), tier(spare, { capacity: 3 })]),
+      NOW,
+    );
+    expect(lowered).toMatchObject({ ok: false, fields: ["tiers.0.capacity", "tiers.1.capacity"] });
+    expect(lowered && !lowered.ok && lowered.messages["tiers.1.capacity"]).toBe(
+      "This ticket has orders, so keep at least 10. You can raise it.",
+    );
+    const [kept] = await db.select().from(ticketTiers).where(eq(ticketTiers.id, spare.id));
+    expect(kept.capacity).toBe(10);
+
+    expect(
+      await updateSandboxEvent(session, event.id, input(event, [tier(sold, { capacity: 50 }), tier(spare, { capacity: 12 })]), NOW),
+    ).toEqual({ ok: true });
   });
 
   it("refuses a text change once the day's allowance is spent, but saves ticket changes for free", async () => {
@@ -151,6 +186,36 @@ describe("editing an event", () => {
     expect(
       await updateSandboxEvent(session, event.id, input(event, [tier(sold), tier(spare, { capacity: 30 })]), NOW),
     ).toEqual({ ok: true });
+  });
+
+  it("doesn't deadlock with a hold that has its tier locked and is writing its order", async () => {
+    const { event, sold, spare } = await setUp();
+    const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    // The hold's order: tier row first (as placeHold), then the order row, whose foreign key
+    // takes a share lock on the event row the edit already holds.
+    const hold = withTransaction(async (tx) => {
+      await tx.select().from(ticketTiers).where(eq(ticketTiers.id, spare.id)).for("update");
+      await sleep(150);
+      await tx.insert(orders).values({
+        eventId: event.id,
+        tierId: spare.id,
+        quantity: 1,
+        amountKobo: spare.priceKobo,
+        buyerName: "Kemi",
+        buyerEmail: "kemi@example.com",
+        ipHash: "y",
+        paymentReference: `ref-hold-${event.id}`,
+        status: "pending",
+        expiresAt: new Date(NOW.getTime() + 600_000),
+      });
+    });
+    await sleep(50);
+    const edit = updateEvent(event.id, input(event, [tier(sold), tier(spare, { capacity: 15 })]));
+
+    const [held, edited] = await Promise.allSettled([hold, edit]);
+    expect(held.status).toBe("fulfilled");
+    expect(edited).toMatchObject({ status: "fulfilled" });
   });
 
   it("is not found for another sandbox's event", async () => {

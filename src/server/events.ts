@@ -150,7 +150,8 @@ export async function editableTiers(eventId: string): Promise<EditableTier[]> {
 
 /**
  * Applies an edit to an event, all or nothing. A tier with orders keeps its price and can't be
- * removed (its name may change and its capacity may rise); no tier goes below what it has sold.
+ * removed, and its capacity may rise but never drop (its name may change); no tier goes below
+ * what it has sold.
  * Returns the refusal, by field, instead of throwing, so the form can say what to change.
  * The caller has checked the event is the visitor's own.
  */
@@ -161,13 +162,16 @@ export async function updateEvent(
   beforeWrite: (textChanged: boolean) => Promise<void> = async () => {},
 ): Promise<{ ok: true; textChanged: boolean } | EditRefusal> {
   return withTransaction(async (tx) => {
-    // One edit at a time per event, and no sale lands between the check and the write.
-    const [current] = await tx.select().from(events).where(eq(events.id, eventId)).for("update");
+    // One edit at a time per event, and no sale lands between the check and the write. NO KEY
+    // UPDATE, not UPDATE: a hold holding its tier lock still takes a key-share lock on this row
+    // to write its order, and UPDATE would block it while we wait for that tier: a deadlock.
+    const [current] = await tx.select().from(events).where(eq(events.id, eventId)).for("no key update");
     if (!current) throw new Error(`updateEvent: event not found: ${eventId}`);
     const existing = await tx
       .select({
         id: ticketTiers.id,
         priceKobo: ticketTiers.priceKobo,
+        capacity: ticketTiers.capacity,
         sold: ticketTiers.sold,
         hasOrders: hasOrders(tx),
       })
@@ -187,14 +191,18 @@ export async function updateEvent(
       if (before.hasOrders && tier.priceKobo !== before.priceKobo) {
         messages[`tiers.${index}.priceKobo`] = "This ticket has orders, so its price stays as it was.";
       }
-      if (tier.capacity < before.sold) {
+      // Orders, live holds included, were taken against this capacity: settling one must still
+      // fit, so it may rise but never drop. Without orders, it still can't go below what's sold.
+      if (before.hasOrders && tier.capacity < before.capacity) {
+        messages[`tiers.${index}.capacity`] = `This ticket has orders, so keep at least ${before.capacity}. You can raise it.`;
+      } else if (tier.capacity < before.sold) {
         messages[`tiers.${index}.capacity`] = `${before.sold} of these are sold, so keep at least ${before.sold}.`;
       }
     });
     const kept = new Set(input.tiers.map((tier) => tier.id).filter(Boolean));
     const removed = existing.filter((tier) => !kept.has(tier.id));
     if (removed.some((tier) => tier.hasOrders)) {
-      messages.tiers = "A ticket that has orders can't be removed. Put it back, or lower nothing below what's sold.";
+      messages.tiers = "A ticket that has orders can't be removed. Put it back to save the rest.";
     }
     if (Object.keys(messages).length) return { ok: false, fields: Object.keys(messages), messages };
 
