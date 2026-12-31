@@ -10,3 +10,11 @@ export function timeLeft(expiresAt: Date, now = new Date()): string {
   if (minutes >= 1) return `${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
   return "less than a minute";
 }
+
+/** The same, for a small phone's header: "22h", "45m", "<1m". */
+export function shortTimeLeft(expiresAt: Date, now = new Date()): string {
+  const left = expiresAt.getTime() - now.getTime();
+  if (left >= HOUR_MS) return `${Math.round(left / HOUR_MS)}h`;
+  const minutes = Math.floor(left / MINUTE_MS);
+  return minutes >= 1 ? `${minutes}m` : "<1m";
+}

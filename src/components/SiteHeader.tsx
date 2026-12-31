@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 
 import { SiteHeaderBar, type HeaderCurrent } from "@/components/SiteHeaderBar";
-import { timeLeft } from "@/lib/time-left";
+import { shortTimeLeft, timeLeft } from "@/lib/time-left";
 import { getSession } from "@/server/sandbox";
 
 /**
@@ -15,5 +15,5 @@ export async function SiteHeader(props: {
   current?: HeaderCurrent;
 }) {
   const session = getSession(await cookies());
-  return <SiteHeaderBar {...props} demo={session ? { timeLeft: timeLeft(session.expiresAt) } : null} />;
+  return <SiteHeaderBar {...props} demo={session ? { timeLeft: timeLeft(session.expiresAt), short: shortTimeLeft(session.expiresAt) } : null} />;
 }

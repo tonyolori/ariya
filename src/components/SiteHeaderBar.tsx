@@ -19,8 +19,11 @@ export function Wordmark({ className = "" }: { className?: string }) {
   );
 }
 
-/** A signed-in demo visitor: how long their sandbox has left, in words ("about 23 hours"). */
-export type HeaderDemo = { timeLeft: string } | null;
+/**
+ * A signed-in demo visitor: how long their sandbox has left, in words ("about 23 hours"), and
+ * short ("23h") for a small phone's header.
+ */
+export type HeaderDemo = { timeLeft: string; short: string } | null;
 
 /** `organizer`: the dashboard itself. `organizer-section`: a page inside the organizer demo. */
 export type HeaderCurrent = "organizer" | "organizer-section";
@@ -97,8 +100,9 @@ export function SiteHeaderBar({
 
   return (
     <header className="border-b border-porcelain/12">
-      <div className="page flex flex-wrap items-center gap-x-10">
-        <div className="flex h-16 items-center">
+      {/* One row at every width: the search row is the only thing that wraps under it. */}
+      <div className="page flex flex-wrap items-center gap-x-4 md:gap-x-10">
+        <div className="flex h-16 shrink-0 items-center">
           <Wordmark />
         </div>
         {search && (
@@ -115,8 +119,15 @@ export function SiteHeaderBar({
           </Link>
           <DemoAction demo={demo} current={current} />
         </nav>
-        <div className="ml-auto flex items-center gap-1 md:hidden">
-          {demo && <span className="num mr-1 text-sm text-porcelain-3">{timeLeftLabel(demo)}</span>}
+        <div className="ml-auto flex min-w-0 flex-nowrap items-center gap-1 md:hidden">
+          {demo && (
+            <span className="num mr-1 truncate text-sm whitespace-nowrap text-porcelain-3">
+              <span className="max-[359px]:hidden">{timeLeftLabel(demo)}</span>
+              <span className="min-[360px]:hidden">
+                {demo.short} left<span className="sr-only"> in your demo</span>
+              </span>
+            </span>
+          )}
           {search && (
             <button
               type="button"
