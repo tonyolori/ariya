@@ -88,9 +88,9 @@ function Preview({ form }: { form: Form }) {
   return (
     <div className="overflow-hidden rounded-card border border-line bg-white">
       <PosterCover title={title} category={form.category} copy className="block h-[7.5rem] w-full" />
-      <div className="border-t-[3px] px-4 pt-3.5 pb-4" style={{ borderTopColor: ink.ink }}>
+      <div className="border-t-[3px] px-4 pt-3.5 pb-4" style={{ borderTopColor: ink.css.ink }}>
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-          <p className="num text-sm font-bold" style={{ color: ink.text }}>
+          <p className="num text-sm font-bold" style={{ color: ink.css.text }}>
             {payload.startsAt ? cardDate(payload.startsAt) : "Date to come"}
           </p>
           <PrivateBadge />
@@ -120,7 +120,7 @@ function Success({ published, onAnother }: { published: Published; onAnother: ()
     <section aria-labelledby="published-heading" className="max-w-[46rem]">
       <div className="overflow-hidden rounded-card border border-line">
         <PosterCover title={published.title} category={published.category} copy className="block aspect-[10/3] w-full" />
-        <div className="border-t-[3px] px-5 pt-5 pb-6 md:px-6" style={{ borderTopColor: ink.ink }}>
+        <div className="border-t-[3px] px-5 pt-5 pb-6 md:px-6" style={{ borderTopColor: ink.css.ink }}>
           <h2
             id="published-heading"
             ref={heading}
@@ -300,7 +300,7 @@ export function EventForm({ today }: { today: string }) {
                     onChange={() => set("category", category)}
                     className="sr-only"
                   />
-                  <span className="size-2 rounded-full" style={{ background: inkFor(category).ink }} aria-hidden="true" />
+                  <span className="size-2 rounded-full" style={{ background: inkFor(category).css.ink }} aria-hidden="true" />
                   {labelFor(category)}
                 </label>
               ))}

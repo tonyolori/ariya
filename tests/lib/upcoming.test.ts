@@ -19,3 +19,15 @@ describe("upcomingExcept", () => {
     expect(ids(upcomingExcept(events, [], 9))).toEqual(ids(events));
   });
 });
+
+describe("sold-out events", () => {
+  it("come after every event still on sale, each group in its order", () => {
+    const events = [
+      { id: "a", soldOut: true },
+      { id: "b", soldOut: false },
+      { id: "c", soldOut: true },
+      { id: "d", soldOut: false },
+    ];
+    expect(upcomingExcept(events, [], 3).map((event) => event.id)).toEqual(["b", "d", "a"]);
+  });
+});

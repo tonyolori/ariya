@@ -42,7 +42,7 @@ export function CategoryNav({
             >
               <span
                 className="size-2 shrink-0 rounded-full"
-                style={{ background: CATEGORY_INK[category].ink }}
+                style={{ background: CATEGORY_INK[category].css.ink }}
                 aria-hidden="true"
               />
               {CATEGORY_LABEL[category]}

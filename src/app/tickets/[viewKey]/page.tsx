@@ -58,7 +58,7 @@ export default async function TicketPage({ params }: PageProps<"/tickets/[viewKe
         <div className="mx-auto grid max-w-[54rem] items-start gap-8 md:grid-cols-[22rem_minmax(0,1fr)] md:gap-12">
           <article aria-label="Ticket" className="overflow-hidden rounded-card border border-line">
             <PosterCover title={event.title} category={event.category} copy={event.isDemo} className="aspect-[10/3] w-full" />
-            <div className="border-t-[3px] px-5 pt-4 pb-6" style={{ borderTopColor: ink.ink }}>
+            <div className="border-t-[3px] px-5 pt-4 pb-6" style={{ borderTopColor: ink.css.ink }}>
               <dl className="grid grid-cols-2 gap-4 text-sm">
                 <div>
                   <dt className="text-mute">Ticket</dt>
@@ -78,7 +78,7 @@ export default async function TicketPage({ params }: PageProps<"/tickets/[viewKe
                   scannerHref={event.isDemo ? `/organizer/events/${event.id}/scan` : undefined}
                   picture={{
                     title: event.title,
-                    when: cardDate(event.startsAt),
+                    when: cardDate(event.startsAt, null),
                     where: `${event.venue}, ${event.area}`,
                     tierName: ticket.tierName,
                     buyerName: ticket.buyerName,

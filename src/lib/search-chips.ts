@@ -1,3 +1,5 @@
+import { AREAS, CATEGORIES } from "@/lib/constants";
+import { DAY_PRESETS, isDayPreset, presetRange } from "@/lib/day-presets";
 import { formatNaira } from "@/lib/format";
 
 /** SearchFilters as JSON carries them: dates are ISO strings. */
@@ -45,7 +47,7 @@ export function chipsFor(filters: WireFilters): Chip[] {
   if (date) chips.push({ id: "date", label: date });
   if (filters.maxPriceKobo !== undefined) {
     const price = filters.maxPriceKobo;
-    chips.push({ id: "price", label: price === 0 ? "Free" : `Up to ${formatNaira(price)}` });
+    chips.push({ id: "price", label: priceLabel(price) });
   }
   for (const category of filters.categories) {
     chips.push({ id: `category:${category}`, label: capitalise(category) });
@@ -86,5 +88,64 @@ export function withoutChip(filters: WireFilters, chipId: string): WireFilters {
       return { ...next, freeOnly: false };
     default:
       return next;
+  }
+}
+
+/** What a stop can be changed to: other areas, days, budgets or categories. */
+export type Choice = { id: string; label: string };
+
+/** Budgets in kobo, the caps people say most often. */
+export const PRICE_PRESETS = [0, 500_000, 1_000_000, 2_000_000, 5_000_000] as const;
+
+const priceLabel = (kobo: number) => (kobo === 0 ? "Free" : `Up to ${formatNaira(kobo)}`);
+
+/** The choices for one stop, leaving out what the line already has. Free only has none. */
+export function choicesFor(filters: WireFilters, chipId: string): Choice[] {
+  const [kind] = chipId.split(":");
+  switch (kind) {
+    case "area":
+      return AREAS.filter((area) => !filters.areas.includes(area)).map((area) => ({ id: area, label: area }));
+    case "category":
+      return CATEGORIES.filter((category) => !filters.categories.includes(category)).map((category) => ({
+        id: category,
+        label: capitalise(category),
+      }));
+    case "date":
+      return DAY_PRESETS.map(({ id, label }) => ({ id, label }));
+    case "price":
+      return PRICE_PRESETS.filter((kobo) => kobo !== filters.maxPriceKobo).map((kobo) => ({
+        id: String(kobo),
+        label: priceLabel(kobo),
+      }));
+    default:
+      return [];
+  }
+}
+
+/** The filters with one stop changed to `choiceId`, one of `choicesFor`'s ids. */
+export function withChoice(filters: WireFilters, chipId: string, choiceId: string, now: Date): WireFilters {
+  const colon = chipId.indexOf(":");
+  const kind = colon < 0 ? chipId : chipId.slice(0, colon);
+  const value = colon < 0 ? "" : chipId.slice(colon + 1);
+  switch (kind) {
+    case "area":
+      return { ...filters, areas: filters.areas.map((area) => (area === value ? choiceId : area)) };
+    case "category":
+      return {
+        ...filters,
+        categories: filters.categories.map((category) => (category === value ? choiceId : category)),
+      };
+    case "date": {
+      if (!isDayPreset(choiceId)) return filters;
+      const { from, to } = presetRange(choiceId, now);
+      return { ...filters, dateFrom: from.toISOString(), dateTo: to.toISOString() };
+    }
+    case "price": {
+      const kobo = Number(choiceId);
+      if (!Number.isInteger(kobo) || kobo < 0) return filters;
+      return { ...filters, maxPriceKobo: kobo };
+    }
+    default:
+      return filters;
   }
 }

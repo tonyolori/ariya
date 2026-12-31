@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { inkFor, labelFor, type Ink } from "@/lib/category-ink";
+import { PALETTE } from "@/lib/palette";
 import { fitLettering, lineWidth, POSTER_FIT, type Fit } from "@/lib/poster-fit";
 import { posterLines } from "@/lib/poster-lines";
 import { posterVariant } from "@/lib/poster-variant";
@@ -9,9 +10,9 @@ import { posterVariant } from "@/lib/poster-variant";
 // wordmark, chosen from the event's title alone: the same event draws the same poster in every
 // list and on every page, and a sandbox copy draws its own.
 
-const NIGHT = "#0e1b3d";
-const PORCELAIN = "#f5f3ee";
-const AMBER = "#f4b400";
+const NIGHT = PALETTE.night;
+const PORCELAIN = PALETTE.porcelain;
+const AMBER = PALETTE.amber;
 
 /** `a` moved toward `b` by `t`: the ink seen at 75% or 50% over its ground, as a solid colour. */
 function mix(a: string, b: string, t: number): string {

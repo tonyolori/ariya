@@ -14,7 +14,7 @@ test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 test("full loop: publish, find with search, buy, scan in once", async ({ page }) => {
   // Demo sign-in: one button, a sandbox of your own.
   await page.goto("/organizer");
-  await page.getByRole("button", { name: "Try as demo organizer" }).click();
+  await page.getByRole("button", { name: "Try the organizer demo" }).click();
   await expect(page.getByRole("heading", { name: "Your events", level: 1 })).toBeVisible();
 
   // Create the event in Lekki.

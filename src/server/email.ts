@@ -3,6 +3,7 @@ import { Resend } from "resend";
 import { LIMITS } from "@/lib/constants";
 import { env } from "@/lib/env";
 import { SEED_TICKET_NOTE } from "@/lib/order-status";
+import { PALETTE } from "@/lib/palette";
 import { formatLagosDateTime } from "@/lib/time";
 import { hit } from "@/server/ratelimit";
 
@@ -98,14 +99,14 @@ function ticketMail(input: TicketEmailInput): Mail {
 
   const links = input.ticketUrls.map((url, index) => {
     const href = escapeHtml(url);
-    return `<p style="margin:0 0 12px"><a href="${href}" style="color:#1a56db">Ticket ${index + 1}</a><br><span style="font-size:12px;color:#666666;word-break:break-all">${href}</span></p>`;
+    return `<p style="margin:0 0 12px"><a href="${href}" style="color:${PALETTE["cobalt-text"]}">Ticket ${index + 1}</a><br><span style="font-size:12px;color:${PALETTE.mute};word-break:break-all">${href}</span></p>`;
   });
-  const html = `<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#111111;max-width:560px">
+  const html = `<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:${PALETTE.ink};max-width:560px">
 <p>Hi ${escapeHtml(name)},</p>
 <p>Your tickets for <strong>${escapeHtml(title)}</strong> are ready.</p>
 <p>${when}</p>
 ${links.join("\n")}
-${input.seedEvent ? `<p style="font-size:14px;color:#666666">${escapeHtml(SEED_TICKET_NOTE)}</p>\n` : ""}<p style="font-size:14px;color:#666666">Anyone with a ticket link can use that ticket, so share it only with the person it is for.</p>
+${input.seedEvent ? `<p style="font-size:14px;color:${PALETTE.mute}">${escapeHtml(SEED_TICKET_NOTE)}</p>\n` : ""}<p style="font-size:14px;color:${PALETTE.mute}">Anyone with a ticket link can use that ticket, so share it only with the person it is for.</p>
 </div>`;
 
   const text = [

@@ -21,10 +21,35 @@ export function lagosDateParts(date: Date | string) {
   };
 }
 
-/** "Fri 2 Jan · 19:00": the date line on cards and the hero. */
-export function cardDate(date: Date | string): string {
+const lagosDay = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Africa/Lagos",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+const DAY_MS = 24 * 60 * 60 * 1000;
+const EVENING_HOUR = 18;
+
+/**
+ * "Tonight" (today from 18:00), "Today" or "Tomorrow" in Lagos, else null: within two days
+ * people plan by the word, not the date.
+ */
+export function relativeDay(date: Date | string, now: Date): "Today" | "Tonight" | "Tomorrow" | null {
+  const when = new Date(date);
+  const day = lagosDay.format(when);
+  if (day === lagosDay.format(now)) {
+    return Number(lagosDateParts(when).time.slice(0, 2)) >= EVENING_HOUR ? "Tonight" : "Today";
+  }
+  return day === lagosDay.format(new Date(now.getTime() + DAY_MS)) ? "Tomorrow" : null;
+}
+
+/**
+ * "Fri 2 Jan · 19:00", or "Tonight · 20:00" within two days: the date line on cards. Pass a null
+ * `now` for the date alone, on anything kept past today, such as the saved ticket picture.
+ */
+export function cardDate(date: Date | string, now: Date | null = new Date()): string {
   const { weekday, day, month, time } = lagosDateParts(date);
-  return `${weekday} ${day} ${month} · ${time}`;
+  return `${(now && relativeDay(date, now)) ?? `${weekday} ${day} ${month}`} · ${time}`;
 }
 
 /** "Fri 2 Jan": the date alone. */

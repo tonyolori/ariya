@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 
 import { EventRow } from "@/app/organizer/EventRow";
 import { buttonClass } from "@/components/Button";
+import { DemoButton } from "@/components/DemoButton";
 import { Field } from "@/components/Field";
 import { PlusIcon } from "@/components/icons";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -37,12 +38,9 @@ function DemoEntry() {
               One click opens a private demo sandbox with two events already selling. Nobody else can
               see it, and it&rsquo;s deleted after {LIMITS.sandboxTtlHours} hours.
             </p>
-            {/* A form, so the demo starts without JavaScript too. */}
-            <form action="/api/demo" method="post" className="mt-7">
-              <button type="submit" className={buttonClass("primary", "lg")}>
-                Try as demo organizer
-              </button>
-            </form>
+            <div className="mt-7">
+              <DemoButton variant="primary" size="lg" />
+            </div>
           </div>
           <ol aria-label="What you can do" className="border-t border-porcelain/12">
             {STEPS.map((step, index) => (

@@ -1,5 +1,6 @@
 // Draws the ticket card onto a canvas, so the buyer can keep a picture of it. The QR in the
 // picture stops working within a minute, so the picture carries the ticket's link as well.
+import { PALETTE } from "@/lib/palette";
 
 export type TicketPicture = {
   title: string;
@@ -16,10 +17,10 @@ export type TicketPicture = {
 
 const W = 1080;
 const H = 1720;
-const NIGHT = "#0e1b3d";
-const PORCELAIN = "#f5f3ee";
-const MUTE = "#5b6173";
-const LINE = "#e4e2dc";
+const NIGHT = PALETTE.night;
+const PORCELAIN = PALETTE.porcelain;
+const MUTE = PALETTE.mute;
+const LINE = PALETTE.line;
 
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -57,7 +58,7 @@ export async function drawTicket(ticket: TicketPicture, fontFamily: string): Pro
   if (!ctx) throw new Error("No 2D canvas");
   const font = (weight: number, size: number) => `${weight} ${size}px ${fontFamily}`;
 
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = PALETTE.white;
   ctx.fillRect(0, 0, W, H);
 
   // The midnight plate with the event.
@@ -66,7 +67,7 @@ export async function drawTicket(ticket: TicketPicture, fontFamily: string): Pro
   ctx.fillStyle = PORCELAIN;
   ctx.font = font(800, 52);
   ctx.fillText("ariya", 80, 120);
-  ctx.fillStyle = "#f4b400";
+  ctx.fillStyle = PALETTE.amber;
   ctx.fillText(".", 80 + ctx.measureText("ariya").width, 120);
 
   ctx.fillStyle = PORCELAIN;
@@ -75,7 +76,7 @@ export async function drawTicket(ticket: TicketPicture, fontFamily: string): Pro
   titleLines.forEach((line, index) => ctx.fillText(line, 80, 240 + index * 82));
   const metaTop = 240 + titleLines.length * 82 + 10;
   ctx.font = font(500, 34);
-  ctx.fillStyle = "#c3c9da";
+  ctx.fillStyle = PALETTE["porcelain-2"];
   ctx.fillText(ticket.when, 80, metaTop);
   ctx.fillText(ticket.where, 80, metaTop + 48);
 

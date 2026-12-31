@@ -19,7 +19,7 @@ export default async function NewEventPage() {
   return (
     <>
       <Field>
-        <SiteHeader />
+        <SiteHeader current="organizer-section" />
         <div className="page pt-7 pb-9 md:pt-8 md:pb-11">
           <BackLink href="/organizer">Your events</BackLink>
           <h1 className="stretch-display mt-4 text-xl font-extrabold tracking-[-0.025em] lg:text-2xl">

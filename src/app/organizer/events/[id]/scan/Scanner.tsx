@@ -8,6 +8,7 @@ import { Button, buttonClass } from "@/components/Button";
 import { CheckIcon, ClockIcon, CloseIcon } from "@/components/icons";
 import { Notice } from "@/components/Notice";
 import { lagosDateParts, shortDay } from "@/lib/display-date";
+import { cssColor } from "@/lib/palette";
 import { isPrintedCode, shouldCheckCameraRead } from "@/lib/scan-input";
 
 type Stats = { checkedIn: number; sold: number };
@@ -342,7 +343,7 @@ export function Scanner({ eventId, initialStats }: { eventId: string; initialSta
               </p>
               <div className="min-w-0 flex-1 lg:mt-3 lg:w-full lg:max-w-[24rem]">
                 <p className="text-sm font-bold text-porcelain-2">checked in of tickets sold</p>
-                <SoldBar part={stats.checkedIn} whole={stats.sold} ink="var(--color-porcelain)" onNight className="mt-2" />
+                <SoldBar part={stats.checkedIn} whole={stats.sold} ink={cssColor("porcelain")} onNight className="mt-2" />
               </div>
             </div>
           </section>

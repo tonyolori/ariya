@@ -18,7 +18,7 @@ export function MetaLine({
   const dot = <span className="px-2 text-porcelain-3" aria-hidden="true">·</span>;
   return (
     <p className="num text-base text-porcelain md:text-md">
-      <span className="font-bold" style={{ color: inkFor(category).light }}>
+      <span className="font-bold" style={{ color: inkFor(category).css.light }}>
         {shortDay(startsAt)}
       </span>
       {dot}

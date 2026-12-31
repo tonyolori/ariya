@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { chipsFor, withoutChip, type WireFilters } from "@/lib/search-chips";
+import { chipsFor, choicesFor, withChoice, withoutChip, type WireFilters } from "@/lib/search-chips";
 
 const base: WireFilters = {
   areas: [],
@@ -88,5 +88,57 @@ describe("withoutChip", () => {
     const copy = structuredClone(all);
     withoutChip(all, "area:Lekki");
     expect(all).toEqual(copy);
+  });
+});
+
+describe("changing a stop", () => {
+  const base: WireFilters = {
+    areas: ["Lekki", "Yaba"],
+    categories: ["music"],
+    maxPriceKobo: 1_000_000,
+    freeOnly: false,
+    freeText: "chill",
+  };
+  const now = new Date("2027-01-06T14:00:00Z");
+
+  it("offers the areas and categories the line doesn't have yet", () => {
+    const areas = choicesFor(base, "area:Lekki").map((choice) => choice.id);
+    expect(areas).not.toContain("Lekki");
+    expect(areas).not.toContain("Yaba");
+    expect(areas).toContain("Ikeja");
+    expect(choicesFor(base, "category:music").map((choice) => choice.id)).not.toContain("music");
+  });
+
+  it("offers the day and budget presets, less the current budget", () => {
+    expect(choicesFor(base, "date").map((choice) => choice.label)).toEqual([
+      "Tonight",
+      "Tomorrow",
+      "This weekend",
+      "Next 7 days",
+    ]);
+    expect(choicesFor(base, "price").map((choice) => choice.label)).toEqual([
+      "Free",
+      "Up to ₦5,000",
+      "Up to ₦20,000",
+      "Up to ₦50,000",
+    ]);
+    expect(choicesFor(base, "free")).toEqual([]);
+  });
+
+  it("swaps an area or category in place and keeps the rest", () => {
+    expect(withChoice(base, "area:Lekki", "Ikeja", now)).toEqual({ ...base, areas: ["Ikeja", "Yaba"] });
+    expect(withChoice(base, "category:music", "comedy", now).categories).toEqual(["comedy"]);
+  });
+
+  it("sets the day range from the preset and the cap from a budget", () => {
+    const tomorrow = withChoice(base, "date", "tomorrow", now);
+    expect(tomorrow.dateFrom).toBe("2027-01-06T23:00:00.000Z");
+    expect(tomorrow.dateTo).toBe("2027-01-07T23:00:00.000Z");
+    expect(withChoice(base, "price", "0", now).maxPriceKobo).toBe(0);
+  });
+
+  it("ignores a choice it doesn't know", () => {
+    expect(withChoice(base, "date", "someday", now)).toBe(base);
+    expect(withChoice(base, "price", "-1", now)).toBe(base);
   });
 });

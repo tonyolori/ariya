@@ -60,9 +60,10 @@ export function EventCard({
           className="h-full w-full"
         />
       </div>
-      <div className="flex flex-1 flex-col border-t-[3px] px-4 pb-4 pt-3.5" style={{ borderTopColor: ink.ink }}>
+      <div className="flex flex-1 flex-col border-t-[3px] px-4 pb-4 pt-3.5" style={{ borderTopColor: ink.css.ink }}>
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-          <p className="num text-sm font-bold tracking-[0.01em]" style={{ color: ink.text }}>
+          {/* "Tonight" depends on the clock, which can differ by a moment between server and browser. */}
+          <p className="num text-sm font-bold tracking-[0.01em]" style={{ color: ink.css.text }} suppressHydrationWarning>
             {cardDate(event.startsAt)}
           </p>
           {(event.fewLeft || event.ownedBySandbox) && (

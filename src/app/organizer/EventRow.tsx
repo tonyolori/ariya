@@ -24,12 +24,12 @@ export function EventRow({ event }: { event: OrganizerEvent }) {
       <Link href={href} tabIndex={-1} aria-hidden="true" className="col-span-3 block lg:col-span-1 lg:row-span-2">
         <span className="block overflow-hidden rounded-control border border-line">
           <PosterCover title={event.title} category={event.category} copy className="block aspect-[10/3] w-full" />
-          <span className="block h-[3px]" style={{ background: ink.ink }} />
+          <span className="block h-[3px]" style={{ background: ink.css.ink }} />
         </span>
       </Link>
 
       <div className="col-span-3 min-w-0 lg:col-span-1">
-        <p className="num text-sm font-bold" style={{ color: ink.text }}>
+        <p className="num text-sm font-bold" style={{ color: ink.css.text }}>
           {cardDate(event.startsAt)}
         </p>
         <h2 className="stretch-title mt-0.5 text-md font-bold tracking-[-0.005em] text-balance">
@@ -57,7 +57,7 @@ export function EventRow({ event }: { event: OrganizerEvent }) {
           {event.sold}
           <span className="font-semibold text-mute"> / {event.capacity}</span>
         </p>
-        <SoldBar part={event.sold} whole={event.capacity} ink={ink.ink} className="mt-1.5" />
+        <SoldBar part={event.sold} whole={event.capacity} ink={ink.css.ink} className="mt-1.5" />
       </div>
       <div>
         <p className={label}>Revenue</p>
@@ -91,7 +91,7 @@ export function EventRow({ event }: { event: OrganizerEvent }) {
                 {tier.sold} / {tier.capacity}
               </span>
               <span className="num whitespace-nowrap text-mute"> · {Math.max(0, tier.capacity - tier.sold)} left</span>
-              <SoldBar part={tier.sold} whole={tier.capacity} ink={ink.ink} className="mt-1" />
+              <SoldBar part={tier.sold} whole={tier.capacity} ink={ink.css.ink} className="mt-1" />
             </span>
             <span className="num font-semibold">
               <span className="sr-only">Revenue </span>

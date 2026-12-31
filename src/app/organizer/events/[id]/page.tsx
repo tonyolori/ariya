@@ -40,7 +40,7 @@ export default async function OrganizerEventPage({ params }: PageProps<"/organiz
   return (
     <>
       <Field>
-        <SiteHeader />
+        <SiteHeader current="organizer-section" />
         <div className="page pt-7 pb-9 md:pt-8 md:pb-11">
           <BackLink href="/organizer">Your events</BackLink>
           <h1 className="stretch-display mt-4 text-xl font-extrabold tracking-[-0.025em] text-balance lg:text-2xl">
@@ -99,7 +99,7 @@ export default async function OrganizerEventPage({ params }: PageProps<"/organiz
                       <span className="num font-semibold">
                         {tier.sold} <span className="font-normal text-mute">/ {tier.capacity}</span>
                       </span>
-                      <SoldBar part={tier.sold} whole={tier.capacity} ink={ink.ink} className="mt-1.5" />
+                      <SoldBar part={tier.sold} whole={tier.capacity} ink={ink.css.ink} className="mt-1.5" />
                     </td>
                     <td className={`${cell} num text-right font-semibold`}>{formatAmount(tier.revenueKobo)}</td>
                   </tr>
@@ -130,7 +130,7 @@ export default async function OrganizerEventPage({ params }: PageProps<"/organiz
               <span className="text-[1.75rem] font-bold text-mute"> / {sold}</span>
             </p>
             <p className="mt-1.5 text-sm font-semibold text-ink-2">checked in of tickets sold</p>
-            <SoldBar part={checkedIn} whole={sold} ink={ink.ink} className="mt-3" />
+            <SoldBar part={checkedIn} whole={sold} ink={ink.css.ink} className="mt-3" />
             <p className="mt-4 text-sm text-ink-2">
               {sold > 0 ? (
                 "Copied events come with made-up guests, some already checked in. Tickets you buy and scan count here too."

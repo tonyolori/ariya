@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { buttonClass } from "@/components/Button";
+import { DemoButton } from "@/components/DemoButton";
 import { CloseIcon, MenuIcon, SearchIcon } from "@/components/icons";
 
 export function Wordmark({ className = "" }: { className?: string }) {
@@ -21,32 +22,38 @@ export function Wordmark({ className = "" }: { className?: string }) {
 /** A signed-in demo visitor: how long their sandbox has left, in words ("about 23 hours"). */
 export type HeaderDemo = { timeLeft: string } | null;
 
+/** `organizer`: the dashboard itself. `organizer-section`: a page inside the organizer demo. */
+export type HeaderCurrent = "organizer" | "organizer-section";
+
+const timeLeftLabel = (demo: NonNullable<HeaderDemo>) =>
+  `${demo.timeLeft.charAt(0).toUpperCase()}${demo.timeLeft.slice(1)} left`;
+
 /**
  * "Try the organizer demo" (a form, so the demo starts without JavaScript too), or for a visitor
  * already in one, a link back to it with the time it has left.
  */
-function DemoAction({ demo, current, full = false }: { demo: HeaderDemo; current: boolean; full?: boolean }) {
-  if (!demo) {
-    return (
-      <form action="/api/demo" method="post" className={full ? "w-full" : undefined}>
-        <button type="submit" className={`${buttonClass("outline-night")} ${full ? "w-full" : ""}`}>
-          Try the organizer demo
-        </button>
-      </form>
-    );
-  }
+function DemoAction({
+  demo,
+  current,
+  full = false,
+}: {
+  demo: HeaderDemo;
+  current?: HeaderCurrent;
+  full?: boolean;
+}) {
+  // On the organizer entry page the page's own button starts the demo; one is enough.
+  if (!demo) return current ? null : <DemoButton className={full ? "w-full" : ""} />;
   return (
     <span className={`flex items-center gap-3 ${full ? "flex-col items-stretch" : ""}`}>
       <Link
         href="/organizer"
-        aria-current={current ? "page" : undefined}
-        className={`${buttonClass("outline-night")} aria-[current=page]:bg-porcelain aria-[current=page]:text-night ${full ? "w-full" : ""}`}
+        // The dashboard is the page; any other organizer page is inside the same section.
+        aria-current={current === "organizer" ? "page" : current ? "true" : undefined}
+        className={`${buttonClass("outline-night")} aria-[current]:bg-porcelain aria-[current]:text-night ${full ? "w-full" : ""}`}
       >
         Your organizer demo
       </Link>
-      <span className={`num text-sm text-porcelain-3 ${full ? "text-center" : "order-first"}`}>
-        {demo.timeLeft.charAt(0).toUpperCase() + demo.timeLeft.slice(1)} left
-      </span>
+      {!full && <span className="num order-first text-sm text-porcelain-3">{timeLeftLabel(demo)}</span>}
     </span>
   );
 }
@@ -65,13 +72,25 @@ export function SiteHeaderBar({
   search?: ReactNode;
   searchOpen?: boolean;
   demo: HeaderDemo;
-  /** The page is the organizer dashboard. */
-  current?: "organizer";
+  current?: HeaderCurrent;
 }) {
   const [showSearch, setShowSearch] = useState(searchOpen);
   const [showMenu, setShowMenu] = useState(false);
   const searchId = useId();
   const menuId = useId();
+  const menuToggle = useRef<HTMLButtonElement>(null);
+
+  // Escape closes the menu from anywhere and hands focus back to its button.
+  useEffect(() => {
+    if (!showMenu) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setShowMenu(false);
+      menuToggle.current?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [showMenu]);
 
   const iconButton =
     "grid size-10 place-items-center rounded-full text-porcelain transition-colors hover:bg-night-2";
@@ -94,9 +113,10 @@ export function SiteHeaderBar({
           <Link href="/browse" className="text-porcelain-2 transition-colors hover:text-porcelain">
             Browse
           </Link>
-          <DemoAction demo={demo} current={current === "organizer"} />
+          <DemoAction demo={demo} current={current} />
         </nav>
         <div className="ml-auto flex items-center gap-1 md:hidden">
+          {demo && <span className="num mr-1 text-sm text-porcelain-3">{timeLeftLabel(demo)}</span>}
           {search && (
             <button
               type="button"
@@ -110,6 +130,7 @@ export function SiteHeaderBar({
             </button>
           )}
           <button
+            ref={menuToggle}
             type="button"
             className={iconButton}
             aria-expanded={showMenu}
@@ -129,7 +150,7 @@ export function SiteHeaderBar({
             </Link>
           </li>
           <li>
-            <DemoAction demo={demo} current={current === "organizer"} full />
+            <DemoAction demo={demo} current={current} full />
           </li>
         </ul>
       </nav>

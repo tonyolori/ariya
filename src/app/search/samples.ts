@@ -6,4 +6,4 @@ export const SAMPLE_PROMPTS = [
   "family day out on Saturday, under ₦5,000",
 ] as const;
 
-export const searchHref = (query: string) => `/?q=${encodeURIComponent(query)}`;
+export { searchHref } from "@/lib/search-url";

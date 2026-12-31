@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { cssColor } from "@/lib/palette";
+
 /** A small filled label: Smart search, Keyword search, statuses. */
 export function Badge({
   dot,
@@ -29,7 +31,7 @@ export function Badge({
 /** Every sandbox-owned event carries this: nobody else can see it. */
 export function PrivateBadge({ onNight = false }: { onNight?: boolean }) {
   return (
-    <Badge tone={onNight ? "porcelain" : "night"} dot="#f4b400">
+    <Badge tone={onNight ? "porcelain" : "night"} dot={cssColor("amber")}>
       Only you can see this
     </Badge>
   );

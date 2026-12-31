@@ -3,8 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 
-import { ArrowIcon, SearchIcon } from "@/components/icons";
+import { focusResultsNext } from "@/app/search/focus-next";
 import { searchHref } from "@/app/search/samples";
+import { ArrowIcon, SearchIcon } from "@/components/icons";
 
 /** The same limit the search route enforces. */
 const MAX_LENGTH = 200;
@@ -18,6 +19,8 @@ export function SearchBox({ initialQuery = "" }: { initialQuery?: string }) {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const text = query.trim();
+    if (text) focusResultsNext();
+    // The bare sentence: Ariya reads it afresh, even when it's the one already on screen.
     router.push(text ? searchHref(text) : "/", { scroll: false });
   }
 

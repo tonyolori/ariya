@@ -5,7 +5,8 @@
  * A midnight-enamel field (header and the top plate of every page) over a white catalogue.
  * Category line inks mark covers, dots and dates; amber is the one primary action.
  */
-@theme {
+/* Static, so every colour exists as a variable: inline styles and src/lib/palette.ts use them all. */
+@theme static {
   --color-*: initial;
 
   /* The enamel field and the type that sits on it. */
@@ -61,7 +62,7 @@
   --text-base: 0.9375rem;
   --text-base--line-height: 1.45;
   --text-md: 1.0625rem;
-  --text-md--line-height: 1.375rem;
+  --text-md--line-height: 1.45rem;
   --text-lg: 1.5rem;
   --text-lg--line-height: 1.75rem;
   --text-xl: 2.125rem;
@@ -114,6 +115,14 @@
   max-width: calc(var(--container-page) + 2.5rem);
   margin-inline: auto;
   padding-inline: 1.25rem;
+}
+
+/*
+ * The right gutter of a sideways row fades out, so a stop or pill cut off at the screen edge
+ * reads as "more this way" rather than as the end of the list.
+ */
+@utility edge-fade {
+  mask-image: linear-gradient(to right, #000 calc(100% - 1.75rem), transparent);
 }
 
 /* Long rows that scroll sideways on a phone, without a visible scrollbar. */
@@ -178,5 +187,10 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  /* Cut short, the drain would end at zero width and vanish; it stays whole instead. */
+  .animate-scan-hold {
+    animation: none !important;
   }
 }

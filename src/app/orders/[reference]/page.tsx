@@ -229,7 +229,7 @@ export default async function OrderPage({ params }: PageProps<"/orders/[referenc
                 copy={order.event.isDemo}
                 className="aspect-[10/3] w-full"
               />
-              <div className="border-t-[3px] px-5 pt-4 pb-5" style={{ borderTopColor: ink.ink }}>
+              <div className="border-t-[3px] px-5 pt-4 pb-5" style={{ borderTopColor: ink.css.ink }}>
                 <h2 id="summary-heading" className="text-sm font-bold text-mute">
                   Order summary
                 </h2>

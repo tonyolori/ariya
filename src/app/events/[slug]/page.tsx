@@ -87,7 +87,7 @@ export default async function EventPage({ params }: PageProps<"/events/[slug]">)
               </div>
               <ul className="mt-5 flex flex-wrap gap-2" aria-label="Tags">
                 <li className="flex h-8 items-center gap-2 rounded-pill border border-line-2 px-3 text-sm font-semibold text-ink-2">
-                  <span className="size-2 rounded-full" style={{ background: ink.ink }} aria-hidden="true" />
+                  <span className="size-2 rounded-full" style={{ background: ink.css.ink }} aria-hidden="true" />
                   {labelFor(event.category)}
                 </li>
                 {event.tags.map((tag) => (
