@@ -1,5 +1,5 @@
 // What attendees may see of events and tiers. Every read goes through visibleEventsWhere.
-import { and, asc, desc, eq, isNotNull, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNotNull, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { tierAvailability } from "@/lib/availability-label";
@@ -97,10 +97,10 @@ function toSummary({ minPriceKobo, owned, totals, ...row }: SummaryRow): EventSu
   };
 }
 
-/** Upcoming events the viewer may see, soonest first, sold-out ones included. */
+/** Upcoming events the viewer may see, soonest first, sold-out ones included, optionally in a range. */
 export async function upcomingEvents(
   viewer: Viewer,
-  filters: { area?: Area; category?: Category; limit?: number } = {},
+  filters: { area?: Area; category?: Category; limit?: number; from?: Date; to?: Date } = {},
   now = new Date(),
 ): Promise<EventSummary[]> {
   const rows = await db
@@ -111,6 +111,9 @@ export async function upcomingEvents(
         visibleEventsWhere(viewer, now),
         filters.area && eq(events.area, filters.area),
         filters.category && eq(events.category, filters.category),
+        // Starting within the range, end exclusive.
+        filters.from && gte(events.startsAt, filters.from),
+        filters.to && lt(events.startsAt, filters.to),
       ),
     )
     .orderBy(asc(events.startsAt), asc(events.id))

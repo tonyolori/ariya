@@ -24,3 +24,22 @@ export function presetRange(preset: DayPreset, now: Date): { from: Date; to: Dat
   }
   return lagosDayRange(now, preset);
 }
+
+const LAGOS_OFFSET_MS = 60 * 60 * 1000;
+const DATE_KEY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** "2027-01-08": the Lagos calendar date of `date`, for a link to that day's events. */
+export function lagosDateKey(date: Date): string {
+  return new Date(date.getTime() + LAGOS_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+/** The Lagos day a "2027-01-08" key names, end exclusive; null for anything else. */
+export function lagosDateRange(key: unknown): { from: Date; to: Date } | null {
+  const match = typeof key === "string" ? DATE_KEY.exec(key) : null;
+  if (!match) return null;
+  const [, year, month, day] = match.map(Number);
+  const from = new Date(Date.UTC(year, month - 1, day) - LAGOS_OFFSET_MS);
+  // Date.UTC rolls 2027-02-31 over to March; a key that isn't a real date is refused.
+  if (lagosDateKey(from) !== key) return null;
+  return { from, to: new Date(from.getTime() + DAY_MS) };
+}

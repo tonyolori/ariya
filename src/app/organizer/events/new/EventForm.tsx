@@ -46,7 +46,7 @@ const FAILURES: Record<Failure, { title: string; body: ReactNode }> = {
 };
 
 const control =
-  "h-11 w-full rounded-control border border-line-2 bg-white px-3.5 text-base text-ink transition-colors duration-150 placeholder:text-mute hover:border-ink-2 focus:border-ink focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt-text aria-invalid:border-scarlet-text";
+  "h-11 w-full rounded-control border border-line-3 bg-white px-3.5 text-base text-ink transition-colors duration-150 placeholder:text-mute hover:border-ink-2 focus:border-ink focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt-text aria-invalid:border-scarlet-text";
 const legend = "stretch-display text-lg font-extrabold tracking-[-0.02em]";
 
 /** The id of the input that answers for a path EventInput rejected. */

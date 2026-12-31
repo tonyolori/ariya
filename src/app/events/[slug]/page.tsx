@@ -9,6 +9,7 @@ import { EventHero } from "@/components/EventHero";
 import { Field } from "@/components/Field";
 import { SiteHeader } from "@/components/SiteHeader";
 import { inkFor, labelFor } from "@/lib/category-ink";
+import { lagosDateKey } from "@/lib/day-presets";
 import { longDate, timeRange } from "@/lib/display-date";
 import { eventBySlug } from "@/server/catalog";
 import { paymentTestMode, TEST_CARD } from "@/server/payments/test-mode";
@@ -47,6 +48,7 @@ export default async function EventPage({ params }: PageProps<"/events/[slug]">)
               <Checkout
                 tiers={event.tiers}
                 testCard={paymentTestMode() ? TEST_CARD : null}
+                sameNightHref={`/browse?on=${lagosDateKey(event.startsAt)}`}
               />
             </div>
           </aside>
@@ -80,7 +82,7 @@ export default async function EventPage({ params }: PageProps<"/events/[slug]">)
               <h2 id="about-heading" className="stretch-display text-lg font-extrabold tracking-[-0.02em]">
                 About this event
               </h2>
-              <div className="mt-3 max-w-[68ch] space-y-3 text-md leading-[1.6] text-ink-2">
+              <div className="mt-3 max-w-[65ch] space-y-3 text-md leading-[1.6] text-pretty text-ink-2">
                 {event.description.split(/\n{2,}/).map((paragraph, index) => (
                   <p key={index}>{paragraph}</p>
                 ))}

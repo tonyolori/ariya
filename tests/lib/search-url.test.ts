@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { presetRange } from "@/lib/day-presets";
+import { lagosDateKey, lagosDateRange, presetRange } from "@/lib/day-presets";
 import type { WireFilters } from "@/lib/search-chips";
 import { readSearchState, searchHref } from "@/lib/search-url";
 
@@ -63,5 +63,22 @@ describe("day presets", () => {
   it("uses the day rules for the rest", () => {
     expect(presetRange("tonight", now).from.toISOString()).toBe("2027-01-06T17:00:00.000Z");
     expect(presetRange("this_weekend", now).from.toISOString()).toBe("2027-01-08T17:00:00.000Z");
+  });
+});
+
+describe("Lagos date keys", () => {
+  it("names the Lagos day, which starts an hour before UTC's", () => {
+    expect(lagosDateKey(new Date("2027-01-08T22:30:00Z"))).toBe("2027-01-08");
+    expect(lagosDateKey(new Date("2027-01-08T23:30:00Z"))).toBe("2027-01-09");
+  });
+
+  it("turns a key back into that day, and refuses anything else", () => {
+    expect(lagosDateRange("2027-01-08")).toEqual({
+      from: new Date("2027-01-07T23:00:00Z"),
+      to: new Date("2027-01-08T23:00:00Z"),
+    });
+    expect(lagosDateRange("2027-02-31")).toBeNull();
+    expect(lagosDateRange("tonight")).toBeNull();
+    expect(lagosDateRange(undefined)).toBeNull();
   });
 });

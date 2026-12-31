@@ -25,6 +25,8 @@
   --color-mute: #5b6173;
   --color-line: #e4e2dc;
   --color-line-2: #d2cfc6;
+  /* Borders that mark a control (inputs, steppers): 3.5:1 on white, the non-text minimum. */
+  --color-line-3: #8c877c;
 
   /* Line inks. Fills are the ink; -text is AA on white; -light is AA on the field. */
   --color-scarlet: #e63946;

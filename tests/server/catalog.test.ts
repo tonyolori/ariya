@@ -56,6 +56,20 @@ describe("upcomingEvents", () => {
     expect(await titles({ area: "Lekki", category: "music" })).toEqual(["Lekki music"]);
   });
 
+  it("filters by start time, the end of the range left out", async () => {
+    await makeEvent({ title: "Friday", startsAt: at("2030-01-04T19:00:00Z") });
+    await makeEvent({ title: "Midnight", startsAt: at("2030-01-04T23:00:00Z") });
+    await makeEvent({ title: "Saturday", startsAt: at("2030-01-05T19:00:00Z") });
+
+    const found = await upcomingEvents(
+      PUBLIC,
+      { from: at("2030-01-03T23:00:00Z"), to: at("2030-01-04T23:00:00Z") },
+      NOW,
+    );
+
+    expect(found.map((event) => event.title)).toEqual(["Friday"]);
+  });
+
   it("shows a sandbox's events to that sandbox alone, marked as its own", async () => {
     const mine = await makeSandbox();
     const theirs = await makeSandbox();

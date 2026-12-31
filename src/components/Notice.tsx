@@ -1,4 +1,4 @@
-import type { HTMLAttributes, ReactNode } from "react";
+import type { HTMLAttributes, ReactNode, Ref } from "react";
 
 import { AlertIcon, CheckIcon, ClockIcon } from "@/components/icons";
 
@@ -15,6 +15,7 @@ const TONES: Record<NoticeTone, { box: string; icon: ReactNode }> = {
 type NoticeProps = Omit<HTMLAttributes<HTMLDivElement>, "title"> & {
   tone?: NoticeTone;
   title?: ReactNode;
+  ref?: Ref<HTMLDivElement>;
 };
 
 /** Where things stand, said plainly. Give it role="status" or "alert" when it appears live. */

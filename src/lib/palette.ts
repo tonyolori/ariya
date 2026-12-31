@@ -17,6 +17,7 @@ export const PALETTE = {
   mute: "#5b6173",
   line: "#e4e2dc",
   "line-2": "#d2cfc6",
+  "line-3": "#8c877c",
   scarlet: "#e63946",
   "scarlet-text": "#c52a37",
   "scarlet-light": "#ff8a93",

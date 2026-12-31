@@ -13,6 +13,7 @@ import { PosterCover } from "@/components/PosterArt";
 import { SiteHeader } from "@/components/SiteHeader";
 import { inkFor } from "@/lib/category-ink";
 import { LIMITS } from "@/lib/constants";
+import { RememberTickets } from "@/app/orders/[reference]/RememberTickets";
 import { cardDate } from "@/lib/display-date";
 import { formatNaira } from "@/lib/format";
 import {
@@ -59,6 +60,7 @@ function Tickets({ order }: { order: OrderView }) {
   const count = order.ticketViewKeys.length;
   return (
     <div className="space-y-5">
+      <RememberTickets reference={order.reference} viewKeys={order.ticketViewKeys} />
       <div className="space-y-3">
         <Link href={`/tickets/${order.ticketViewKeys[0]}`} className={buttonClass("primary", "lg")}>
           {count === 1 ? "Show my ticket" : "Show my tickets"}
