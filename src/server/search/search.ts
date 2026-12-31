@@ -242,21 +242,48 @@ async function filteredSearch(
   return { result: { path: "smart", filters, hits }, kind };
 }
 
+/** Postgres: undefined_column. The columns this code expects aren't there yet. */
+const UNDEFINED_COLUMN = "42703";
+
+const pgCode = (error: unknown): string | undefined => {
+  for (let at: unknown = error; at && typeof at === "object"; at = (at as { cause?: unknown }).cause) {
+    const code = (at as { code?: unknown }).code;
+    if (typeof code === "string") return code;
+  }
+  return undefined;
+};
+
 async function logSearch(
-  { query, ipHash }: SearchInput,
-  { path, filters, hits }: SearchResult,
+  { query, ipHash, skipLLM }: SearchInput,
+  { result: { path, filters, hits }, kind, fallbackReason }: Outcome,
   latencyMs: number,
 ): Promise<void> {
+  const row = {
+    query: stripNulls(query),
+    parsed: filters,
+    path,
+    latencyMs,
+    resultIds: hits.map((found) => found.id),
+    ipHash,
+  };
   try {
     await db.insert(searchLogs).values({
-      query: stripNulls(query),
-      parsed: filters,
-      path,
-      latencyMs,
-      resultIds: hits.map((found) => found.id),
-      ipHash,
+      ...row,
+      answerKind: kind,
+      fallbackReason: fallbackReason ?? null,
+      isEdit: Boolean(skipLLM),
     });
   } catch (error) {
+    // Deployed before `db:migrate` added the newer columns: keep logging what the table has.
+    if (pgCode(error) === UNDEFINED_COLUMN) {
+      try {
+        await db.insert(searchLogs).values(row);
+        console.error("search_logs lacks answer_kind, fallback_reason or is_edit: run db:migrate");
+        return;
+      } catch (retryError) {
+        error = retryError;
+      }
+    }
     console.error("Could not log search", error);
   }
 }
@@ -277,9 +304,9 @@ export async function searchEvents(input: SearchInput): Promise<SearchResult> {
   const { allowed } = await hit(`search:all:${input.ipHash}`, limit, HOUR_SECONDS, now);
   if (!allowed) throw new LimitError("too many searches from this address");
 
-  const { result } = input.skipLLM
+  const outcome = input.skipLLM
     ? await filteredSearch(input.skipLLM.filters, input, now, left)
     : await smartSearch(normalise(input.query), input, now, left);
-  await logSearch(input, result, Math.round(performance.now() - started));
-  return result;
+  await logSearch(input, outcome, Math.round(performance.now() - started));
+  return outcome.result;
 }

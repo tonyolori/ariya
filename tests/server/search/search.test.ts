@@ -474,6 +474,41 @@ describe("logging", () => {
     ]);
     expect(rows[0].parsed).toMatchObject({ areas: ["Lekki"] });
     for (const row of rows) expect(row.latencyMs).toBeGreaterThanOrEqual(0);
+    // What answered each, and why keywords did: /insights times only the model's own answers.
+    expect(rows.map((row) => [row.answerKind, row.fallbackReason, row.isEdit])).toEqual([
+      ["model", null, false],
+      ["cache", null, false],
+      ["keyword", "timeout", false],
+    ]);
+  });
+
+  it("marks a filter change as an edit", async () => {
+    await seed();
+
+    await search("jazz", { skipLLM: { filters: { areas: [], categories: [], freeOnly: false, freeText: "" } } });
+
+    const [row] = await db.select().from(searchLogs);
+    expect([row.answerKind, row.isEdit]).toEqual(["filters", true]);
+  });
+
+  it("still logs the older columns when the newer ones aren't migrated yet", async () => {
+    await seed();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const insert = db.insert.bind(db);
+    let first = true;
+    vi.spyOn(db, "insert").mockImplementation(((table: Parameters<typeof db.insert>[0]) => {
+      if (table === searchLogs && first) {
+        first = false;
+        throw new Error("insert failed", { cause: Object.assign(new Error("column missing"), { code: "42703" }) });
+      }
+      return insert(table);
+    }) as typeof db.insert);
+
+    await search("jazz");
+
+    const [row] = await db.select().from(searchLogs);
+    expect([row.query, row.answerKind]).toEqual(["jazz", null]);
+    expect(error).toHaveBeenCalledWith(expect.stringContaining("db:migrate"));
   });
 
   it("does not fail the search when logging fails", async () => {

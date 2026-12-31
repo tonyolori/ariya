@@ -184,6 +184,14 @@ export const searchLogs = pgTable(
     latencyMs: integer("latency_ms").notNull(),
     resultIds: uuid("result_ids").array().notNull().default([]),
     ipHash: text("ip_hash").notNull(),
+    // Added after launch, so all nullable: rows from before read as unknown on /insights, and
+    // logging falls back to the columns above if a deploy lands before the migration.
+    /** model, cache, filters or keyword: what actually answered. */
+    answerKind: text("answer_kind"),
+    /** Why keyword search answered, when it did. */
+    fallbackReason: text("fallback_reason"),
+    /** A filter change on the results, not a typed search. */
+    isEdit: boolean("is_edit").default(false),
   },
   // /insights reads a week at a time and the daily job purges by age.
   (table) => [index("search_logs_created_at_idx").on(table.createdAt)],

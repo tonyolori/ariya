@@ -50,6 +50,13 @@
       "when": 1798676288832,
       "tag": "0006_fk_indexes_refund_status",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798678430897,
+      "tag": "0007_search_log_answer_kind",
+      "breakpoints": true
     }
   ]
 }

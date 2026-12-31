@@ -53,22 +53,57 @@ describe("getInsights", () => {
     expect(serialised).not.toContain("under 10k");
   });
 
-  it("fallbackRate and percentiles computed correctly", async () => {
-    // 100, 200, ... 1000 ms, of which three fell back.
-    for (let i = 1; i <= 10; i++) {
-      await log({ latencyMs: i * 100, path: i <= 3 ? "fallback" : "smart" });
-    }
+  it("times the model's own answers apart from repeats, filter changes and keywords", async () => {
+    // Model answers at 1000, 2000, ... 10000 ms.
+    for (let i = 1; i <= 10; i++) await log({ latencyMs: i * 1000, answerKind: "model" });
+    await log({ latencyMs: 8, answerKind: "cache" });
+    await log({ latencyMs: 20, answerKind: "filters", isEdit: true });
+    await log({ latencyMs: 40, answerKind: "keyword", path: "fallback", fallbackReason: "daily_budget" });
+    // Logged before answers were labelled: counted, but in no timing.
+    await log({ latencyMs: 5, answerKind: null, path: "fallback" });
     // Outside the window: 8 days old, and from the future.
-    await log({ latencyMs: 99_999, path: "fallback", createdAt: hoursAgo(8 * 24) });
-    await log({ latencyMs: 99_999, path: "fallback", createdAt: hoursAgo(-1) });
+    await log({ latencyMs: 99_999, answerKind: "model", createdAt: hoursAgo(8 * 24) });
+    await log({ latencyMs: 99_999, answerKind: "model", createdAt: hoursAgo(-1) });
 
     const insights = await getInsights(7, NOW);
 
-    expect(insights.searches).toBe(10);
-    expect(insights.fallbackRate).toBeCloseTo(0.3);
+    expect(insights.searches).toBe(14);
+    expect(insights.kinds).toEqual({ model: 10, cache: 1, filters: 1, keyword: 1, unknown: 1 });
     // Linear interpolation between the closest ranks.
-    expect(insights.p50Ms).toBe(550);
-    expect(insights.p95Ms).toBe(955);
+    expect(insights.modelP50Ms).toBe(5500);
+    expect(insights.modelP95Ms).toBe(9550);
+    // Keyword answers often waited on the model first, so they time neither figure.
+    expect(insights.otherP50Ms).toBe(14);
+  });
+
+  it("rates fallbacks over the searches that needed the model, with why", async () => {
+    for (let i = 0; i < 6; i++) await log({ answerKind: "model" });
+    await log({ answerKind: "keyword", path: "fallback", fallbackReason: "ip_limit" });
+    await log({ answerKind: "keyword", path: "fallback", fallbackReason: "daily_budget" });
+    await log({ answerKind: "keyword", path: "fallback", fallbackReason: "deadline" });
+    await log({ answerKind: "keyword", path: "fallback", fallbackReason: "unavailable" });
+    // Neither needed the model, so neither is in the rate.
+    await log({ answerKind: "cache" });
+    await log({ answerKind: "filters", isEdit: true });
+    await log({ answerKind: null, path: "fallback" });
+
+    const insights = await getInsights(7, NOW);
+
+    expect(insights.neededModel).toBe(10);
+    expect(insights.fallbacks).toBe(4);
+    expect(insights.fallbackRate).toBeCloseTo(0.4);
+    expect(insights.fallbackReasons).toEqual({ limits: 2, timeouts: 1, unavailable: 1 });
+  });
+
+  it("counts visitors by hashed address", async () => {
+    await log({ ipHash: "a".repeat(32) });
+    await log({ ipHash: "a".repeat(32) });
+    await log({ ipHash: "b".repeat(32) });
+
+    const insights = await getInsights(7, NOW);
+
+    expect([insights.searches, insights.visitors]).toEqual([3, 2]);
+    expect(JSON.stringify(insights)).not.toContain("a".repeat(32));
   });
 
   it("counts a search made exactly at the start of the window", async () => {
@@ -78,7 +113,7 @@ describe("getInsights", () => {
     expect((await getInsights(7, NOW)).searches).toBe(1);
   });
 
-  it("ranks areas and categories by how many searches asked for them", async () => {
+  it("ranks areas and categories by how many typed searches asked for them", async () => {
     await log({ parsed: filters(["Yaba", "Lekki"], ["tech"]) });
     await log({ parsed: filters(["Lekki"], ["music", "nightlife"]) });
     await log({ parsed: filters(["Lekki", "Ikeja"], ["music"]) });
@@ -88,31 +123,52 @@ describe("getInsights", () => {
     // Only known names are ever counted, whatever a row holds.
     await log({ parsed: { areas: ["My house"], categories: "music" } });
     await log({ parsed: filters(["Surulere"], ["food"]), createdAt: hoursAgo(10 * 24) });
+    // A filter change re-runs the same names: not counted again.
+    await log({ parsed: filters(["Lekki"], ["music"]), isEdit: true });
 
-    const { topAreas, topCategories, searches } = await getInsights(7, NOW);
+    const insights = await getInsights(7, NOW);
 
-    expect(searches).toBe(7);
-    expect(topAreas).toEqual([
-      { area: "Lekki", count: 3 },
-      { area: "Ikeja", count: 2 },
-      { area: "Yaba", count: 1 },
+    expect([insights.searches, insights.typed]).toEqual([8, 7]);
+    expect(insights.topAreas).toEqual([
+      { name: "Lekki", count: 3, rank: 1 },
+      { name: "Ikeja", count: 2, rank: 2 },
+      { name: "Yaba", count: 1, rank: 3 },
     ]);
-    expect(topCategories).toEqual([
-      { category: "music", count: 2 },
-      { category: "nightlife", count: 1 },
-      { category: "tech", count: 1 },
+    expect(insights.topCategories).toEqual([
+      { name: "music", count: 2, rank: 1 },
+      { name: "nightlife", count: 1, rank: 2 },
+      { name: "tech", count: 1, rank: 2 },
     ]);
+    expect([insights.noArea, insights.noCategory]).toEqual([3, 4]);
   });
 
-  it("keeps the five most asked for", async () => {
-    const areas = ["Lekki", "Yaba", "Ikeja", "Ajah", "Festac", "Gbagada"];
+  it("keeps the five most asked for, with ties, and says how many there were", async () => {
+    const areas = ["Lekki", "Yaba", "Ikeja", "Ajah", "Festac", "Gbagada", "Surulere"];
+    const times = [1, 1, 2, 3, 4, 5, 6];
     for (const [index, area] of areas.entries()) {
-      for (let i = 0; i <= index; i++) await log({ parsed: filters([area], []) });
+      for (let i = 0; i < times[index]; i++) await log({ parsed: filters([area], []) });
     }
+
+    const { topAreas, areasNamed } = await getInsights(7, NOW);
+
+    // Lekki and Yaba tie for sixth, past the cut-off; the next test keeps a tie at the cut-off.
+    expect(topAreas.map(({ name, rank }) => `${rank} ${name}`)).toEqual([
+      "1 Surulere",
+      "2 Gbagada",
+      "3 Festac",
+      "4 Ajah",
+      "5 Ikeja",
+    ]);
+    expect(areasNamed).toBe(7);
+  });
+
+  it("includes every place tied at the cut-off", async () => {
+    for (const area of ["Lekki", "Yaba", "Ikeja", "Ajah", "Festac", "Gbagada"]) await log({ parsed: filters([area], []) });
 
     const { topAreas } = await getInsights(7, NOW);
 
-    expect(topAreas.map(({ area }) => area)).toEqual(["Gbagada", "Festac", "Ajah", "Ikeja", "Yaba"]);
+    expect(topAreas).toHaveLength(6);
+    expect(new Set(topAreas.map(({ rank }) => rank))).toEqual(new Set([1]));
   });
 
   it("reports a week with no searches as zero, with no latency", async () => {
@@ -120,11 +176,22 @@ describe("getInsights", () => {
 
     expect(await getInsights(7, NOW)).toEqual({
       searches: 0,
+      visitors: 0,
+      typed: 0,
+      kinds: { model: 0, cache: 0, filters: 0, keyword: 0, unknown: 0 },
+      neededModel: 0,
+      fallbacks: 0,
       fallbackRate: 0,
-      p50Ms: null,
-      p95Ms: null,
+      fallbackReasons: { limits: 0, timeouts: 0, unavailable: 0 },
+      modelP50Ms: null,
+      modelP95Ms: null,
+      otherP50Ms: null,
       topAreas: [],
       topCategories: [],
+      areasNamed: 0,
+      categoriesNamed: 0,
+      noArea: 0,
+      noCategory: 0,
     });
   });
 });
