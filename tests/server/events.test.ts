@@ -2,10 +2,12 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LIMITS } from "@/lib/constants";
+import { env } from "@/lib/env";
 import { slugify } from "@/lib/slug";
 import { db } from "@/server/db/client";
-import { events, organizers, sandboxes, ticketTiers } from "@/server/db/schema";
+import { events, organizers, rateCounters, sandboxes, ticketTiers } from "@/server/db/schema";
 import { createEvent, EventInput, publishEvent } from "@/server/events";
+import { spendModelCall } from "@/server/llm/budget";
 import { fakeLLM, fakeProvider } from "@/server/llm/fake";
 import { resetDb } from "../helpers/db";
 
@@ -175,6 +177,26 @@ describe("publishEvent", () => {
 
     expect(await stored(id)).toMatchObject({ status: "published", embedding: null });
     expect(error).toHaveBeenCalledWith(expect.stringContaining("invalid_output"), expect.anything());
+  });
+
+  it("publishes without calling the model once the site's daily allowance is spent", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { id } = await createEvent(organizerId, input());
+    for (let i = 0; i < env.LLM_DAILY_CAP; i++) await spendModelCall();
+    const embed = vi.spyOn(fakeProvider, "embed");
+
+    await publishEvent(id);
+
+    expect(embed).not.toHaveBeenCalled();
+    expect(await stored(id)).toMatchObject({ status: "published", embedding: null });
+    expect(error).toHaveBeenCalledWith(expect.stringContaining("allowance"));
+  });
+
+  it("spends one model call from the daily allowance", async () => {
+    const { id } = await createEvent(organizerId, input());
+    await publishEvent(id);
+    const [row] = await db.select().from(rateCounters).where(eq(rateCounters.key, "llm:daily"));
+    expect(row.count).toBe(1);
   });
 
   it("propagates errors that are not the model's", async () => {

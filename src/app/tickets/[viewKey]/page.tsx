@@ -12,6 +12,7 @@ import { PosterCover } from "@/components/PosterArt";
 import { SiteHeader } from "@/components/SiteHeader";
 import { inkFor } from "@/lib/category-ink";
 import { LIMITS } from "@/lib/constants";
+import { SEED_TICKET_NOTE } from "@/lib/order-status";
 import { QR_OPTIONS } from "@/lib/qr-options";
 import { cardDate, lagosDateParts, shortDay } from "@/lib/display-date";
 import { ticketByViewKey } from "@/server/orders-view";
@@ -107,6 +108,7 @@ export default async function TicketPage({ params }: PageProps<"/tickets/[viewKe
                 </ol>
               </section>
             )}
+            {event.isSeed && <p className="text-sm text-pretty text-mute">{SEED_TICKET_NOTE}</p>}
             {event.isDemo && (
               <div className="flex flex-col items-start gap-2 text-sm text-mute">
                 <PrivateBadge />

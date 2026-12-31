@@ -2,7 +2,9 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { POST } from "@/app/api/search/route";
+import { LIMITS } from "@/lib/constants";
 import { ipHash } from "@/lib/hash";
+import { hit } from "@/server/ratelimit";
 import { db } from "@/server/db/client";
 import { organizers, sandboxes, searchLogs } from "@/server/db/schema";
 import { fakeLLM } from "@/server/llm/fake";
@@ -24,6 +26,18 @@ beforeEach(async () => {
 });
 
 describe("POST /api/search", () => {
+  it("answers 429 past the per-address limit on all searches", async () => {
+    const key = `search:all:${ipHash("203.0.113.7")}`;
+    for (let i = 0; i < LIMITS.allSearchesPerHourPerIp; i++) {
+      await hit(key, LIMITS.allSearchesPerHourPerIp, 3600);
+    }
+
+    const res = await post({ query: "jazz" });
+
+    expect(res.status).toBe(429);
+    expect(await res.json()).toEqual({ error: "too_many_searches" });
+  });
+
   it("returns results with dates as ISO strings and logs the hashed IP", async () => {
     const event = await makeEvent({ title: "Jazz night" });
     await makeTier(event.id);

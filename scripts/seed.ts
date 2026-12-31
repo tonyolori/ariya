@@ -5,7 +5,7 @@ import { and, eq, inArray, isNull, notInArray } from "drizzle-orm";
 
 import { slugify } from "@/lib/slug";
 import { db, withTransaction, type Tx } from "@/server/db/client";
-import { events, organizers, ticketTiers } from "@/server/db/schema";
+import { events, orders, organizers, ticketTiers } from "@/server/db/schema";
 import { embeddingText } from "@/server/events";
 import { getLLM } from "@/server/llm/provider";
 import { restoreSeedSold } from "@/server/maintenance";
@@ -85,6 +85,21 @@ async function loadTiers(tx: Tx, eventId: string, tiers: SeedEvent["tiers"]): Pr
   }
 }
 
+/**
+ * Seed events no longer in the file, as when a title (and so its slug) is corrected. One with
+ * live visitor orders is unpublished rather than deleted, so nobody's ticket disappears; a
+ * later load deletes it once the daily job has cleared those orders.
+ */
+async function retireStaleEvents(tx: Tx, slugs: string[]): Promise<void> {
+  const stale = and(eq(events.isSeed, true), isNull(events.sandboxId), notInArray(events.slug, slugs));
+  const liveOrders = tx
+    .select({ eventId: orders.eventId })
+    .from(orders)
+    .where(inArray(orders.status, ["pending", "paid", "paid_unfulfilled"]));
+  await tx.delete(events).where(and(stale, notInArray(events.id, liveOrders)));
+  await tx.update(events).set({ status: "draft" }).where(stale);
+}
+
 /** Publishes the seed catalogue, dated from the Lagos date of `now`. */
 export async function loadSeed(now = new Date()): Promise<{ loaded: number }> {
   const seed = SeedFile.parse(JSON.parse(readFileSync(SEED_FILE, "utf8")));
@@ -112,6 +127,7 @@ export async function loadSeed(now = new Date()): Promise<{ loaded: number }> {
       if (!row) throw new Error(`loadSeed: the slug "${slug}" belongs to an event that is not seed`);
       await loadTiers(tx, row.id, event.tiers);
     }
+    await retireStaleEvents(tx, seed.map((event) => slugify(event.title)));
     await restoreSeedSold(tx);
   }, { isolationLevel: "read committed" });
 

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ipHash } from "@/lib/hash";
 import { db } from "@/server/db/client";
-import { orders, ticketTiers, tickets } from "@/server/db/schema";
+import { events, orders, ticketTiers, tickets } from "@/server/db/schema";
 import { availableFor, placeHold } from "@/server/inventory";
 import { confirmOrder, type ConfirmResult } from "@/server/payments/confirm";
 import { fakePayments, getPaymentProvider } from "@/server/payments/provider";
@@ -139,6 +139,50 @@ describe("confirmOrder", () => {
     expect((await orderFor(late.reference)).status).toBe("paid_unfulfilled");
     expect(await soldFor(tier.id)).toBe(0);
     expect(await ticketRows()).toHaveLength(0);
+  });
+
+  describe("late payment for an event that is no longer on sale", () => {
+    const lateFor = async (change: Partial<typeof events.$inferInsert>) => {
+      const tier = await newTier();
+      const { reference } = await hold(tier.id);
+      await expire(reference);
+      await db.update(events).set(change).where(eq(events.id, tier.eventId));
+      return { reference, tier };
+    };
+
+    it.each([
+      ["has started", { startsAt: new Date(Date.now() - 60_000) }],
+      ["has been unpublished", { status: "draft" as const }],
+      // A seed event rolls forward a week once it has started.
+      ["has moved to a new date", { startsAt: new Date("2030-01-11T19:00:00+01:00"), endsAt: new Date("2030-01-11T23:00:00+01:00") }],
+    ])("settles paid_unfulfilled and refunds when the event %s", async (_name, change) => {
+      const { reference, tier } = await lateFor(change);
+
+      expect(await confirmOrder(reference)).toEqual({ status: "paid_unfulfilled" });
+      expect(fakePayments.refunds).toEqual([reference]);
+      expect(await soldFor(tier.id)).toBe(0);
+      expect(await ticketRows()).toHaveLength(0);
+    });
+
+    it("still confirms a payment inside the hold, whatever has changed since", async () => {
+      const tier = await newTier();
+      const { reference } = await hold(tier.id);
+      await db
+        .update(events)
+        .set({ startsAt: new Date("2030-01-11T19:00:00+01:00"), endsAt: new Date("2030-01-11T23:00:00+01:00") })
+        .where(eq(events.id, tier.eventId));
+
+      expect(await confirmOrder(reference)).toMatchObject({ status: "paid" });
+    });
+
+    it("accepts a late payment on an order from before the event date was recorded", async () => {
+      const tier = await newTier();
+      const { reference } = await hold(tier.id);
+      await expire(reference);
+      await db.update(orders).set({ eventStartsAt: null }).where(eq(orders.paymentReference, reference));
+
+      expect(await confirmOrder(reference)).toMatchObject({ status: "paid" });
+    });
   });
 
   it("gives the last ticket to only one of two late payers", async () => {

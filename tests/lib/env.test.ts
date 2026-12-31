@@ -64,20 +64,73 @@ describe("parseEnv", () => {
 
   it("defaults caps", () => {
     const parsed = parseEnv(valid);
-    expect(parsed.SEARCH_DAILY_CAP).toBe(800);
+    expect(parsed.LLM_DAILY_CAP).toBe(200);
     expect(parsed.EMAIL_DAILY_CAP).toBe(80);
   });
 
   it("reads caps from strings", () => {
-    const parsed = parseEnv({ ...valid, SEARCH_DAILY_CAP: "5", EMAIL_DAILY_CAP: "" });
-    expect(parsed.SEARCH_DAILY_CAP).toBe(5);
+    const parsed = parseEnv({ ...valid, LLM_DAILY_CAP: "5", EMAIL_DAILY_CAP: "" });
+    expect(parsed.LLM_DAILY_CAP).toBe(5);
     expect(parsed.EMAIL_DAILY_CAP).toBe(80);
   });
 
   it("treats a whitespace-only cap as unset", () => {
-    const parsed = parseEnv({ ...valid, SEARCH_DAILY_CAP: "  ", EMAIL_DAILY_CAP: "\t\n" });
-    expect(parsed.SEARCH_DAILY_CAP).toBe(800);
+    const parsed = parseEnv({ ...valid, LLM_DAILY_CAP: "  ", EMAIL_DAILY_CAP: "\t\n" });
+    expect(parsed.LLM_DAILY_CAP).toBe(200);
     expect(parsed.EMAIL_DAILY_CAP).toBe(80);
+  });
+
+  it("refuses a Paystack key that is not a test key", () => {
+    expect(() => parseEnv({ ...valid, PAYSTACK_SECRET_KEY: "sk_live_abc" })).toThrow(
+      /PAYSTACK_SECRET_KEY: must be a test key/,
+    );
+    // Even with the fake provider selected: a live key has no business in this app's config.
+    expect(() =>
+      parseEnv({ ...valid, PAYMENT_PROVIDER: "fake", PAYSTACK_SECRET_KEY: "sk_live_abc" }),
+    ).toThrow(/PAYSTACK_SECRET_KEY/);
+  });
+
+  it("accepts a live Paystack key only with PAYSTACK_ALLOW_LIVE=1", () => {
+    expect(() =>
+      parseEnv({ ...valid, PAYSTACK_SECRET_KEY: "sk_live_abc", PAYSTACK_ALLOW_LIVE: "true" }),
+    ).toThrow(/PAYSTACK_SECRET_KEY/);
+    const parsed = parseEnv({
+      ...valid,
+      PAYSTACK_SECRET_KEY: "sk_live_abc",
+      PAYSTACK_ALLOW_LIVE: "1",
+    });
+    expect(parsed.PAYSTACK_SECRET_KEY).toBe("sk_live_abc");
+  });
+
+  describe("HMAC secrets in production", () => {
+    const long = "x".repeat(32);
+    const production = {
+      ...valid,
+      VERCEL_ENV: "production",
+      IP_HASH_SECRET: long,
+      QR_SECRET: long,
+      SESSION_SECRET: long,
+      CRON_SECRET: long,
+    };
+
+    it("accepts 32-character secrets", () => {
+      expect(parseEnv(production).QR_SECRET).toBe(long);
+    });
+
+    it.each(["IP_HASH_SECRET", "QR_SECRET", "SESSION_SECRET", "CRON_SECRET"])(
+      "refuses a %s under 32 characters",
+      (name) => {
+        expect(() => parseEnv({ ...production, [name]: "x".repeat(31) })).toThrow(
+          new RegExp(`${name}: must be at least 32 characters in production`),
+        );
+      },
+    );
+
+    it("allows short secrets outside production", () => {
+      expect(parseEnv({ ...production, VERCEL_ENV: "preview", QR_SECRET: "short" }).QR_SECRET).toBe(
+        "short",
+      );
+    });
   });
 
   it("requires an http(s) APP_URL", () => {

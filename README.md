@@ -73,18 +73,22 @@ The code is in `src/server/search/`. One request does at most three model calls,
 
 **Fallback.** If the model times out, returns a 429, errors, or returns something that fails validation, or if a limit has been reached, the same query runs through a small rule-based parser (areas, categories, weekdays, "this weekend", "under ₦5k", "free") and plain full-text search over the same candidates. The page says "Smart search is resting; showing keyword results." and still shows results. If every word must match and nothing does, it widens to the filters alone rather than showing an empty page.
 
-**Cost and abuse caps.**
+**Cost and abuse caps.** Every model call a visitor can cause (a parse, a query embedding, the reasons, the embedding for a chip edit, the embedding when a demo event is published) counts against one site-wide daily allowance, `LLM_DAILY_CAP`. A smart search costs up to three calls. When the allowance is spent, searches use the keyword path, chip edits re-rank by keywords and say so (they are never labelled smart), reasons are left out and published events wait without an embedding.
 
 | Guard | Value |
 | --- | --- |
-| Smart searches per hashed IP | 20 per hour |
-| Chip edits that need a new embedding, per hashed IP | 60 per hour |
-| Smart searches, whole site | `SEARCH_DAILY_CAP` per day (default 800) |
+| Model calls, whole site | `LLM_DAILY_CAP` per day (default 200, counted in UTC days) |
+| Smart searches per hashed address | 20 per hour |
+| Chip edits that need a new embedding, per hashed address | 60 per hour |
+| All searches per hashed address, cached and keyword ones included | 120 per hour, then HTTP 429 |
+| One search, start to finish | about 6 s; each model call gets at most 4 s of what is left, and reasons are skipped once the time is spent |
 | Identical normalised query | cached 10 minutes, per Lagos date and per sandbox |
-| Model call timeout | 4,000 ms |
-| Events a demo sandbox can publish | 10 per day (each publish pays for an embedding) |
+| Events a demo sandbox can publish | 10 per day (each publish costs one model call) |
+| Demo sandboxes | 3 per hashed address per hour, 100 per day for the whole site |
+| Free tickets per hashed address | 10 per 24 hours |
+| Paid tickets per hashed address | 20 per 24 hours |
 
-The per-IP limit is checked before the global cap, so one noisy visitor can't use up everyone's daily budget. IPs are never stored: only an HMAC-SHA256 of the address with a server secret, truncated to 32 hex characters. Counters live in Postgres (`rate_counters`), so there is no Redis.
+The default of 200 model calls is deliberately low. Set `LLM_DAILY_CAP` from the current Gemini free-tier numbers for your project in AI Studio (requests per day for the generation model and the embedding model), which Google can change without notice. Per-address limits are checked before the site-wide allowance, so one noisy visitor can't use up everyone's day. IPs are never stored: only an HMAC-SHA256 of the address with a server secret, truncated to 32 hex characters. An IPv6 address counts by its /64, since one device can pick any address inside that. Counters live in Postgres (`rate_counters`), so there is no Redis.
 
 **Logging and /insights.** Every search logs the query, the parsed filters, which path ran, the latency and the result ids. `/insights` shows aggregates only (search volume, fallback rate, p50 and p95 latency, the most common areas and categories) and never anyone's query text. Raw query text is kept for 30 days for eval work.
 
@@ -107,7 +111,7 @@ $ npx vitest run tests/server/inventory.test.ts -t "no oversell under concurrenc
       Tests  5 passed | 30 skipped (35)
 ```
 
-**Paying late.** Confirmation (`src/server/payments/confirm.ts`) runs whether the Paystack webhook (signature checked) or the browser's return from Paystack gets there first, and both can arrive at once. It verifies the payment with Paystack before opening a transaction, then locks the order row and the tier row. An order that is already paid returns its existing tickets, so tickets are issued exactly once. A payment whose hold had lapsed is still honoured if enough tickets are free at that moment, checked under the same lock. If not, or if the amount Paystack reports differs from what was held, the order is settled as `paid_unfulfilled` (or `failed` for a mismatch), a refund is requested after commit, and the order page explains what happened instead of showing a ticket.
+**Paying late.** Confirmation (`src/server/payments/confirm.ts`) runs whether the Paystack webhook (signature checked) or the browser's return from Paystack gets there first, and both can arrive at once. It verifies the payment with Paystack before opening a transaction, then locks the order row and the tier row. An order that is already paid returns its existing tickets, so tickets are issued exactly once. A payment whose hold had lapsed is still honoured if enough tickets are free at that moment and the event is still published, hasn't started and is on the date the buyer chose (a sample event that rolled forward a week has a new date), all checked under the same lock. If not, or if the amount Paystack reports differs from what was held, the order is settled as `paid_unfulfilled` (or `failed` for a mismatch), a refund is requested after commit, and the order page explains what happened instead of showing a ticket.
 
 ## Tickets and the door
 
@@ -149,6 +153,7 @@ These are deliberate trade-offs or known gaps, stated plainly.
 - **The vector and full-text indexes aren't used yet.** The HNSW (pgvector) and GIN indexes exist, but the hybrid query ranks inside a CTE of pre-filtered candidates, so at seed scale the planner doesn't use them. That is fine for hundreds of events. A production version would restructure the query, for example an index-ordered nearest-neighbour subquery per ranking, before the catalogue grew.
 - **Sandboxes expire after 24 hours, and there is no public sign-up.** That is by design: anything strangers publish publicly would need moderation, so the public catalogue is seed data only and every visitor's events stay private to them.
 - **Paystack is test mode only.** No real money moves, and there are no payouts, refunds on request, seat maps or transfers.
+- **Tickets for Ariya's sample events last 24 hours.** The daily job clears visitor orders on the seed catalogue after a day, so the sample events stay on sale for the next visitor. The order page, the ticket page and the email say so ("Demo ticket: kept for 24 hours").
 - **The scanner's camera path hasn't been tried on a real phone yet.** The automated tests check tickets through the paste field.
 
 ## Run it locally
@@ -204,8 +209,8 @@ Ariya is built for free tiers: Vercel Hobby for the app and the daily cron, Neon
    | Variable | Value |
    | --- | --- |
    | `DATABASE_URL` | Neon pooled connection string |
-   | `IP_HASH_SECRET`, `QR_SECRET`, `SESSION_SECRET` | long random strings, for example `openssl rand -hex 32` each |
-   | `CRON_SECRET` | another random string; Vercel sends it as `Authorization: Bearer ...` to the cron route |
+   | `IP_HASH_SECRET`, `QR_SECRET`, `SESSION_SECRET` | long random strings, for example `openssl rand -hex 32` each; production refuses any under 32 characters |
+   | `CRON_SECRET` | another random string of 32 characters or more; Vercel sends it as `Authorization: Bearer ...` to the cron route |
    | `LLM_PROVIDER` | `gemini` |
    | `GEMINI_API_KEY` | from Google AI Studio |
    | `PAYMENT_PROVIDER` | `paystack` |
@@ -213,7 +218,8 @@ Ariya is built for free tiers: Vercel Hobby for the app and the daily cron, Neon
    | `EMAIL_PROVIDER` | `resend` |
    | `RESEND_API_KEY` | from Resend; it can be created before the domain is verified (see below) |
    | `APP_URL` | the deployment's public URL, for example `https://ariya.vercel.app` |
-   | `SEARCH_DAILY_CAP`, `EMAIL_DAILY_CAP` | optional; default 800 and 80 |
+   | `LLM_DAILY_CAP`, `EMAIL_DAILY_CAP` | optional; default 200 model calls and 80 emails a day. Set `LLM_DAILY_CAP` from your Gemini free-tier numbers |
+   | `PAYSTACK_ALLOW_LIVE` | leave unset. A key that doesn't start with `sk_test_` is refused unless this is `1` |
 
    `VERCEL_ENV` is set by Vercel. In production any `fake` provider is rejected the first time configuration is read, so every request that needs it fails. `EMAIL_PROVIDER` therefore has to be `resend` from the first production deploy, even before the email domain is verified.
 4. **Cron.** `vercel.json` schedules `GET /api/cron/daily` at 04:00 UTC. With `CRON_SECRET` set, Vercel authenticates the call itself. The job rolls seed events forward by whole weeks so the catalogue never goes stale, deletes 24-hour-old sandboxes and visitors' seed orders, restores seed stock, marks lapsed holds expired and deletes search logs older than 30 days.

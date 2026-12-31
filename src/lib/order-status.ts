@@ -25,3 +25,10 @@ export function emailStatusLine(status: EmailStatus | null, email: string): stri
       return null;
   }
 }
+
+/**
+ * For orders on Ariya's sample (seed) events, which the daily job clears after a day so the
+ * catalogue stays fresh for the next visitor.
+ */
+export const SEED_TICKET_NOTE =
+  "Demo ticket: kept for 24 hours. Ariya's sample events reset daily, so this order is cleared after a day.";

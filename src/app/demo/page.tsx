@@ -8,10 +8,24 @@ import { SiteHeader } from "@/components/SiteHeader";
 
 export const metadata: Metadata = { title: "Organizer demo", robots: { index: false } };
 
-/** Where "Try the organizer demo" lands when this address has started too many this hour. */
+const COPY = {
+  // This address has started its three for the hour.
+  "1": {
+    heading: "You\u2019ve started several demos this hour.",
+    body: "To keep the demo free for everyone, there\u2019s a limit on how many one connection can start. Try again within the hour. Everything else on Ariya works in the meantime.",
+  },
+  // The whole site has started its hundred for the day.
+  today: {
+    heading: "The demo is full for today.",
+    body: "Ariya hands out a set number of organizer demos each day, and today\u2019s have all gone. Try again tomorrow. Everything else on Ariya works in the meantime.",
+  },
+} as const;
+
+/** Where "Try the organizer demo" lands when a limit on starting demos has been reached. */
 export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
   const { limited } = await searchParams;
-  if (limited !== "1") redirect("/organizer");
+  if (limited !== "1" && limited !== "today") redirect("/organizer");
+  const copy = COPY[limited];
 
   return (
     <>
@@ -19,12 +33,9 @@ export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
         <SiteHeader />
         <div className="page pt-10 pb-12">
           <h1 className="stretch-display max-w-[24ch] text-xl font-extrabold tracking-[-0.025em] text-balance lg:text-2xl">
-            You&rsquo;ve started several demos this hour.
+            {copy.heading}
           </h1>
-          <p className="mt-3 max-w-[56ch] text-md text-porcelain-2">
-            To keep the demo free for everyone, there&rsquo;s a limit on how many one connection can
-            start. Try again later. Everything else on Ariya works in the meantime.
-          </p>
+          <p className="mt-3 max-w-[56ch] text-md text-pretty text-porcelain-2">{copy.body}</p>
         </div>
       </Field>
       <main id="main" className="page pt-8 pb-16">

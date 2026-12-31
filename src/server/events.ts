@@ -6,6 +6,7 @@ import { AREAS, CATEGORIES, LIMITS } from "@/lib/constants";
 import { slugify } from "@/lib/slug";
 import { db, withTransaction } from "@/server/db/client";
 import { events, ticketTiers } from "@/server/db/schema";
+import { spendModelCall } from "@/server/llm/budget";
 import { getLLM, LLMError, withTimeout } from "@/server/llm/provider";
 
 /** Postgres rejects null bytes in text. */
@@ -89,7 +90,19 @@ export async function publishEvent(eventId: string): Promise<void> {
     : [];
   if (!event) throw new Error(`publishEvent: event not found: ${eventId}`);
 
-  let embedding: number[] | null = null;
+  const embedding = await embedEvent(event);
+  await db.update(events).set({ status: "published", embedding }).where(eq(events.id, eventId));
+}
+
+/**
+ * The event's embedding, or null when the model cannot be used or the site's daily allowance
+ * of model calls is spent: keyword search still finds it.
+ */
+export async function embedEvent(event: Parameters<typeof embeddingText>[0] & { id: string }) {
+  if (!(await spendModelCall())) {
+    console.error(`Event ${event.id} has no embedding: the daily model allowance is spent`);
+    return null;
+  }
   try {
     // A visitor is waiting, so this gets their timeout rather than the offline one.
     const [vector] = await withTimeout(
@@ -97,10 +110,10 @@ export async function publishEvent(eventId: string): Promise<void> {
       LIMITS.llmTimeoutMs,
     );
     if (!vector?.length) throw new LLMError("invalid_output");
-    embedding = vector;
+    return vector;
   } catch (error) {
     if (!(error instanceof LLMError)) throw error;
-    console.error(`Published event ${eventId} without an embedding: ${error.kind}`, error);
+    console.error(`Event ${event.id} has no embedding: ${error.kind}`, error);
+    return null;
   }
-  await db.update(events).set({ status: "published", embedding }).where(eq(events.id, eventId));
 }

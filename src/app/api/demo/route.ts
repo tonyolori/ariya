@@ -17,7 +17,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     sandbox = await createSandbox(ipHash(clientIp(req)));
   } catch (error) {
     if (!(error instanceof LimitError)) throw error;
-    return seeOther("/demo?limited=1");
+    return seeOther(error.scope === "site" ? "/demo?limited=today" : "/demo?limited=1");
   }
 
   const { sandboxId, organizerId, expiresAt } = sandbox;

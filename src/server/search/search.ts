@@ -2,10 +2,11 @@ import { createHash } from "node:crypto";
 import { and, eq, gt } from "drizzle-orm";
 
 import { LIMITS } from "@/lib/constants";
-import { env } from "@/lib/env";
 import { db } from "@/server/db/client";
 import { searchCache, searchLogs } from "@/server/db/schema";
-import { getLLM, LLMError, withTimeout } from "@/server/llm/provider";
+import { LimitError } from "@/server/errors";
+import { spendModelCall } from "@/server/llm/budget";
+import { getLLM, LLMError, withTimeout, type LLMErrorKind } from "@/server/llm/provider";
 import { hit } from "@/server/ratelimit";
 import { sanitizeFilters, type SearchFilters } from "@/server/search/filters";
 import { parseQuery, parseQueryFallback } from "@/server/search/parse";
@@ -19,6 +20,17 @@ export type SearchResult = {
   notice?: string;
 };
 
+/**
+ * What answered a search, for /insights. `model`: the model was called for it. `cache`: a
+ * repeat served from the result cache. `filters`: an edit that needed no model call (no free
+ * text, or its embedding was cached). `keyword`: the model could not be used.
+ */
+export type AnswerKind = "model" | "cache" | "filters" | "keyword";
+/** Why a search fell back to keywords. */
+export type FallbackReason = "ip_limit" | "daily_budget" | "deadline" | LLMErrorKind;
+
+type Outcome = { result: SearchResult; kind: AnswerKind; fallbackReason?: FallbackReason };
+
 type SearchInput = {
   query: string;
   ipHash: string;
@@ -26,12 +38,18 @@ type SearchInput = {
   now?: Date;
   /** Filters the visitor has already seen and edited: only retrieval is re-run. */
   skipLLM?: { filters: SearchFilters };
+  /** The whole search's time budget. Tests shorten it. */
+  deadlineMs?: number;
 };
 
 const FALLBACK_NOTICE = "Smart search is resting; showing keyword results.";
 export const RESULT_LIMIT = 10;
 const HOUR_SECONDS = 60 * 60;
-const DAY_SECONDS = 24 * HOUR_SECONDS;
+/** Reasons are only worth asking for with this much of the search's budget left. */
+const MIN_REASONS_MS = 500;
+
+/** Milliseconds left of a search's budget, never more than one model call's timeout. */
+type Clock = () => number;
 
 const lagosDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" });
 
@@ -81,54 +99,101 @@ function revive({ filters, hits }: SearchResult): SearchResult {
 /** Keyed by the text alone: an embedding does not depend on who asked or when. */
 const embeddingKey = (text: string) => `emb:${sha256(text)}`;
 
-async function embedQuery(text: string): Promise<number[]> {
-  const [vector] = await withTimeout(getLLM().embed([text], "query"), LIMITS.llmTimeoutMs);
+async function embedQuery(text: string, timeoutMs: number): Promise<number[]> {
+  const [vector] = await withTimeout(getLLM().embed([text], "query"), timeoutMs);
   if (!vector?.length) throw new LLMError("invalid_output");
   return vector;
 }
 
-async function fallback(filters: SearchFilters, viewer: Viewer, now: Date): Promise<SearchResult> {
+async function fallback(
+  filters: SearchFilters,
+  viewer: Viewer,
+  now: Date,
+  fallbackReason: FallbackReason,
+): Promise<Outcome> {
   let hits = await keywordSearch(filters, viewer, RESULT_LIMIT, now);
   // Every word must match, so a descriptive phrase often finds nothing.
   if (!hits.length && filters.freeText) {
     hits = await keywordSearch({ ...filters, freeText: "" }, viewer, RESULT_LIMIT, now);
   }
-  return { path: "fallback", filters, hits, notice: FALLBACK_NOTICE };
+  return {
+    result: { path: "fallback", filters, hits, notice: FALLBACK_NOTICE },
+    kind: "keyword",
+    fallbackReason,
+  };
 }
 
-/** The per-IP limit goes first, so a blocked visitor cannot use up everyone's daily cap. */
-async function withinLimits(ipHash: string, now: Date): Promise<boolean> {
-  const perIp = await hit(`search:ip:${ipHash}`, LIMITS.searchesPerHourPerIp, HOUR_SECONDS, now);
-  if (!perIp.allowed) return false;
-  return (await hit("search:daily", env.SEARCH_DAILY_CAP, DAY_SECONDS, now)).allowed;
+const reasonOf = (error: unknown): FallbackReason => {
+  if (!(error instanceof LLMError)) throw error;
+  return error.kind;
+};
+
+/**
+ * Embeds the query text and caches the vector, or says why it could not. The call is paid for
+ * from the site's daily allowance.
+ */
+async function embedAndCache(
+  freeText: string,
+  now: Date,
+  left: Clock,
+): Promise<{ embedding: number[] } | { reason: FallbackReason }> {
+  if (left() <= 0) return { reason: "deadline" };
+  if (!(await spendModelCall(now))) return { reason: "daily_budget" };
+  let embedding: number[];
+  try {
+    embedding = await embedQuery(freeText, left());
+  } catch (error) {
+    return { reason: reasonOf(error) };
+  }
+  // Removing a filter chip searches the same free text again.
+  await writeCache(embeddingKey(freeText), embedding, now);
+  return { embedding };
 }
 
 async function smartSearch(
   query: string,
   { ipHash, viewer }: SearchInput,
   now: Date,
-): Promise<SearchResult> {
+  left: Clock,
+): Promise<Outcome> {
   const key = resultKey(query, viewer, now);
   const cached = await readCache(key, now);
-  if (cached) return revive(cached as SearchResult);
+  if (cached) return { result: revive(cached as SearchResult), kind: "cache" };
 
-  const keywordFallback = () => fallback(parseQueryFallback(query, now), viewer, now);
-  if (!(await withinLimits(ipHash, now))) return keywordFallback();
+  const keywordFallback = (reason: FallbackReason) =>
+    fallback(parseQueryFallback(query, now), viewer, now, reason);
+  // The per-IP limit goes first, so a blocked visitor cannot use up everyone's daily allowance.
+  const perIp = await hit(`search:ip:${ipHash}`, LIMITS.searchesPerHourPerIp, HOUR_SECONDS, now);
+  if (!perIp.allowed) return keywordFallback("ip_limit");
+  if (!(await spendModelCall(now))) return keywordFallback("daily_budget");
 
   let filters: SearchFilters;
-  let embedding: number[] | undefined;
   try {
-    const parsed = await parseQuery(query, now);
+    const parsed = await parseQuery(query, now, left());
     filters = { ...parsed, freeText: stripNulls(parsed.freeText) };
-    if (filters.freeText) embedding = await embedQuery(filters.freeText);
   } catch (error) {
-    if (!(error instanceof LLMError)) throw error;
-    console.warn(`Smart search fell back: ${error.kind}`);
-    return keywordFallback();
+    const reason = reasonOf(error);
+    console.warn(`Smart search fell back: ${reason}`);
+    return keywordFallback(reason);
+  }
+
+  let embedding: number[] | undefined;
+  if (filters.freeText) {
+    const found = await embedAndCache(filters.freeText, now, left);
+    if ("reason" in found) {
+      console.warn(`Smart search fell back: ${found.reason}`);
+      // The parse was good: keep its filters and rank by keywords instead.
+      return fallback(filters, viewer, now, found.reason);
+    }
+    embedding = found.embedding;
   }
 
   const hits = await hybridSearch(filters, embedding ?? null, viewer, RESULT_LIMIT, now);
-  const reasons = await groundedReasons(query, hits);
+  // Reasons are optional: skipped when time or the daily allowance has run out.
+  const reasons =
+    hits.length && left() >= MIN_REASONS_MS && (await spendModelCall(now))
+      ? await groundedReasons(query, hits, left())
+      : new Map<string, string>();
   const result: SearchResult = {
     path: "smart",
     filters,
@@ -138,9 +203,7 @@ async function smartSearch(
     }),
   };
   await writeCache(key, result, now);
-  // Removing a filter chip searches the same free text again.
-  if (embedding) await writeCache(embeddingKey(filters.freeText), embedding, now);
-  return result;
+  return { result, kind: "model" };
 }
 
 /** Retrieval for edited filters. It may pay for an embedding, so it has its own per-IP limit. */
@@ -148,33 +211,35 @@ async function filteredSearch(
   given: SearchFilters,
   { ipHash, viewer }: SearchInput,
   now: Date,
-): Promise<SearchResult> {
+  left: Clock,
+): Promise<Outcome> {
   const sanitised = sanitizeFilters(given, now);
   const filters = { ...sanitised, freeText: stripNulls(sanitised.freeText) };
 
   // With no free text there is nothing to pay for, so nothing to limit.
   let embedding: number[] | undefined;
+  let kind: AnswerKind = "filters";
   if (filters.freeText) {
     // The same free text comes back with every chip change, and reusing its embedding is free.
-    const key = embeddingKey(filters.freeText);
-    embedding = (await readCache(key, now)) as number[] | undefined;
-    if (!embedding) {
+    const cached = (await readCache(embeddingKey(filters.freeText), now)) as number[] | undefined;
+    if (cached) {
+      embedding = cached;
+    } else {
       const limit = LIMITS.chipSearchesPerHourPerIp;
       const { allowed } = await hit(`search:chip:${ipHash}`, limit, HOUR_SECONDS, now);
-      if (!allowed) return fallback(filters, viewer, now);
-      try {
-        embedding = await embedQuery(filters.freeText);
-      } catch (error) {
-        if (!(error instanceof LLMError)) throw error;
-        console.warn(`Filtered search fell back: ${error.kind}`);
-        return fallback(filters, viewer, now);
+      if (!allowed) return fallback(filters, viewer, now, "ip_limit");
+      const found = await embedAndCache(filters.freeText, now, left);
+      if ("reason" in found) {
+        console.warn(`Filtered search fell back: ${found.reason}`);
+        return fallback(filters, viewer, now, found.reason);
       }
-      await writeCache(key, embedding, now);
+      embedding = found.embedding;
+      kind = "model";
     }
   }
 
   const hits = await hybridSearch(filters, embedding ?? null, viewer, RESULT_LIMIT, now);
-  return { path: "smart", filters, hits };
+  return { result: { path: "smart", filters, hits }, kind };
 }
 
 async function logSearch(
@@ -196,13 +261,25 @@ async function logSearch(
   }
 }
 
-/** Smart search when the limits and the model allow it, keyword search when they do not. */
+/**
+ * Smart search when the limits and the model allow it, keyword search when they do not.
+ * Throws `LimitError` past the per-IP limit on all searches.
+ */
 export async function searchEvents(input: SearchInput): Promise<SearchResult> {
   const started = performance.now();
   const now = input.now ?? new Date();
-  const result = input.skipLLM
-    ? await filteredSearch(input.skipLLM.filters, input, now)
-    : await smartSearch(normalise(input.query), input, now);
+  const deadline = started + (input.deadlineMs ?? LIMITS.searchDeadlineMs);
+  const left: Clock = () =>
+    Math.min(LIMITS.llmTimeoutMs, Math.max(0, Math.round(deadline - performance.now())));
+
+  // Cached and keyword searches cost no model call, but each still runs SQL and logs a row.
+  const limit = LIMITS.allSearchesPerHourPerIp;
+  const { allowed } = await hit(`search:all:${input.ipHash}`, limit, HOUR_SECONDS, now);
+  if (!allowed) throw new LimitError("too many searches from this address");
+
+  const { result } = input.skipLLM
+    ? await filteredSearch(input.skipLLM.filters, input, now, left)
+    : await smartSearch(normalise(input.query), input, now, left);
   await logSearch(input, result, Math.round(performance.now() - started));
   return result;
 }

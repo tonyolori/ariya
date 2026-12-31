@@ -14,7 +14,10 @@ type EventPlace = {
   endsAt: Date;
   venue: string;
   area: string;
+  /** A visitor's sandbox event, seen only by them. */
   isDemo: boolean;
+  /** One of Ariya's sample events: its orders are cleared after a day. */
+  isSeed: boolean;
 };
 
 export type OrderView = {
@@ -50,6 +53,7 @@ const eventColumns = {
   venue: events.venue,
   area: events.area,
   sandboxId: events.sandboxId,
+  isSeed: events.isSeed,
 };
 
 type PlaceRow = Omit<EventPlace, "isDemo"> & { sandboxId: string | null };

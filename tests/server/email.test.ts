@@ -30,8 +30,9 @@ async function hold({
   quantity = 1,
   priceKobo = 750_000,
   sandboxId = null as string | null,
+  isSeed = false,
 } = {}) {
-  const event = await makeEvent({ title: "Lagos Jazz Night", sandboxId });
+  const event = await makeEvent({ title: "Lagos Jazz Night", sandboxId, isSeed });
   const tier = await makeTier(event.id, { priceKobo });
   const result = await placeHold({
     tierId: tier.id,
@@ -151,6 +152,19 @@ describe("confirmOrder email", () => {
       expect(fakeEmail.sent[0].text).toContain(`http://localhost:3000/tickets/${key}`);
     }
     expect((await orderFor(reference)).emailStatus).toBe("sent");
+  });
+
+  it("says a sample event's ticket is kept for 24 hours, and only there", async () => {
+    const seed = await hold({ isSeed: true });
+    await confirmOrder(seed.reference);
+    const own = await hold();
+    await confirmOrder(own.reference);
+
+    const [seedMail, ownMail] = fakeEmail.sent;
+    for (const body of [seedMail.html, seedMail.text]) {
+      expect(body).toContain("Demo ticket: kept for 24 hours");
+    }
+    expect(ownMail.text).not.toContain("24 hours");
   });
 
   it("emails a free order", async () => {

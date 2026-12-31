@@ -6,7 +6,7 @@ import { POST as checkout } from "@/app/api/checkout/route";
 import { POST as webhook } from "@/app/api/paystack/webhook/route";
 import { GET as callback } from "@/app/checkout/callback/route";
 import { ipHash } from "@/lib/hash";
-import { clientIp } from "@/lib/request";
+import { clientIp, ipBucket } from "@/lib/request";
 import { db } from "@/server/db/client";
 import { orders, tickets } from "@/server/db/schema";
 import { availableFor } from "@/server/inventory";
@@ -77,8 +77,32 @@ describe("clientIp", () => {
     [{ "x-real-ip": "10.0.0.2" }, "10.0.0.2"],
     [{ "x-forwarded-for": "" }, "0.0.0.0"],
     [{}, "0.0.0.0"],
+    [{ "x-forwarded-for": "2001:db8:abcd:12:1:2:3:4" }, "2001:db8:abcd:12::/64"],
+    [{ "x-real-ip": "2001:DB8::1" }, "2001:db8:0:0::/64"],
   ] as [Record<string, string>, string][])("reads %j as %s", (headers, ip) => {
     expect(clientIp(new Request(APP, { headers }))).toBe(ip);
+  });
+});
+
+describe("ipBucket", () => {
+  it("counts every address in one IPv6 /64 as one visitor", () => {
+    const a = ipBucket("2001:db8:abcd:12:aaaa:bbbb:cccc:dddd");
+    expect(ipBucket("2001:db8:abcd:12::1")).toBe(a);
+    expect(ipBucket("2001:0db8:abcd:0012:0:0:0:9")).toBe(a);
+    expect(ipBucket("2001:db8:abcd:13::1")).not.toBe(a);
+  });
+
+  it("keeps IPv4 as it is and unwraps IPv4-mapped IPv6", () => {
+    expect(ipBucket("203.0.113.7")).toBe("203.0.113.7");
+    expect(ipBucket("::ffff:203.0.113.7")).toBe("203.0.113.7");
+    expect(ipBucket("::ffff:cb00:7107")).toBe("203.0.113.7");
+  });
+
+  it("handles brackets, zone ids, :: at either end and junk", () => {
+    expect(ipBucket("[fe80::1%eth0]")).toBe("fe80:0:0:0::/64");
+    expect(ipBucket("::1")).toBe("0:0:0:0::/64");
+    expect(ipBucket("2001:db8::")).toBe("2001:db8:0:0::/64");
+    expect(ipBucket("not-an-ip")).toBe("not-an-ip");
   });
 });
 

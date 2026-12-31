@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { count, eq, sql } from "drizzle-orm";
+import { and, count, eq, gt, inArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { LIMITS } from "@/lib/constants";
@@ -26,10 +26,12 @@ export type HoldResult =
         | "too_many_holds"
         | "invalid_quantity"
         | "invalid_buyer"
-        | "event_unavailable";
+        | "event_unavailable"
+        | "daily_limit";
     };
 
 const idSchema = z.guid();
+const DAY_MS = 24 * 60 * 60 * 1000;
 const quantitySchema = z.int().min(1).max(LIMITS.maxTicketsPerOrder);
 const buyerSchema = z.object({
   // Cut by code point, so the limit never leaves half a character behind.
@@ -55,6 +57,25 @@ async function unclaimed(executor: Tx | typeof db, tierId: string, now: Date): P
 export async function availableFor(tierId: string, tx?: Tx, now = new Date()): Promise<number> {
   if (!idSchema.safeParse(tierId).success) return 0;
   return unclaimed(tx ?? db, tierId, now);
+}
+
+/**
+ * Tickets this address has bought or holds from the last 24 hours, free or paid. Free orders
+ * confirm in the same request, so holds alone would never limit them.
+ */
+async function ticketsToday(tx: Tx, ipHash: string, free: boolean, now: Date): Promise<number> {
+  const [{ total }] = await tx
+    .select({ total: sql<number>`coalesce(sum(${orders.quantity}), 0)`.mapWith(Number) })
+    .from(orders)
+    .where(
+      and(
+        eq(orders.ipHash, ipHash),
+        gt(orders.createdAt, new Date(now.getTime() - DAY_MS)),
+        free ? eq(orders.amountKobo, 0) : gt(orders.amountKobo, 0),
+        or(inArray(orders.status, ["paid", "paid_unfulfilled"]), activeHold(sql`true`, now)),
+      ),
+    );
+  return total;
 }
 
 export async function placeHold(input: HoldInput): Promise<HoldResult> {
@@ -104,6 +125,11 @@ export async function placeHold(input: HoldInput): Promise<HoldResult> {
       .from(orders)
       .where(activeHold(eq(orders.ipHash, ipHash), now));
     if (holds >= LIMITS.maxActiveHoldsPerIp) return { ok: false, reason: "too_many_holds" };
+    const isFree = tier.priceKobo === 0;
+    const limit = isFree ? LIMITS.freeTicketsPerIpPerDay : LIMITS.paidTicketsPerIpPerDay;
+    if ((await ticketsToday(tx, ipHash, isFree, now)) + quantity > limit) {
+      return { ok: false, reason: "daily_limit" };
+    }
 
     // Paystack allows only alphanumerics, "-", "." and "=" here.
     const reference = `ariya-${randomBytes(12).toString("hex")}`;
@@ -120,6 +146,9 @@ export async function placeHold(input: HoldInput): Promise<HoldResult> {
         ipHash,
         expiresAt,
         paymentReference: reference,
+        // The hold's own clock, which the daily limits count from.
+        createdAt: now,
+        eventStartsAt: tier.startsAt,
       })
       .returning({ id: orders.id });
     return { ok: true, orderId: order.id, reference, amountKobo, expiresAt };

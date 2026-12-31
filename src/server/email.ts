@@ -2,6 +2,7 @@ import { Resend } from "resend";
 
 import { LIMITS } from "@/lib/constants";
 import { env } from "@/lib/env";
+import { SEED_TICKET_NOTE } from "@/lib/order-status";
 import { formatLagosDateTime } from "@/lib/time";
 import { hit } from "@/server/ratelimit";
 
@@ -62,6 +63,8 @@ export type TicketEmailInput = {
   startsAt: Date;
   ticketUrls: string[];
   ipHash: string;
+  /** An order on a sample event, which the daily job clears after a day. */
+  seedEvent?: boolean;
 };
 
 const HTML_ENTITIES: Record<string, string> = {
@@ -94,7 +97,7 @@ function ticketMail(input: TicketEmailInput): Mail {
 <p>Your tickets for <strong>${escapeHtml(title)}</strong> are ready.</p>
 <p>${when}</p>
 ${links.join("\n")}
-<p style="font-size:14px;color:#666666">Anyone with a ticket link can use that ticket, so share it only with the person it is for.</p>
+${input.seedEvent ? `<p style="font-size:14px;color:#666666">${escapeHtml(SEED_TICKET_NOTE)}</p>\n` : ""}<p style="font-size:14px;color:#666666">Anyone with a ticket link can use that ticket, so share it only with the person it is for.</p>
 </div>`;
 
   const text = [
@@ -102,6 +105,7 @@ ${links.join("\n")}
     `Your tickets for ${title} are ready.`,
     when,
     input.ticketUrls.map((url, index) => `Ticket ${index + 1}: ${url}`).join("\n"),
+    ...(input.seedEvent ? [SEED_TICKET_NOTE] : []),
     "Anyone with a ticket link can use that ticket, so share it only with the person it is for.",
   ].join("\n\n");
 

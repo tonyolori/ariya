@@ -21,6 +21,7 @@ const REASONS: Record<string, string> = {
   invalid_quantity: `Choose between 1 and ${LIMITS.maxTicketsPerOrder} tickets.`,
   invalid_buyer: `Check your name (up to ${LIMITS.buyerNameMaxLength} characters) and email address.`,
   event_unavailable: "This event isn't on sale any more.",
+  daily_limit: `That's more tickets than one connection can get in a day (${LIMITS.freeTicketsPerIpPerDay} free, ${LIMITS.paidTicketsPerIpPerDay} paid). Try fewer, or come back tomorrow.`,
   payment_unavailable: "Paystack didn't answer, so nothing was charged. Try again in a minute.",
 };
 const FALLBACK_ERROR = "Something went wrong on our side, and nothing was charged. Try again.";

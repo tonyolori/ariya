@@ -74,7 +74,12 @@ async function emailTickets(order: Order, viewKeys: string[]): Promise<EmailOutc
   let outcome: EmailOutcome = "failed";
   try {
     const [event] = await db
-      .select({ title: events.title, startsAt: events.startsAt, sandboxId: events.sandboxId })
+      .select({
+        title: events.title,
+        startsAt: events.startsAt,
+        sandboxId: events.sandboxId,
+        isSeed: events.isSeed,
+      })
       .from(events)
       .where(eq(events.id, order.eventId));
     // A sandbox title is a visitor's own text, never to be mailed from our domain.
@@ -89,6 +94,7 @@ async function emailTickets(order: Order, viewKeys: string[]): Promise<EmailOutc
         ticketUrls: viewKeys.map((key) => new URL(`/tickets/${key}`, env.APP_URL).toString()),
         // The buyer's, from when the tickets were held: a webhook comes from the provider.
         ipHash: order.ipHash,
+        seedEvent: event.isSeed,
       });
     }
     await db.update(orders).set({ emailStatus: outcome }).where(eq(orders.id, order.id));
@@ -96,6 +102,19 @@ async function emailTickets(order: Order, viewKeys: string[]): Promise<EmailOutc
     console.error(`Ticket email step failed for order ${order.paymentReference}`, error);
   }
   return outcome;
+}
+
+/**
+ * Whether a lapsed hold's event can still be sold: published, not yet started, and on the date
+ * the buyer chose. A seed event that has rolled forward a week has a new date.
+ */
+async function stillOnSale(tx: Tx, order: Order, at: Date): Promise<boolean> {
+  const [event] = await tx
+    .select({ status: events.status, startsAt: events.startsAt })
+    .from(events)
+    .where(eq(events.id, order.eventId));
+  if (!event || event.status !== "published" || event.startsAt <= at) return false;
+  return !order.eventStartsAt || order.eventStartsAt.getTime() === event.startsAt.getTime();
 }
 
 /** `verification` is null when the provider was not asked. */
@@ -156,7 +175,11 @@ async function settle(
   // Only a pending hold has kept its seats; a failed or expired one must find them again.
   // Strictly before, as in inventory: at `expiresAt` someone else may already hold the seats.
   const holdsSeats = order.status === "pending" && at < order.expiresAt;
-  if (!holdsSeats && (await availableFor(order.tierId, tx, at)) < order.quantity) {
+  if (
+    !holdsSeats &&
+    (!(await stillOnSale(tx, order, at)) ||
+      (await availableFor(order.tierId, tx, at)) < order.quantity)
+  ) {
     await setStatus({ status: "paid_unfulfilled", paidAt: at });
     return done({ status: "paid_unfulfilled" }, totalKobo > 0);
   }

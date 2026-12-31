@@ -145,6 +145,9 @@ export async function createSandbox(
   const limit = LIMITS.sandboxCreationsPerHourPerIp;
   const { allowed } = await hit(`demo:ip:${ipHash}`, limit, HOUR_SECONDS, now);
   if (!allowed) throw new LimitError("too many demo sandboxes from this address");
+  // After the per-IP limit, so one address cannot use up everyone's day.
+  const daily = await hit("demo:daily", LIMITS.sandboxCreationsPerDay, DAY_SECONDS, now);
+  if (!daily.allowed) throw new LimitError("too many demo sandboxes today", "site");
   const expiresAt = new Date(now.getTime() + LIMITS.sandboxTtlHours * HOUR_SECONDS * 1000);
 
   return withTransaction(async (tx) => {

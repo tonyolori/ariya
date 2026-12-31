@@ -1,7 +1,9 @@
+import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LIMITS } from "@/lib/constants";
 import { env } from "@/lib/env";
+import { LimitError } from "@/server/errors";
 import { db } from "@/server/db/client";
 import { rateCounters, sandboxes, searchCache, searchLogs } from "@/server/db/schema";
 import { fakeLLM, fakeProvider } from "@/server/llm/fake";
@@ -18,6 +20,14 @@ const IP = "a".repeat(32);
 const NOTICE = "Smart search is resting; showing keyword results.";
 
 const later = (ms: number) => new Date(NOW.getTime() + ms);
+
+/** Spends the whole site's model allowance for the day of `at`. */
+const spendAllowanceFor = (at: Date) =>
+  db.insert(rateCounters).values({
+    key: "llm:daily",
+    windowStart: new Date(Math.floor(at.getTime() / 86_400_000) * 86_400_000),
+    count: env.LLM_DAILY_CAP,
+  });
 
 async function seed(overrides: NonNullable<Parameters<typeof makeEvent>[0]> = {}) {
   const event = await makeEvent({ title: "Jazz night", ...overrides });
@@ -70,6 +80,9 @@ describe("smart path", () => {
     expect(result.filters).toMatchObject({ areas: ["Lekki"], freeText: "jazz" });
     expect(result.hits).toMatchObject([{ id: event.id, reason: "Jazz in Lekki." }]);
     expect(fakeLLM.calls).toBe(2);
+    // Parse, embed and reasons: three model calls, all from the daily allowance.
+    const [budget] = await db.select().from(rateCounters).where(eq(rateCounters.key, "llm:daily"));
+    expect(budget.count).toBe(3);
   });
 
   it("cache hit skips LLM on identical query", async () => {
@@ -90,9 +103,13 @@ describe("smart path", () => {
     expect(second).toEqual(first);
     expect(second.filters.dateFrom).toBeInstanceOf(Date);
     expect(second.hits[0].startsAt).toBeInstanceOf(Date);
-    // Neither limit was consumed by the hit.
-    const counters = await db.select().from(rateCounters);
-    expect(counters.map((row) => row.count)).toEqual([1, 1]);
+    // The hit spent no model call and no smart search; only the all-searches limit counted it.
+    const counters = await db.select().from(rateCounters).orderBy(rateCounters.key);
+    expect(counters.map((row) => [row.key, row.count])).toEqual([
+      ["llm:daily", 3],
+      [`search:all:${IP}`, 2],
+      [`search:ip:${IP}`, 1],
+    ]);
   });
 
   it("asks the model again once the cache entry expires", async () => {
@@ -151,11 +168,16 @@ describe("fallback", () => {
     expect(result.hits.map((found) => found.id)).toEqual([event.id]);
   });
 
-  it("daily cap reached → fallback without calling LLM", async () => {
+  const spendAllowance = () =>
+    db.insert(rateCounters).values({
+      key: "llm:daily",
+      windowStart: new Date("2030-01-01T00:00:00Z"),
+      count: env.LLM_DAILY_CAP,
+    });
+
+  it("daily model allowance spent → fallback without calling LLM", async () => {
     await seed();
-    await db
-      .insert(rateCounters)
-      .values({ key: "search:daily", windowStart: new Date("2030-01-01T00:00:00Z"), count: env.SEARCH_DAILY_CAP });
+    await spendAllowance();
     const embed = vi.spyOn(fakeProvider, "embed");
 
     const result = await search("jazz");
@@ -166,7 +188,7 @@ describe("fallback", () => {
     expect(embed).not.toHaveBeenCalled();
   });
 
-  it("per-IP limit reached → fallback, leaving the daily cap untouched", async () => {
+  it("per-IP limit reached → fallback, leaving the daily allowance untouched", async () => {
     for (let i = 0; i < LIMITS.searchesPerHourPerIp; i++) {
       await hit(`search:ip:${IP}`, LIMITS.searchesPerHourPerIp, 3600, NOW);
     }
@@ -175,12 +197,62 @@ describe("fallback", () => {
 
     expect(result.path).toBe("fallback");
     expect(fakeLLM.calls).toBe(0);
-    const keys = (await db.select().from(rateCounters)).map((row) => row.key);
-    expect(keys).toEqual([`search:ip:${IP}`]);
+    const keys = (await db.select().from(rateCounters)).map((row) => row.key).sort();
+    expect(keys).toEqual([`search:all:${IP}`, `search:ip:${IP}`]);
   });
 
-  it("falls back with notice when the parse succeeds but the embed fails", async () => {
+  it("keeps the parsed filters when the allowance runs out before the embed", async () => {
     const event = await seed({ area: "Lekki" });
+    await seed({ title: "Jazz elsewhere", area: "Ikeja" });
+    respond([], { areas: ["Lekki"], freeText: "jazz" });
+    // One call left: the parse gets it, the embed does not.
+    await db.insert(rateCounters).values({
+      key: "llm:daily",
+      windowStart: new Date("2030-01-01T00:00:00Z"),
+      count: env.LLM_DAILY_CAP - 1,
+    });
+    const embed = vi.spyOn(fakeProvider, "embed");
+
+    const result = await search("jazz in lekki");
+
+    expect(fakeLLM.calls).toBe(1);
+    expect(embed).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ path: "fallback", notice: NOTICE });
+    expect(result.filters).toMatchObject({ areas: ["Lekki"], freeText: "jazz" });
+    expect(result.hits.map((found) => found.id)).toEqual([event.id]);
+  });
+
+  it("skips the reasons, not the results, when the allowance runs out after the embed", async () => {
+    const event = await seed();
+    respond([{ eventId: event.id, reason: "Jazz." }], { freeText: "jazz" });
+    await db.insert(rateCounters).values({
+      key: "llm:daily",
+      windowStart: new Date("2030-01-01T00:00:00Z"),
+      count: env.LLM_DAILY_CAP - 2,
+    });
+
+    const result = await search("jazz");
+
+    expect(result.path).toBe("smart");
+    expect(result.hits).toMatchObject([{ id: event.id }]);
+    expect(result.hits[0].reason).toBeUndefined();
+    expect(fakeLLM.calls).toBe(1);
+  });
+
+  it("refuses past 120 searches an hour from one address, cached ones included", async () => {
+    for (let i = 0; i < LIMITS.allSearchesPerHourPerIp; i++) {
+      await hit(`search:all:${IP}`, LIMITS.allSearchesPerHourPerIp, 3600, NOW);
+    }
+
+    await expect(search("jazz")).rejects.toThrow(LimitError);
+    await expect(search("jazz", { skipLLM: { filters: { areas: [], categories: [], freeOnly: false, freeText: "" } } })).rejects.toThrow(LimitError);
+    expect(await db.select().from(searchLogs)).toEqual([]);
+    await expect(search("jazz", { ipHash: "b".repeat(32) })).resolves.toBeDefined();
+  });
+
+  it("keeps the parsed filters when the parse succeeds but the embed fails", async () => {
+    const event = await seed({ area: "Lekki" });
+    await seed({ title: "Jazz elsewhere", area: "Ikeja" });
     respond([], { areas: ["Lekki"], freeText: "jazz" });
     vi.spyOn(fakeProvider, "embed").mockRejectedValue(new LLMError("unavailable"));
 
@@ -188,6 +260,7 @@ describe("fallback", () => {
 
     expect(fakeLLM.calls).toBe(1);
     expect(result).toMatchObject({ path: "fallback", notice: NOTICE });
+    expect(result.filters).toMatchObject({ areas: ["Lekki"], freeText: "jazz" });
     expect(result.hits.map((found) => found.id)).toEqual([event.id]);
     expect(await db.select().from(searchCache)).toEqual([]);
   });
@@ -206,6 +279,46 @@ describe("fallback", () => {
     expect(result.hits.map((found) => found.id)).toEqual([event.id]);
     expect(console.warn).toHaveBeenCalledWith("Smart search fell back: invalid_output");
     expect(await db.select().from(searchCache)).toEqual([]);
+  });
+
+  it("skips the reasons once the search's time budget is spent", async () => {
+    const event = await seed();
+    respond([{ eventId: event.id, reason: "Jazz." }], { freeText: "jazz" });
+    const generate = fakeProvider.generateJson.bind(fakeProvider);
+    vi.spyOn(fakeProvider, "generateJson").mockImplementation(async (options) => {
+      await new Promise((resolve) => setTimeout(resolve, 120));
+      return generate(options);
+    });
+
+    const result = await search("jazz", { deadlineMs: 400 });
+
+    expect(result.path).toBe("smart");
+    expect(result.hits[0].reason).toBeUndefined();
+    expect(fakeLLM.calls).toBe(1);
+  });
+
+  it("gives the embed only what is left of the budget, keeping the parsed filters", async () => {
+    const event = await seed({ area: "Lekki" });
+    respond([], { areas: ["Lekki"], freeText: "jazz" });
+    const generate = fakeProvider.generateJson.bind(fakeProvider);
+    vi.spyOn(fakeProvider, "generateJson").mockImplementation(async (options) => {
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      return generate(options);
+    });
+    const embed = fakeProvider.embed.bind(fakeProvider);
+    vi.spyOn(fakeProvider, "embed").mockImplementation(async (...args) => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      return embed(...args);
+    });
+
+    const started = performance.now();
+    const result = await search("jazz in lekki", { deadlineMs: 250 });
+
+    // Well under the 4 s a lone embed would be allowed.
+    expect(performance.now() - started).toBeLessThan(600);
+    expect(console.warn).toHaveBeenCalledWith("Smart search fell back: timeout");
+    expect(result).toMatchObject({ path: "fallback", filters: { areas: ["Lekki"] } });
+    expect(result.hits.map((found) => found.id)).toEqual([event.id]);
   });
 
   it("propagates errors that are not the LLM's", async () => {
@@ -253,15 +366,35 @@ describe("skipLLM", () => {
     expect(fakeLLM.calls).toBe(0);
   });
 
+  const paid = async () => (await counters()).filter(([key]) => key !== `search:all:${IP}`);
+
   it("counts chip searches per IP, apart from the smart search limits", async () => {
     await chipSearch("jazz");
-    expect(await counters()).toEqual([[`search:chip:${IP}`, 1]]);
+    expect(await paid()).toEqual([
+      [`search:chip:${IP}`, 1],
+      ["llm:daily", 1],
+    ]);
   });
 
   it("does not consume the limit on an embedding cache hit", async () => {
     await chipSearch("jazz");
     await chipSearch("jazz");
-    expect(await counters()).toEqual([[`search:chip:${IP}`, 1]]);
+    expect(await paid()).toEqual([
+      [`search:chip:${IP}`, 1],
+      ["llm:daily", 1],
+    ]);
+  });
+
+  it("uses keyword ranking, never labelled smart, once the daily allowance is spent", async () => {
+    const event = await seed({ area: "Lekki" });
+    await spendAllowanceFor(NOW);
+    const embed = vi.spyOn(fakeProvider, "embed");
+
+    const result = await chipSearch("salsa");
+
+    expect(embed).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ path: "fallback", notice: NOTICE });
+    expect(result.hits.map((found) => found.id)).toEqual([event.id]);
   });
 
   it("still serves a cached embedding once the limit is reached", async () => {
@@ -290,7 +423,7 @@ describe("skipLLM", () => {
     for (let i = 0; i < 60; i++) await hit(`search:chip:${IP}`, 60, 3600, NOW);
 
     expect((await chipSearch("")).path).toBe("smart");
-    expect(await counters()).toEqual([[`search:chip:${IP}`, 60]]);
+    expect(await paid()).toEqual([[`search:chip:${IP}`, 60]]);
   });
 
   it("does not embed an empty free text", async () => {

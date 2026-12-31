@@ -43,6 +43,7 @@ function truncate(reason: string): string {
 export async function groundedReasons(
   query: string,
   hits: EventHit[],
+  timeoutMs: number = LIMITS.llmTimeoutMs,
 ): Promise<Map<string, string>> {
   const top = hits.slice(0, HITS_EXPLAINED);
   if (!top.length) return new Map();
@@ -55,7 +56,7 @@ export async function groundedReasons(
         schema: replySchema,
         jsonSchema: replyJsonSchema,
       }),
-      LIMITS.llmTimeoutMs,
+      timeoutMs,
     );
     const ids = new Set(top.map((hit) => hit.id));
     return new Map(

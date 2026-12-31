@@ -257,4 +257,59 @@ describe("placeHold", () => {
       expect(await hold(tierId)).toEqual({ ok: false, reason: "event_unavailable" });
     },
   );
+
+  describe("daily ticket limits per address", () => {
+    const paidOut = (orderId: string) =>
+      db.update(orders).set({ status: "paid" }).where(eq(orders.id, orderId));
+
+    it("allows 10 free tickets a day, then refuses, while paid tickets still sell", async () => {
+      const free = await makeTier((await makeEvent()).id, { priceKobo: 0, capacity: 100 });
+      const paid = await newTier(100);
+      for (const quantity of [6, 4]) {
+        const result = await hold(free.id, { quantity });
+        if (!result.ok) throw new Error(result.reason);
+        await paidOut(result.orderId);
+      }
+
+      expect(await hold(free.id)).toEqual({ ok: false, reason: "daily_limit" });
+      expect((await hold(free.id, { ipHash: IP_B })).ok).toBe(true);
+      expect((await hold(paid.id)).ok).toBe(true);
+    });
+
+    it("counts free tickets from the last 24 hours only", async () => {
+      const free = await makeTier((await makeEvent()).id, { priceKobo: 0, capacity: 100 });
+      const start = new Date();
+      const first = await hold(free.id, { quantity: 10, now: start });
+      if (!first.ok) throw new Error(first.reason);
+      await paidOut(first.orderId);
+
+      const nextDay = new Date(start.getTime() + 24 * 60 * MINUTE_MS + 1);
+      expect(await hold(free.id, { now: new Date(start.getTime() + MINUTE_MS) })).toMatchObject({
+        reason: "daily_limit",
+      });
+      expect((await hold(free.id, { now: nextDay })).ok).toBe(true);
+    });
+
+    it("ignores failed and expired orders", async () => {
+      const free = await makeTier((await makeEvent()).id, { priceKobo: 0, capacity: 100 });
+      const result = await hold(free.id, { quantity: 10 });
+      if (!result.ok) throw new Error(result.reason);
+      await db.update(orders).set({ status: "failed" }).where(eq(orders.id, result.orderId));
+
+      expect((await hold(free.id, { quantity: 10 })).ok).toBe(true);
+    });
+
+    it("refuses a paid order that would take the address past 20 tickets a day", async () => {
+      const tier = await newTier(100);
+      for (const quantity of [10, 9]) {
+        const result = await hold(tier.id, { quantity });
+        if (!result.ok) throw new Error(result.reason);
+        await paidOut(result.orderId);
+      }
+
+      // Live holds count too: they are tickets on their way to being bought.
+      expect((await hold(tier.id)).ok).toBe(true);
+      expect(await hold(tier.id)).toEqual({ ok: false, reason: "daily_limit" });
+    });
+  });
 });

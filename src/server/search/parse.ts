@@ -101,7 +101,11 @@ function resolveWhen({ kind, weekday, from, to }: When, now: Date) {
 }
 
 /** Asks the model for filters. LLMError goes to the caller, who decides what to do. */
-export async function parseQuery(text: string, now: Date): Promise<SearchFilters> {
+export async function parseQuery(
+  text: string,
+  now: Date,
+  timeoutMs: number = LIMITS.llmTimeoutMs,
+): Promise<SearchFilters> {
   const reply = await withTimeout(
     getLLM().generateJson({
       system: systemPrompt(now),
@@ -109,7 +113,7 @@ export async function parseQuery(text: string, now: Date): Promise<SearchFilters
       schema: replySchema,
       jsonSchema: replyJsonSchema,
     }),
-    LIMITS.llmTimeoutMs,
+    timeoutMs,
   );
   const { from, to }: { from?: Date; to?: Date } = resolveWhen(reply.when, now);
 

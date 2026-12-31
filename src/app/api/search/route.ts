@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { ipHash } from "@/lib/hash";
 import { clientIp } from "@/lib/request";
+import { LimitError } from "@/server/errors";
 import { getViewer } from "@/server/sandbox";
 import { sanitizeFilters, type SearchFilters } from "@/server/search/filters";
 import { searchEvents } from "@/server/search/search";
@@ -38,12 +39,19 @@ export async function POST(req: NextRequest): Promise<Response> {
   const { query, filters } = body.data;
   const now = new Date();
 
-  const result = await searchEvents({
-    query,
-    ipHash: ipHash(clientIp(req)),
-    viewer: getViewer(req.cookies),
-    now,
-    skipLLM: filters && { filters: clientFilters(filters, now) },
-  });
-  return Response.json(result);
+  try {
+    const result = await searchEvents({
+      query,
+      ipHash: ipHash(clientIp(req)),
+      viewer: getViewer(req.cookies),
+      now,
+      skipLLM: filters && { filters: clientFilters(filters, now) },
+    });
+    return Response.json(result);
+  } catch (error) {
+    if (error instanceof LimitError) {
+      return Response.json({ error: "too_many_searches" }, { status: 429 });
+    }
+    throw error;
+  }
 }

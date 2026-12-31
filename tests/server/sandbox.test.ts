@@ -8,6 +8,7 @@ import { events, orders, organizers, sandboxes, ticketTiers, tickets } from "@/s
 import { LimitError } from "@/server/errors";
 import { fakeLLM, fakeProvider } from "@/server/llm/fake";
 import { runDaily } from "@/server/maintenance";
+import { hit } from "@/server/ratelimit";
 import {
   assertCanCreateEvent,
   createSandbox,
@@ -226,6 +227,16 @@ describe("createSandbox", () => {
     expect(await db.select().from(sandboxes)).toHaveLength(3);
     await expect(createSandbox("ip-b", NOW)).resolves.toBeDefined();
     await expect(createSandbox("ip-a", at(1))).resolves.toBeDefined();
+  });
+
+  it("refuses any sandbox once the site has made 100 today", async () => {
+    await seedCatalogue();
+    for (let i = 0; i < LIMITS.sandboxCreationsPerDay; i++) {
+      await hit("demo:daily", LIMITS.sandboxCreationsPerDay, 86_400, NOW);
+    }
+
+    await expect(createSandbox("ip-z", NOW)).rejects.toThrow("too many demo sandboxes today");
+    expect(await db.select().from(sandboxes)).toEqual([]);
   });
 
   it("is removed with everything in it by the daily job once expired", async () => {

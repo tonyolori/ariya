@@ -2,9 +2,11 @@ import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST } from "@/app/api/demo/route";
+import { LIMITS } from "@/lib/constants";
 import { ipHash } from "@/lib/hash";
 import { db } from "@/server/db/client";
 import { sandboxes } from "@/server/db/schema";
+import { hit } from "@/server/ratelimit";
 import { readSession } from "@/server/sandbox";
 import { makeEvent, makeTier, resetDb } from "../helpers/db";
 
@@ -71,5 +73,17 @@ describe("POST /api/demo", () => {
     expect(res.headers.get("location")).toBe("http://localhost:3000/demo?limited=1");
     expect(res.cookies.get("ariya_demo")).toBeUndefined();
     expect(await db.select().from(sandboxes)).toHaveLength(3);
+  });
+
+  it("sends a visitor to the day's limit message once the site has made its demos", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2029-12-01T10:00:00Z") });
+    for (let i = 0; i < LIMITS.sandboxCreationsPerDay; i++) {
+      await hit("demo:daily", LIMITS.sandboxCreationsPerDay, 86_400);
+    }
+
+    const res = await post();
+
+    expect(res.headers.get("location")).toBe("http://localhost:3000/demo?limited=today");
+    expect(await db.select().from(sandboxes)).toEqual([]);
   });
 });

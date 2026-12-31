@@ -133,6 +133,9 @@ export const orders = pgTable(
     paidAt: timestamptz("paid_at"),
     // What became of the ticket email; null until one has been attempted.
     emailStatus: emailStatus("email_status"),
+    // When the event started at the time of the hold, so a late payment can tell that it has
+    // since moved. Null on orders from before it was recorded.
+    eventStartsAt: timestamptz("event_starts_at"),
   },
   (table) => [
     check("orders_quantity_range", sql`${table.quantity} BETWEEN 1 AND 10`),
@@ -157,16 +160,21 @@ export const tickets = pgTable("tickets", {
   createdAt: createdAt(),
 });
 
-export const searchLogs = pgTable("search_logs", {
-  id: id(),
-  createdAt: createdAt(),
-  query: text("query").notNull(),
-  parsed: jsonb("parsed"),
-  path: searchPath("path").notNull(),
-  latencyMs: integer("latency_ms").notNull(),
-  resultIds: uuid("result_ids").array().notNull().default([]),
-  ipHash: text("ip_hash").notNull(),
-});
+export const searchLogs = pgTable(
+  "search_logs",
+  {
+    id: id(),
+    createdAt: createdAt(),
+    query: text("query").notNull(),
+    parsed: jsonb("parsed"),
+    path: searchPath("path").notNull(),
+    latencyMs: integer("latency_ms").notNull(),
+    resultIds: uuid("result_ids").array().notNull().default([]),
+    ipHash: text("ip_hash").notNull(),
+  },
+  // /insights reads a week at a time and the daily job purges by age.
+  (table) => [index("search_logs_created_at_idx").on(table.createdAt)],
+);
 
 export const rateCounters = pgTable(
   "rate_counters",

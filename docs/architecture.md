@@ -133,7 +133,7 @@ With neither free text nor an embedding, the candidates come back soonest first.
 
 **Caching.** Results are cached for 10 minutes under a hash of the normalised query, the Lagos date and the viewer's sandbox id, so one visitor's private events never appear in another visitor's cached results. Query embeddings are cached by text alone, so removing a chip reuses the embedding instead of paying for another.
 
-**Limits.** `src/server/ratelimit.ts` keeps fixed-window counters in `rate_counters` and increments with one `INSERT ... ON CONFLICT DO UPDATE ... RETURNING`, so concurrent callers can't both take the last place. Keys are `search:ip:<hash>` (20 per hour), `search:daily` (`SEARCH_DAILY_CAP`), and `search:chip:<hash>` (60 per hour, only for chip edits that need a new embedding).
+**Limits.** `src/server/ratelimit.ts` keeps fixed-window counters in `rate_counters` and increments with one `INSERT ... ON CONFLICT DO UPDATE ... RETURNING`, so concurrent callers can't both take the last place. Keys are `search:all:<hash>` (120 searches of any kind per hour, then 429), `search:ip:<hash>` (20 smart searches per hour), `search:chip:<hash>` (60 per hour, only for chip edits that need a new embedding), `llm:daily` (`LLM_DAILY_CAP` model calls per day, spent by every parse, embedding and reasons call a visitor can cause, publish included, through `src/server/llm/budget.ts`), `demo:ip:<hash>` and `demo:daily` (sandboxes: 3 per address per hour, 100 per day). Free and paid ticket limits per address (10 and 20 per 24 hours) are counted from `orders` inside the hold transaction, under the per-address lock.
 
 ## Checkout, payment and tickets
 

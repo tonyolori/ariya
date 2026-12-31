@@ -15,7 +15,7 @@ import { inkFor } from "@/lib/category-ink";
 import { LIMITS } from "@/lib/constants";
 import { cardDate } from "@/lib/display-date";
 import { formatNaira } from "@/lib/format";
-import { emailStatusLine, type EmailStatus } from "@/lib/order-status";
+import { emailStatusLine, SEED_TICKET_NOTE, type EmailStatus } from "@/lib/order-status";
 import { orderByReference, type OrderView } from "@/server/orders-view";
 
 export const metadata: Metadata = { title: "Your order", robots: { index: false } };
@@ -198,6 +198,9 @@ export default async function OrderPage({ params }: PageProps<"/orders/[referenc
                     <dd className="num truncate font-semibold">{order.reference}</dd>
                   </div>
                 </dl>
+                {order.event.isSeed && order.status === "paid" && (
+                  <p className="mt-4 text-sm text-pretty text-mute">{SEED_TICKET_NOTE}</p>
+                )}
                 {order.event.isDemo && (
                   <p className="mt-4 text-sm text-mute">
                     Demo event: only you can see it. It disappears with your sandbox after{" "}

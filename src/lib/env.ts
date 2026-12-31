@@ -3,6 +3,10 @@ import { z } from "zod";
 const secret = z.string().min(1);
 const cap = (fallback: number) => z.coerce.number().int().nonnegative().default(fallback);
 
+/** The HMAC keys: short ones are guessable, so production refuses them. */
+const HMAC_SECRETS = ["IP_HASH_SECRET", "QR_SECRET", "SESSION_SECRET", "CRON_SECRET"] as const;
+const MIN_PRODUCTION_SECRET_LENGTH = 32;
+
 const schema = z
   .object({
     DATABASE_URL: secret,
@@ -16,7 +20,10 @@ const schema = z
     PAYSTACK_SECRET_KEY: secret.optional(),
     EMAIL_PROVIDER: z.enum(["resend", "fake"]),
     RESEND_API_KEY: secret.optional(),
-    SEARCH_DAILY_CAP: cap(800),
+    PAYSTACK_ALLOW_LIVE: z.string().optional(),
+    // Model calls, not searches: one smart search is up to three. Set it from the provider's
+    // current free-tier allowance.
+    LLM_DAILY_CAP: cap(200),
     EMAIL_DAILY_CAP: cap(80),
     APP_URL: z.url({ protocol: /^https?$/ }),
     VERCEL_ENV: z.string().optional(),
@@ -42,6 +49,28 @@ const schema = z
           path: [provider],
           message: "fake providers are not allowed in production",
         });
+      }
+    }
+
+    // A live key would charge real cards; it takes a deliberate second variable.
+    const key = value.PAYSTACK_SECRET_KEY;
+    if (key && !key.startsWith("sk_test_") && value.PAYSTACK_ALLOW_LIVE !== "1") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["PAYSTACK_SECRET_KEY"],
+        message: "must be a test key (sk_test_...) unless PAYSTACK_ALLOW_LIVE=1",
+      });
+    }
+
+    if (value.VERCEL_ENV === "production") {
+      for (const name of HMAC_SECRETS) {
+        if (value[name].length < MIN_PRODUCTION_SECRET_LENGTH) {
+          ctx.addIssue({
+            code: "custom",
+            path: [name],
+            message: `must be at least ${MIN_PRODUCTION_SECRET_LENGTH} characters in production`,
+          });
+        }
       }
     }
   });

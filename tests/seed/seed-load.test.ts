@@ -9,7 +9,7 @@ import { fakeLLM, fakeProvider } from "@/server/llm/fake";
 import { SeedFile } from "@/server/seed-schema";
 import { runDaily } from "@/server/maintenance";
 import { loadSeed } from "../../scripts/seed";
-import { resetDb } from "../helpers/db";
+import { makeEvent, makeTier, resetDb } from "../helpers/db";
 
 const seed = SeedFile.parse(JSON.parse(readFileSync("seed/events.json", "utf8")));
 // 23:30 UTC is already the 3rd in Lagos.
@@ -151,6 +151,43 @@ describe("loadSeed", () => {
     const [reloaded] = await db.select().from(ticketTiers).where(eq(ticketTiers.id, tier.id));
     expect(reloaded.sold).toBe(Math.min(tier.capacity, tier.baselineSold + 2));
     expect(await db.select().from(orders)).toHaveLength(1);
+  });
+
+  it("retires seed events no longer in the file, keeping ones with live orders unpublished", async () => {
+    await loadSeed(NOW);
+    const renamed = await makeEvent({ slug: "rooftop-raggae-and-roots-evening", isSeed: true });
+    const bought = await makeEvent({ slug: "an-old-title", isSeed: true });
+    const visitorOwn = await makeEvent({ slug: "not-seed-at-all" });
+    const tier = await makeTier(bought.id);
+    await db.insert(orders).values({
+      tierId: tier.id,
+      eventId: bought.id,
+      quantity: 1,
+      amountKobo: tier.priceKobo,
+      buyerName: "Ada",
+      buyerEmail: "ada@example.com",
+      ipHash: "a".repeat(32),
+      status: "paid",
+      expiresAt: NOW,
+      paymentReference: "ariya-stale",
+    });
+
+    await loadSeed(NOW);
+
+    const left = new Map((await db.select().from(events)).map((row) => [row.id, row]));
+    expect(left.has(renamed.id)).toBe(false);
+    expect(left.get(bought.id)?.status).toBe("draft");
+    expect(left.get(visitorOwn.id)?.status).toBe("published");
+    expect(await db.select().from(orders)).toHaveLength(1);
+    expect([...left.values()].filter((row) => row.isSeed && row.status === "published")).toHaveLength(
+      seed.length,
+    );
+  });
+
+  it("spells the reggae evening right", () => {
+    const titles = seed.map((event) => event.title);
+    expect(titles).toContain("Rooftop Reggae and Roots Evening");
+    expect(titles.join(" ")).not.toMatch(/raggae/i);
   });
 
   it("writes nothing when the embeddings fail", async () => {
