@@ -9,6 +9,22 @@ export function maskEmail(email: string): string {
   return `${first}***${trimmed.slice(at)}`;
 }
 
+/** An email is sent within seconds of payment; one still unrecorded after this never went. */
+const EMAIL_SETTLE_MS = 5 * 60_000;
+
+/**
+ * The email outcome to show: an outcome never recorded (an interrupted request, or an order
+ * from before outcomes were kept) reads as not sent once the email had time to go.
+ */
+export function shownEmailStatus(
+  status: EmailStatus | null,
+  paidAt: Date | null,
+  now = new Date(),
+): EmailStatus | null {
+  if (status !== null || !paidAt) return status;
+  return now.getTime() - paidAt.getTime() >= EMAIL_SETTLE_MS ? "failed" : null;
+}
+
 const NOT_EMAILED = "We couldn't email your tickets this time. Keep this page, or open each ticket below.";
 
 /** What the order page says about the ticket email. Null while the outcome is not yet known. */

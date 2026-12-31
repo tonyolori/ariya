@@ -91,4 +91,81 @@ describe("rollForwardWeeks", () => {
   it("leaves a date already far enough ahead", () => {
     expect(rollForwardWeeks(wat(7, "12:00"), now, 1)).toEqual(wat(7, "12:00"));
   });
+
+  describe("next <weekday>", () => {
+    it("on a Friday, next Friday is a week away, not today", () => {
+      expect(lagosDayRange(wat(8, "10:00"), { weekday: 5, next: true })).toEqual(
+        range(wat(15), wat(16)),
+      );
+    });
+
+    it("on a Wednesday, next Friday is the Friday of the following week", () => {
+      expect(lagosDayRange(wat(6, "10:00"), { weekday: 5, next: true })).toEqual(
+        range(wat(15), wat(16)),
+      );
+    });
+
+    it("on a Sunday, next Monday is tomorrow, the start of the following week", () => {
+      expect(lagosDayRange(wat(10, "10:00"), { weekday: 1, next: true })).toEqual(
+        range(wat(11), wat(12)),
+      );
+    });
+
+    it("on a Saturday, next Sunday is eight days away", () => {
+      expect(lagosDayRange(wat(9, "10:00"), { weekday: 0, next: true })).toEqual(
+        range(wat(17), wat(18)),
+      );
+    });
+  });
+
+  describe("edges", () => {
+    it("ends are exclusive: the next Lagos midnight, never 23:59", () => {
+      const { to } = lagosDayRange(wat(8, "10:00"), "today");
+      expect(to).toEqual(new Date("2027-01-08T23:00:00Z"));
+      expect(lagosDayRange(wat(8, "10:00"), "tomorrow").from).toEqual(to);
+    });
+
+    it.each([
+      ["one millisecond before Lagos midnight", new Date("2027-01-08T22:59:59.999Z"), 8],
+      ["Lagos midnight exactly", new Date("2027-01-08T23:00:00Z"), 9],
+      ["one millisecond after", new Date("2027-01-08T23:00:00.001Z"), 9],
+    ])("today at %s is that Lagos day", (_label, now, day) => {
+      expect(lagosDayRange(now, "today").to).toEqual(wat(day + 1));
+    });
+
+    it("tonight asked after midnight Lagos time is the new day's evening", () => {
+      // 00:30 WAT Saturday, still Friday in UTC.
+      const now = new Date("2027-01-08T23:30:00Z");
+      expect(lagosDayRange(now, "tonight")).toEqual(range(wat(9, "18:00"), wat(10)));
+    });
+
+    it.each([
+      ["Thursday 23:59 WAT", new Date("2027-01-07T22:59:00Z"), wat(8, "18:00")],
+      ["Friday 00:00 WAT", wat(8), wat(8, "18:00")],
+      ["Friday 17:59 WAT", wat(8, "17:59"), wat(8, "18:00")],
+      ["Friday 18:00 WAT", wat(8, "18:00"), wat(8, "18:00")],
+    ])("this_weekend from %s starts Friday 18:00", (_label, now, from) => {
+      expect(lagosDayRange(now, "this_weekend")).toEqual(range(from, sundayEnd(10)));
+    });
+
+    it("this_weekend on Sunday just before Lagos midnight still ends that Sunday", () => {
+      const now = new Date("2027-01-10T22:59:00Z");
+      expect(lagosDayRange(now, "this_weekend")).toEqual(range(now, sundayEnd(10)));
+    });
+
+    it("this_weekend at Monday 00:00 WAT is the coming weekend", () => {
+      expect(lagosDayRange(wat(11), "this_weekend")).toEqual(range(wat(15, "18:00"), sundayEnd(17)));
+    });
+
+    it("next_weekend on a Saturday skips the weekend in progress", () => {
+      expect(lagosDayRange(wat(9, "12:00"), "next_weekend")).toEqual(
+        range(wat(15, "18:00"), sundayEnd(17)),
+      );
+    });
+
+    it("Saturday asked late on Friday in UTC but Saturday in Lagos is today", () => {
+      const now = new Date("2027-01-08T23:30:00Z"); // Sat 00:30 WAT
+      expect(lagosDayRange(now, { weekday: 6 })).toEqual(range(now, wat(10)));
+    });
+  });
 });

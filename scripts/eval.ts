@@ -13,8 +13,24 @@ const LINES_FILE = new URL("../evals/search.jsonl", import.meta.url);
 const RESULTS_DIR = new URL("../evals/results/", import.meta.url);
 /** Always the test database: the eval truncates every table first. */
 const EVAL_DATABASE_URL = "postgres://ariya:ariya@localhost:5432/ariya_test";
-/** Keeps a Gemini run (three model calls per query) under the free tier's per-minute limits. */
-const GEMINI_PAUSE_MS = 4_000;
+/** A query makes up to three model calls: parse, embed and reasons. */
+const MODEL_CALLS_PER_LINE = 3;
+/** Under the free tier's per-minute request limit, with room to spare. */
+const MAX_MODEL_CALLS_PER_MINUTE = 9;
+
+/** How long each line must take, start to finish, so a run stays under `maxPerMinute` calls. */
+export function lineSpacingMs(callsPerLine: number, maxPerMinute: number): number {
+  return Math.ceil((60_000 * callsPerLine) / maxPerMinute);
+}
+
+/**
+ * Why a run must fail, or null. With a real model a fallback means the run measured keyword
+ * search, not the model, so its numbers would mislead.
+ */
+export function runFailure(provider: string, fallbacks: number, total: number): string | null {
+  if (provider === "fake" || fallbacks === 0) return null;
+  return `${fallbacks} of ${total} queries fell back to keyword search under ${provider}, so this run does not measure the model. Check the API key, the provider's rate limits and LLM_DAILY_CAP, then run it again.`;
+}
 const TOP_K = 5;
 
 const instant = z.iso.datetime();
@@ -183,6 +199,7 @@ async function main(): Promise<void> {
         await loadSeed(new Date(line.now));
         seededFor = line.now;
       }
+      const lineStarted = Date.now();
       const result = await searchEvents({
         query: line.query,
         // One per line, so the per-visitor limit never turns the run into keyword search.
@@ -198,7 +215,11 @@ async function main(): Promise<void> {
         recall: recallAt5(line.relevantSlugs, slugs),
         rr: reciprocalRank(line.relevantSlugs, slugs),
       });
-      if (provider === "gemini") await new Promise((done) => setTimeout(done, GEMINI_PAUSE_MS));
+      if (provider === "gemini") {
+        const spacing = lineSpacingMs(MODEL_CALLS_PER_LINE, MAX_MODEL_CALLS_PER_MINUTE);
+        const wait = spacing - (Date.now() - lineStarted);
+        if (wait > 0) await new Promise((done) => setTimeout(done, wait));
+      }
     }
 
     const markdown = report(provider, outcomes, new Date());
@@ -206,6 +227,12 @@ async function main(): Promise<void> {
     writeFileSync(new URL("latest.md", RESULTS_DIR), markdown);
     console.log(markdown.split("\n## Lines")[0]);
     console.log("Wrote evals/results/latest.md");
+    const fallbacks = outcomes.filter((outcome) => outcome.path === "fallback").length;
+    const failure = runFailure(provider, fallbacks, outcomes.length);
+    if (failure) {
+      console.error(failure);
+      process.exitCode = 1;
+    }
   } finally {
     await db.$client.end();
   }

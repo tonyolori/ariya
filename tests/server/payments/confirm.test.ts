@@ -253,8 +253,24 @@ describe("confirmOrder", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
 
     expect(await confirmOrder(late.reference)).toEqual({ status: "paid_unfulfilled" });
-    expect((await orderFor(late.reference)).status).toBe("paid_unfulfilled");
+    expect(await orderFor(late.reference)).toMatchObject({
+      status: "paid_unfulfilled",
+      refundStatus: "failed",
+    });
     expect(log).toHaveBeenCalledWith(expect.stringContaining(late.reference), expect.any(Error));
+  });
+
+  it("records a refund it asked for, and none where none was due", async () => {
+    const tier = await newTier({ capacity: 1 });
+    const late = await hold(tier.id);
+    await expire(late.reference);
+    const winner = await hold(tier.id, 1, "10.0.0.2");
+
+    await confirmOrder(late.reference);
+    await confirmOrder(winner.reference);
+
+    expect((await orderFor(late.reference)).refundStatus).toBe("requested");
+    expect((await orderFor(winner.reference)).refundStatus).toBeNull();
   });
 
   it("failed verify → failed, no tickets", async () => {

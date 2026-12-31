@@ -13,3 +13,13 @@ export function paymentTestMode(config: PaymentConfig = env): boolean {
   if (config.PAYMENT_PROVIDER === "fake") return true;
   return config.PAYSTACK_SECRET_KEY?.startsWith("sk_test_") ?? false;
 }
+
+/**
+ * The same answer from the raw environment, for chrome that renders on every page, the
+ * prerendered ones included: reading `env` there would make one bad variable fail the build.
+ */
+export function paymentTestModeFromProcess(raw: NodeJS.ProcessEnv = process.env): boolean {
+  // Anything but Paystack is the fake, or a configuration that cannot take a payment at all.
+  if (raw.PAYMENT_PROVIDER?.trim() !== "paystack") return true;
+  return raw.PAYSTACK_SECRET_KEY?.trim().startsWith("sk_test_") ?? false;
+}

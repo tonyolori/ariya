@@ -8,7 +8,6 @@ import { Field } from "@/components/Field";
 import { PlusIcon } from "@/components/icons";
 import { SiteHeader } from "@/components/SiteHeader";
 import { LIMITS } from "@/lib/constants";
-import { timeLeft } from "@/lib/time-left";
 import { organizerEvents } from "@/server/organizer";
 import { getSession, type DemoSession } from "@/server/sandbox";
 
@@ -79,9 +78,9 @@ async function Dashboard({ session }: { session: DemoSession }) {
         <div className="page flex flex-wrap items-end justify-between gap-x-10 gap-y-6 pt-8 pb-8 md:pt-10 md:pb-10">
           <div>
             <h1 className={heading}>Your events</h1>
-            <p className="mt-2 max-w-[60ch] text-md text-porcelain-2">
-              Only you can see these, and your sandbox is deleted in {timeLeft(session.expiresAt)}.
-              The two copied events come with made-up guests, some already checked in.
+            <p className="mt-2 max-w-[60ch] text-md text-pretty text-porcelain-2">
+              Only you can see these. The two copied events come with made-up guests who have
+              bought tickets; their doors haven&rsquo;t opened yet, so nobody is checked in.
             </p>
           </div>
           <Link href="/organizer/events/new" className={buttonClass("primary", "lg")}>

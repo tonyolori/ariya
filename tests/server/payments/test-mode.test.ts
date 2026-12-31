@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { paymentTestMode, TEST_CARD } from "@/server/payments/test-mode";
+import {
+  paymentTestMode,
+  paymentTestModeFromProcess,
+  TEST_CARD,
+} from "@/server/payments/test-mode";
 
 describe("paymentTestMode", () => {
   it.each([
@@ -15,6 +19,18 @@ describe("paymentTestMode", () => {
   it("reads the environment by default", () => {
     // vitest.config.ts sets PAYMENT_PROVIDER=fake.
     expect(paymentTestMode()).toBe(true);
+  });
+});
+
+describe("paymentTestModeFromProcess", () => {
+  it.each([
+    [{ PAYMENT_PROVIDER: "fake" }, true],
+    [{}, true],
+    [{ PAYMENT_PROVIDER: "paystack", PAYSTACK_SECRET_KEY: "sk_test_abc" }, true],
+    [{ PAYMENT_PROVIDER: "paystack", PAYSTACK_SECRET_KEY: "sk_live_abc" }, false],
+    [{ PAYMENT_PROVIDER: "paystack" }, false],
+  ])("%j -> %s, without parsing the environment", (raw, expected) => {
+    expect(paymentTestModeFromProcess(raw as NodeJS.ProcessEnv)).toBe(expected);
   });
 });
 

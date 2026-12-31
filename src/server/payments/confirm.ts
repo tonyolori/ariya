@@ -56,11 +56,19 @@ export async function confirmOrder(
 
   // After commit, and only from the call that settled the order as money to give back.
   if (refundDue) {
+    let refund: "requested" | "failed" = "requested";
     try {
       await provider.refund(reference);
     } catch (error) {
+      refund = "failed";
       console.error(`Refund failed for order ${reference}`, error);
     }
+    // Recorded so the order page never claims a refund that was not started.
+    await db
+      .update(orders)
+      .set({ refundStatus: refund })
+      .where(eq(orders.paymentReference, reference))
+      .catch((error: unknown) => console.error(`Could not record refund for ${reference}`, error));
   }
   // After commit too, so email can neither hold row locks nor undo the purchase.
   if (newlyPaid && result.status === "paid") {

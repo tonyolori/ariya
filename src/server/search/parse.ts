@@ -27,6 +27,8 @@ const replySchema = z.object({
     .object({
       kind: z.string().default("none").meta({ enum: WHEN_KINDS }),
       weekday: z.number().optional().meta({ type: "integer", minimum: 0, maximum: 6 }),
+      // "next Friday": that day in the following week, not the coming one.
+      next: z.boolean().optional(),
       from: z.string().optional().meta({ format: "date" }),
       to: z.string().optional().meta({ format: "date" }),
     })
@@ -63,7 +65,7 @@ Today in Lagos is ${lagosWeekday.format(now)}, ${lagosToday.format(now)}.
 Allowed areas: ${AREAS.join(", ")}.
 Allowed categories: ${CATEGORIES.join(", ")}.
 Fill in only what the query asks for.
-- when.kind: today, tonight, tomorrow, this_weekend, next_weekend; weekday for a named day, with weekday 0 (Sunday) to 6 (Saturday); range for calendar dates, with from and to as YYYY-MM-DD, both inclusive; otherwise none.
+- when.kind: today, tonight, tomorrow, this_weekend, next_weekend; weekday for a named day, with weekday 0 (Sunday) to 6 (Saturday), and next true only when they say "next" before the day ("next Friday"); range for calendar dates, with from and to as YYYY-MM-DD, both inclusive; otherwise none.
 - areas and categories: only values from the lists above.
 - maxPriceNaira: the most the person will pay. All prices are in Naira, and "5k" means 5000.
 - freeOnly: true only if they want free events.
@@ -76,7 +78,7 @@ function startOfDay(day: string | undefined): Date | undefined {
   return parsed.success ? new Date(`${parsed.data}T00:00:00+01:00`) : undefined;
 }
 
-function resolveWhen({ kind, weekday, from, to }: When, now: Date) {
+function resolveWhen({ kind, weekday, next, from, to }: When, now: Date) {
   switch (kind) {
     case "today":
     case "tonight":
@@ -86,7 +88,9 @@ function resolveWhen({ kind, weekday, from, to }: When, now: Date) {
       return lagosDayRange(now, kind);
     case "weekday": {
       const spec = z.int().min(0).max(6).safeParse(weekday);
-      return spec.success ? lagosDayRange(now, { weekday: spec.data } as DaySpec) : {};
+      return spec.success
+        ? lagosDayRange(now, { weekday: spec.data, next: next === true } as DaySpec)
+        : {};
     }
     case "range": {
       let first = startOfDay(from);
@@ -166,7 +170,7 @@ function toDaySpec(match: string): DaySpec {
   const last = phrase[phrase.length - 1];
   if (last === "weekend") return phrase[0] === "next" ? "next_weekend" : "this_weekend";
   const weekday = WEEKDAYS.indexOf(last);
-  return (weekday < 0 ? last : { weekday }) as DaySpec;
+  return (weekday < 0 ? last : { weekday, next: phrase[0] === "next" }) as DaySpec;
 }
 
 /** Reads the obvious filters with no model, for when it cannot be used. */

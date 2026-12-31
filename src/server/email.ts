@@ -77,8 +77,16 @@ const HTML_ENTITIES: Record<string, string> = {
 
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => HTML_ENTITIES[char]);
 
-/** Typed text must not add lines of its own to a subject or a plain-text body. */
-const oneLine = (value: string) => value.replace(/[\s\p{Cc}]+/gu, " ").trim();
+/**
+ * Typed text must not add lines of its own to a subject or a plain-text body, nor hide
+ * direction overrides and other invisible format characters in it. The zero-width joiner stays:
+ * emoji such as 👩🏾‍💻 are built with it.
+ */
+const oneLine = (value: string) =>
+  value
+    .replace(/(?!\u200D)\p{Cf}/gu, "")
+    .replace(/[\s\p{Cc}]+/gu, " ")
+    .trim();
 
 function ticketMail(input: TicketEmailInput): Mail {
   // Cut by code point, so the limit never leaves half a character behind.

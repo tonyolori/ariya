@@ -115,6 +115,17 @@ describe("sendTicketEmail", () => {
     expect(mail.text).toContain("Ada Pay here");
   });
 
+  it("strips invisible format characters from the name, keeping emoji joiners", async () => {
+    const coder = "\u{1F469}\u{1F3FE}\u200D\u{1F4BB}";
+    await sendTicketEmail(
+      input({ buyerName: `Ada\u202E\u2066 Obi\u200B\uFEFF\u00AD ${coder}` }),
+    );
+
+    const [mail] = fakeEmail.sent;
+    expect(mail.text).toContain(`Hi Ada Obi ${coder},`);
+    expect(mail.html + mail.text).not.toMatch(/[\u202E\u2066\u200B\uFEFF\u00AD]/u);
+  });
+
   it("a per-IP refusal does not spend the global cap", async () => {
     for (let i = 0; i < 3; i++) expect(await sendTicketEmail(input())).toBe("sent");
 

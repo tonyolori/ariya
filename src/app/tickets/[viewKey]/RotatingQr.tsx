@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import QRCode from "qrcode";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { drawTicket, type TicketPicture } from "@/app/tickets/[viewKey]/ticket-png";
-import { Button } from "@/components/Button";
+import { Button, buttonClass } from "@/components/Button";
 import { DownloadIcon } from "@/components/icons";
+import { qrValidUntil } from "@/lib/qr-clock";
 import { QR_OPTIONS } from "@/lib/qr-options";
 
 type Qr = { token: string; dataUrl: string };
@@ -14,16 +16,21 @@ type Qr = { token: string; dataUrl: string };
 const SETTLE_MS = 250;
 const RETRY_MS = 5000;
 
+/** `stale`: a refresh failed but the code still gets in. `expired`: it no longer does. */
+type Freshness = "fresh" | "stale" | "expired";
+
 /**
- * The ticket's QR, fetched again each time its 30-second window turns. The box has a fixed size,
- * so a new code never moves the page. Also offers the ticket as a PNG.
+ * The ticket's QR, fetched again each time its 30-second window turns and whenever the page
+ * comes back into view. The box has a fixed size, so a new code never moves the page. Also
+ * offers the ticket as a PNG.
  */
 export function RotatingQr({
   viewKey,
   initial,
-  checkedIn,
+  checkedIn: checkedInAtLoad,
   picture,
   scanCode = false,
+  scannerHref,
 }: {
   viewKey: string;
   initial: Qr & { refreshInMs: number };
@@ -31,42 +38,77 @@ export function RotatingQr({
   picture: Omit<TicketPicture, "qrDataUrl" | "url" | "checkedIn">;
   /** A demo ticket: offer the QR's text, so the visitor can paste it into their own scanner. */
   scanCode?: boolean;
+  /** A demo ticket's own door scanner, one tap away. */
+  scannerHref?: string;
 }) {
-  const [qr, setQr] = useState<Qr>(initial);
-  const [stale, setStale] = useState(false);
+  const [qr, setQr] = useState<Qr>({ token: initial.token, dataUrl: initial.dataUrl });
+  const [checkedIn, setCheckedIn] = useState(checkedInAtLoad);
+  const [freshness, setFreshness] = useState<Freshness>("fresh");
   const [saving, setSaving] = useState(false);
-  const [copied, setCopied] = useState<"yes" | "failed" | null>(null);
+  const [saveFailed, setSaveFailed] = useState(false);
+  // Keyed by the token it copied, so "Copied" never outlives the code it describes.
+  const [copied, setCopied] = useState<{ token: string; ok: boolean } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const validUntil = useRef(0);
+  const used = useRef(checkedInAtLoad);
+
+  /** Fetches the current code now; the Retry button calls it too. Set by the effect below. */
+  const refresh = useRef<() => Promise<void>>(async () => {});
 
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
     let stopped = false;
 
-    async function refresh() {
+    async function load() {
+      clearTimeout(timer.current);
+      if (used.current || stopped) return;
       try {
         const response = await fetch(`/api/tickets/${encodeURIComponent(viewKey)}/qr`, { cache: "no-store" });
         if (!response.ok) throw new Error(`QR answered ${response.status}`);
-        const { token, refreshInMs } = (await response.json()) as { token: string; refreshInMs: number };
-        const dataUrl = await QRCode.toDataURL(token, QR_OPTIONS);
+        const body = (await response.json()) as { token: string; refreshInMs: number; checkedIn?: boolean };
         if (stopped) return;
-        setQr({ token, dataUrl });
-        setStale(false);
-        timer = setTimeout(refresh, refreshInMs + SETTLE_MS);
+        // Scanned at the door since the page opened: show it as used and stop rotating.
+        if (body.checkedIn) {
+          used.current = true;
+          setCheckedIn(true);
+          setFreshness("fresh");
+          return;
+        }
+        const dataUrl = await QRCode.toDataURL(body.token, QR_OPTIONS);
+        if (stopped) return;
+        validUntil.current = qrValidUntil(Date.now(), body.refreshInMs);
+        setQr({ token: body.token, dataUrl });
+        setFreshness("fresh");
+        timer.current = setTimeout(load, body.refreshInMs + SETTLE_MS);
       } catch {
         if (stopped) return;
-        setStale(true);
-        timer = setTimeout(refresh, RETRY_MS);
+        setFreshness(Date.now() < validUntil.current ? "stale" : "expired");
+        timer.current = setTimeout(load, RETRY_MS);
       }
     }
 
-    timer = setTimeout(refresh, initial.refreshInMs + SETTLE_MS);
+    refresh.current = load;
+    validUntil.current = qrValidUntil(Date.now(), initial.refreshInMs);
+    timer.current = setTimeout(load, initial.refreshInMs + SETTLE_MS);
+    // A phone that slept or a page restored from the back cache has been holding an old code.
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) void load();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("pageshow", onPageShow);
     return () => {
       stopped = true;
-      clearTimeout(timer);
+      clearTimeout(timer.current);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("pageshow", onPageShow);
     };
   }, [viewKey, initial.refreshInMs]);
 
   async function download() {
     setSaving(true);
+    setSaveFailed(false);
     try {
       const fontFamily = getComputedStyle(document.body).fontFamily;
       await document.fonts.ready;
@@ -79,6 +121,8 @@ export function RotatingQr({
       link.download = `ariya-ticket-${picture.code}.png`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    } catch {
+      setSaveFailed(true);
     } finally {
       setSaving(false);
     }
@@ -87,11 +131,14 @@ export function RotatingQr({
   async function copyScanCode() {
     try {
       await navigator.clipboard.writeText(qr.token);
-      setCopied("yes");
+      setCopied({ token: qr.token, ok: true });
     } catch {
-      setCopied("failed");
+      setCopied({ token: qr.token, ok: false });
     }
   }
+
+  const expired = freshness === "expired" && !checkedIn;
+  const copiedNow = copied?.token === qr.token ? copied : null;
 
   return (
     <div className="flex flex-col items-center">
@@ -101,12 +148,20 @@ export function RotatingQr({
           src={qr.dataUrl}
           width={224}
           height={224}
-          alt={checkedIn ? "QR code for a ticket that has been used" : "QR code to scan at the door"}
-          className={`size-full [image-rendering:pixelated] ${checkedIn ? "opacity-20" : ""}`}
+          alt={
+            checkedIn
+              ? "QR code for a ticket that has been used"
+              : expired
+                ? "Expired QR code, waiting for a new one"
+                : "QR code to scan at the door"
+          }
+          className={`size-full [image-rendering:pixelated] ${checkedIn || expired ? "opacity-20" : ""}`}
         />
-        {checkedIn && (
+        {(checkedIn || expired) && (
           <span className="absolute inset-0 grid place-items-center">
-            <span className="rounded-pill bg-night px-3 py-1 text-sm font-bold text-porcelain">Used</span>
+            <span className="rounded-pill bg-night px-3 py-1 text-sm font-bold text-porcelain">
+              {checkedIn ? "Used" : "Expired"}
+            </span>
           </span>
         )}
       </div>
@@ -114,33 +169,53 @@ export function RotatingQr({
         <span className="sr-only">Ticket code: </span>
         {picture.code}
       </p>
-      <p className="mt-1.5 min-h-10 text-center text-sm text-mute" aria-live="polite">
-        {stale
-          ? "Can't refresh the code right now. Trying again…"
-          : checkedIn
-            ? "This ticket has been scanned in."
-            : "The code changes every 30 seconds, so a screenshot won't get you in."}
+      <p className="mt-1.5 min-h-10 max-w-[19rem] text-center text-sm text-pretty text-mute" aria-live="polite">
+        {checkedIn
+          ? "This ticket has been scanned in."
+          : expired
+            ? "This code has expired and we can't reach Ariya for a new one. Check your connection."
+            : freshness === "stale"
+              ? "Can't refresh the code right now. Trying again…"
+              : "The code changes every 30 seconds, so a screenshot won't get you in."}
       </p>
-      <Button variant="outline" className="mt-4" onClick={download} disabled={saving}>
-        <DownloadIcon size={16} />
-        {saving ? "Saving…" : "Save ticket image"}
-      </Button>
-      <p className="mt-2 max-w-[18rem] text-center text-xs text-mute">
-        The image keeps your ticket code and this page&rsquo;s link, so you can open it again at the door.
-      </p>
+      {expired && (
+        <Button variant="outline" className="mt-3" onClick={() => void refresh.current()}>
+          Try again
+        </Button>
+      )}
+      {!checkedIn && (
+        <>
+          <Button variant="outline" className="mt-4" onClick={download} disabled={saving}>
+            <DownloadIcon size={16} />
+            {saving ? "Saving…" : "Save ticket image"}
+          </Button>
+          <p className="mt-2 max-w-[18rem] text-center text-xs text-pretty text-mute" role={saveFailed ? "alert" : undefined}>
+            {saveFailed
+              ? "Couldn't save the image on this device. Keep this page's link instead: it always opens your live ticket."
+              : "The image keeps your ticket code and this page\u2019s link, so you can open it again at the door."}
+          </p>
+        </>
+      )}
       {scanCode && !checkedIn && (
         <div className="mt-5 flex w-full flex-col items-center border-t border-line pt-4">
-          <Button variant="quiet" onClick={copyScanCode}>
-            Copy scan code
-          </Button>
-          <p className="mt-1.5 max-w-[19rem] text-center text-xs text-mute" aria-live="polite">
-            {copied === "yes"
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+            <Button variant="quiet" onClick={copyScanCode}>
+              Copy scan code
+            </Button>
+            {scannerHref && (
+              <Link href={scannerHref} className={buttonClass("quiet")}>
+                Open your door scanner
+              </Link>
+            )}
+          </div>
+          <p className="mt-1.5 max-w-[19rem] text-center text-xs text-pretty text-mute" aria-live="polite">
+            {copiedNow?.ok
               ? "Copied. Paste it into your door scanner within a minute."
-              : copied === "failed"
-                ? "Couldn't copy here. Select the code below and copy it."
-                : "Testing your door scanner without a camera? Paste this code into it."}
+              : copiedNow
+                ? "Couldn't copy here. Select the scan code below and copy it."
+                : "Testing your door scanner without a camera? Paste this scan code into it."}
           </p>
-          {copied === "failed" && (
+          {copiedNow && !copiedNow.ok && (
             <input
               readOnly
               value={qr.token}

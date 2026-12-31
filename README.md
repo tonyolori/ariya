@@ -136,6 +136,8 @@ The scanner page works with a phone camera or, for a laptop demo, a pasted scan 
 | MRR | 0.68 |
 | Fallbacks | 0 of 40 |
 
+A Gemini run paces itself to at most 9 model calls a minute (a query is up to three, so about 20 seconds a query and 14 minutes for the set), and exits with an error if any query fell back to keyword search, since such a run would not be measuring the model.
+
 **Gemini numbers** come from the `Search eval` workflow (`.github/workflows/eval.yml`), which runs weekly and on demand once the `GEMINI_API_KEY` repository secret is set, and uploads its summary as an artifact. It has not run yet, so there are no Gemini figures here.
 
 ## Tests
@@ -148,7 +150,7 @@ The scanner page works with a phone camera or, for a laptop demo, a pasted scan 
 
 These are deliberate trade-offs or known gaps, stated plainly.
 
-- **Refunds are asked for once.** When an order ends `paid_unfulfilled` (the payment was confirmed after the hold lapsed and the tier had sold out), or a verified amount doesn't match what was held, the Paystack refund is requested once, after commit. If that request fails it is only logged. The order page doesn't know: a `paid_unfulfilled` order still says "Your payment is being refunded.", and a mismatched one says that if you were charged anyway, the payment is refunded. A production version would write the refund to an outbox table in the same transaction and have a retrying job send it and record the result.
+- **Refunds are asked for once.** When an order ends `paid_unfulfilled` (the payment was confirmed after the hold lapsed, and the tier had sold out or the event had started, been unpublished or moved date), or a verified amount doesn't match what was held, the Paystack refund is requested once, after commit, and the outcome is stored on the order (`refund_status`). If Paystack refuses the request, the order page says the refund couldn't be started automatically: in test mode that no real money moved, otherwise to contact Paystack support at paystack.com/help with the order reference. Ariya has no support inbox of its own. A production version would write the refund to an outbox table in the same transaction and have a retrying job send it.
 - **Confirmation email is sent once,** with an 8 second timeout and no retry. The outcome is stored on the order. The order page shows the tickets whatever happened to the email.
 - **The vector and full-text indexes aren't used yet.** The HNSW (pgvector) and GIN indexes exist, but the hybrid query ranks inside a CTE of pre-filtered candidates, so at seed scale the planner doesn't use them. That is fine for hundreds of events. A production version would restructure the query, for example an index-ordered nearest-neighbour subquery per ranking, before the catalogue grew.
 - **Sandboxes expire after 24 hours, and there is no public sign-up.** That is by design: anything strangers publish publicly would need moderation, so the public catalogue is seed data only and every visitor's events stay private to them.

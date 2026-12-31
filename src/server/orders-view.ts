@@ -7,6 +7,7 @@ import { db } from "@/server/db/client";
 import { events, orders, ticketTiers, tickets } from "@/server/db/schema";
 
 type EventPlace = {
+  id: string;
   title: string;
   slug: string;
   category: string;
@@ -28,6 +29,9 @@ export type OrderView = {
   buyerName: string;
   buyerEmail: string;
   emailStatus: EmailStatus | null;
+  /** Null when no refund was due, or on orders from before it was recorded. */
+  refundStatus: "requested" | "failed" | null;
+  paidAt: Date | null;
   tierName: string;
   event: EventPlace;
   /** In issue order; empty unless the order is paid. */
@@ -45,6 +49,7 @@ export type TicketView = {
 };
 
 const eventColumns = {
+  id: events.id,
   title: events.title,
   slug: events.slug,
   category: events.category,
@@ -69,7 +74,14 @@ export function ticketCode(ticketId: string): string {
   return `ARY-${hex.slice(0, 4)}-${hex.slice(4)}`;
 }
 
-export async function orderByReference(reference: string): Promise<OrderView | null> {
+/**
+ * The order as its buyer should read it. A pending order past its hold reads as expired, since
+ * the daily job may not have marked it yet: "Confirming your payment" would never end.
+ */
+export async function orderByReference(
+  reference: string,
+  now = new Date(),
+): Promise<OrderView | null> {
   const [row] = await db
     .select({
       orderId: orders.id,
@@ -80,6 +92,9 @@ export async function orderByReference(reference: string): Promise<OrderView | n
       buyerName: orders.buyerName,
       buyerEmail: orders.buyerEmail,
       emailStatus: orders.emailStatus,
+      refundStatus: orders.refundStatus,
+      paidAt: orders.paidAt,
+      expiresAt: orders.expiresAt,
       tierName: ticketTiers.name,
       event: eventColumns,
     })
@@ -97,14 +112,17 @@ export async function orderByReference(reference: string): Promise<OrderView | n
           .where(eq(tickets.orderId, row.orderId))
           .orderBy(asc(tickets.createdAt), asc(tickets.id))
       : [];
+  const lapsed = row.status === "pending" && row.expiresAt <= now;
   return {
     reference: row.reference,
-    status: row.status,
+    status: lapsed ? "expired" : row.status,
     quantity: row.quantity,
     amountKobo: row.amountKobo,
     buyerName: row.buyerName,
     buyerEmail: row.buyerEmail,
     emailStatus: row.emailStatus,
+    refundStatus: row.refundStatus,
+    paidAt: row.paidAt,
     tierName: row.tierName,
     event: toPlace(row.event),
     ticketViewKeys: issued.map((ticket) => ticket.viewKey),

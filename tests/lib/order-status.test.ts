@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { emailStatusLine, maskEmail } from "@/lib/order-status";
+import { emailStatusLine, maskEmail, shownEmailStatus } from "@/lib/order-status";
 
 describe("maskEmail", () => {
   it.each([
@@ -35,5 +35,23 @@ describe("emailStatusLine", () => {
 
   it("says nothing while the outcome is unknown", () => {
     expect(emailStatusLine(null, email)).toBeNull();
+  });
+});
+
+describe("shownEmailStatus", () => {
+  const paidAt = new Date("2030-01-01T12:00:00Z");
+  const after = (minutes: number) => new Date(paidAt.getTime() + minutes * 60_000);
+
+  it("keeps a recorded outcome", () => {
+    expect(shownEmailStatus("sent", paidAt, after(60))).toBe("sent");
+  });
+
+  it("waits a few minutes for an unrecorded outcome, then reads it as not sent", () => {
+    expect(shownEmailStatus(null, paidAt, after(4))).toBeNull();
+    expect(shownEmailStatus(null, paidAt, after(5))).toBe("failed");
+  });
+
+  it("has nothing to say for an order that was never paid", () => {
+    expect(shownEmailStatus(null, null, after(60))).toBeNull();
   });
 });

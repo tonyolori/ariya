@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { recallAt5, reciprocalRank, scoreParse } from "../../scripts/eval";
+import {
+  lineSpacingMs,
+  recallAt5,
+  reciprocalRank,
+  runFailure,
+  scoreParse,
+} from "../../scripts/eval";
 
 const none = { areas: [], categories: [], freeOnly: false, freeText: "" };
 
@@ -36,5 +42,17 @@ describe("eval metrics", () => {
     expect(reciprocalRank(["b", "c"], ["a", "c", "b"])).toBe(0.5);
     expect(reciprocalRank(["a"], ["a"])).toBe(1);
     expect(reciprocalRank(["a"], ["b", "c"])).toBe(0);
+  });
+});
+
+describe("eval pacing and failure", () => {
+  it("spaces lines of three calls 20 s apart to stay at 9 calls a minute", () => {
+    expect(lineSpacingMs(3, 9)).toBe(20_000);
+  });
+
+  it("fails a real-model run with any fallback, and names what to check", () => {
+    expect(runFailure("gemini", 0, 40)).toBeNull();
+    expect(runFailure("fake", 5, 40)).toBeNull();
+    expect(runFailure("gemini", 2, 40)).toMatch(/2 of 40 queries fell back.*LLM_DAILY_CAP/);
   });
 });

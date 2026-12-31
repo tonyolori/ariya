@@ -42,6 +42,14 @@ describe("orderByReference", () => {
     });
   });
 
+  it("reads a pending order whose hold has lapsed as expired", async () => {
+    const { reference } = await hold();
+    const later = new Date(Date.now() + 11 * 60_000);
+
+    expect(await orderByReference(reference, later)).toMatchObject({ status: "expired" });
+    expect(await orderByReference(reference)).toMatchObject({ status: "pending" });
+  });
+
   it("lists every ticket of a paid order, with the email outcome", async () => {
     const { reference } = await hold();
     await confirmOrder(reference);

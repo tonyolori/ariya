@@ -210,7 +210,7 @@ Each ticket has a random id and a separate random `view_key` for its page link. 
 
 ## Demo sandboxes
 
-There is no public organizer sign-up. `POST /api/demo` creates a sandbox row, a demo organizer and private copies of two seed events with made-up sales and check-ins, then sets an `httpOnly` cookie holding `{sandboxId, organizerId, expiresAt}` signed with HMAC-SHA256 (`SESSION_SECRET`). An address can start 3 sandboxes an hour, and a sandbox can publish 10 events a day.
+There is no public organizer sign-up. `POST /api/demo` creates a sandbox row, a demo organizer and private copies of two seed events with made-up sales (nobody checked in yet: the copies are still to come), then sets an `httpOnly` cookie holding `{sandboxId, organizerId, expiresAt}` signed with HMAC-SHA256 (`SESSION_SECRET`). An address can start 3 sandboxes an hour, the whole site 100 a day, and a sandbox can publish 10 events a day.
 
 Isolation is enforced in the queries, not the UI: browse and search filter with `visibleEventsWhere(viewer)`, checkout refuses a tier whose event the viewer can't see, the scanner and the organizer pages check ownership, and the search cache key includes the sandbox id. Deleting a sandbox cascades to its organizer, events, tiers, orders and tickets. Sandbox events never send email, because their titles are visitors' own text.
 

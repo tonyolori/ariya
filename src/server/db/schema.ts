@@ -35,6 +35,8 @@ export const emailStatus = pgEnum("email_status", [
   "skipped_demo",
 ]);
 export const searchPath = pgEnum("search_path", ["smart", "fallback"]);
+/** What became of a refund request: `failed` means it was never accepted and needs a person. */
+export const refundStatus = pgEnum("refund_status", ["requested", "failed"]);
 
 export const sandboxes = pgTable("sandboxes", {
   id: id(),
@@ -136,29 +138,40 @@ export const orders = pgTable(
     // When the event started at the time of the hold, so a late payment can tell that it has
     // since moved. Null on orders from before it was recorded.
     eventStartsAt: timestamptz("event_starts_at"),
+    // Set once a refund has been asked for; null when none was due, or on older orders.
+    refundStatus: refundStatus("refund_status"),
   },
   (table) => [
     check("orders_quantity_range", sql`${table.quantity} BETWEEN 1 AND 10`),
+    index("orders_event_id_idx").on(table.eventId),
     index("orders_tier_status_expires_idx").on(table.tierId, table.status, table.expiresAt),
     index("orders_ip_status_expires_idx").on(table.ipHash, table.status, table.expiresAt),
   ],
 );
 
-export const tickets = pgTable("tickets", {
-  id: id(),
-  orderId: uuid("order_id")
-    .notNull()
-    .references(() => orders.id, { onDelete: "cascade" }),
-  eventId: uuid("event_id")
-    .notNull()
-    .references(() => events.id, { onDelete: "cascade" }),
-  tierId: uuid("tier_id")
-    .notNull()
-    .references(() => ticketTiers.id, { onDelete: "cascade" }),
-  viewKey: text("view_key").notNull().unique(),
-  checkedInAt: timestamptz("checked_in_at"),
-  createdAt: createdAt(),
-});
+export const tickets = pgTable(
+  "tickets",
+  {
+    id: id(),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    tierId: uuid("tier_id")
+      .notNull()
+      .references(() => ticketTiers.id, { onDelete: "cascade" }),
+    viewKey: text("view_key").notNull().unique(),
+    checkedInAt: timestamptz("checked_in_at"),
+    createdAt: createdAt(),
+  },
+  // Cascading deletes and the door count look tickets up by these.
+  (table) => [
+    index("tickets_order_id_idx").on(table.orderId),
+    index("tickets_event_id_idx").on(table.eventId),
+  ],
+);
 
 export const searchLogs = pgTable(
   "search_logs",

@@ -123,15 +123,16 @@ describe("createSandbox", () => {
           expect([1, 2]).toContain(order.quantity);
           expect(order.amountKobo).toBe(tier.priceKobo * order.quantity);
           expect(order.paidAt).toEqual(NOW);
+          // Never emailed, and the order page says so rather than "still on its way".
+          expect(order.emailStatus).toBe("skipped_demo");
           expect(order.paymentReference).toMatch(/^ariya-[0-9a-f]{24}$/);
           const issued = await db.select().from(tickets).where(eq(tickets.orderId, order.id));
           expect(issued).toHaveLength(order.quantity);
         }
         const issued = await db.select().from(tickets).where(eq(tickets.tierId, tier.id));
         expect(issued).toHaveLength(tier.sold);
-        expect(issued.filter((ticket) => ticket.checkedInAt)).toHaveLength(
-          Math.round(tier.sold * 0.4),
-        );
+        // The event is still to come, so nobody has been let in yet.
+        expect(issued.filter((ticket) => ticket.checkedInAt)).toEqual([]);
       }
     }
 
@@ -333,13 +334,17 @@ describe("event creation", () => {
     await seedCatalogue();
     const { sandboxId } = await createSandbox("ip-a", NOW);
 
+    // One fixed instant, so the run cannot straddle UTC midnight and land in two windows.
+    const today = new Date();
     // The two copies made with the sandbox do not count.
     for (let i = 0; i < LIMITS.eventCreationsPerSandboxPerDay; i++) {
-      await createSandboxEvent({ sandboxId }, input());
+      await createSandboxEvent({ sandboxId }, input(), today);
     }
 
-    await expect(createSandboxEvent({ sandboxId }, input())).rejects.toThrow(LimitError);
-    await expect(assertCanCreateEvent(sandboxId)).rejects.toThrow(LimitError);
+    await expect(createSandboxEvent({ sandboxId }, input(), today)).rejects.toThrow(LimitError);
+    await expect(assertCanCreateEvent(sandboxId, today)).rejects.toThrow(LimitError);
+    // The allowance is per day: the next UTC day starts afresh.
+    await expect(assertCanCreateEvent(sandboxId, new Date(today.getTime() + 86_400_000))).resolves.toBeUndefined();
     expect(await copiesIn(sandboxId)).toHaveLength(12);
   });
 

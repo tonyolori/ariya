@@ -95,6 +95,16 @@ describe("parseQuery", () => {
     await expect(parseQuery("x", NOW)).resolves.toMatchObject({ dateFrom, dateTo });
   });
 
+  it("reads the model's next flag as the following week's day", async () => {
+    reply({ when: { kind: "weekday", weekday: 5, next: true } });
+    await expect(parseQuery("x", NOW)).resolves.toMatchObject({
+      dateFrom: lagos("2027-01-15"),
+      dateTo: lagos("2027-01-16"),
+    });
+    reply({ when: { kind: "weekday", weekday: 5 } });
+    await expect(parseQuery("x", NOW)).resolves.toMatchObject({ dateFrom: lagos("2027-01-08") });
+  });
+
   it("tells the model the Lagos date and the lists, and gives it a matching schema", async () => {
     const generate = vi.spyOn(fakeProvider, "generateJson");
     // 23:30 UTC on Wednesday is already Thursday in Lagos.
@@ -108,7 +118,7 @@ describe("parseQuery", () => {
     expect(system).toContain("Naira");
 
     const full = {
-      when: { kind: "range", weekday: 1, from: "2027-01-01", to: "2027-01-02" },
+      when: { kind: "range", weekday: 1, next: false, from: "2027-01-01", to: "2027-01-02" },
       areas: [],
       categories: [],
       maxPriceNaira: 1,
@@ -290,7 +300,9 @@ describe("parseQueryFallback", () => {
     ["Friday", "2027-01-08"],
     ["on Sunday", "2027-01-10"],
     ["this Monday", "2027-01-11"],
-    ["next friday", "2027-01-08"],
+    // Asked on Wednesday the 6th: the Friday of the following week.
+    ["next friday", "2027-01-15"],
+    ["next Monday", "2027-01-11"],
   ])('reads "%s" as a day', (text, day) => {
     const result = parseQueryFallback(`jazz ${text}`, NOW);
 

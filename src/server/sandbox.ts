@@ -1,12 +1,12 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { and, asc, eq, gt, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import { z } from "zod";
 
 import { LIMITS, type Category } from "@/lib/constants";
 import { env } from "@/lib/env";
 import { slugify } from "@/lib/slug";
 import { db, withTransaction, type Tx } from "@/server/db/client";
-import { events, orders, organizers, sandboxes, ticketTiers, tickets } from "@/server/db/schema";
+import { events, orders, organizers, sandboxes, ticketTiers } from "@/server/db/schema";
 import { LimitError } from "@/server/errors";
 import { createEvent, type EventInput } from "@/server/events";
 import { hit } from "@/server/ratelimit";
@@ -20,7 +20,6 @@ const DAY_SECONDS = 24 * HOUR_SECONDS;
 /** One seed event of each is copied into a new sandbox. */
 const COPIED_CATEGORIES: Category[] = ["music", "tech"];
 const SOLD_SHARE = 0.6;
-const CHECKED_IN_SHARE = 0.4;
 
 type Session = { sandboxId: string; organizerId: string };
 /** A signed-in demo visitor, and when their sandbox is deleted. */
@@ -54,10 +53,15 @@ async function seedToCopy(tx: Tx, category: Category, expiresAt: Date) {
   return seed;
 }
 
-/** Paid orders of one or two tickets for made-up buyers, some of whom have already arrived. */
+/**
+ * Paid orders of one or two tickets for made-up buyers. Copies always start after the sandbox
+ * is gone, so nobody has arrived yet: the door count starts at 0, as it would on the night.
+ * They were never emailed, and say so.
+ */
 async function sellTickets(
   tx: Tx,
   tier: typeof ticketTiers.$inferSelect,
+  startsAt: Date,
   guests: Guests,
   now: Date,
 ): Promise<void> {
@@ -79,16 +83,14 @@ async function sellTickets(
       expiresAt: now,
       paidAt: now,
       paymentReference: `ariya-${randomBytes(12).toString("hex")}`,
+      emailStatus: "skipped_demo",
+      eventStartsAt: startsAt,
     });
   }
   if (!rows.length) return;
 
   const placed = await tx.insert(orders).values(rows).returning();
-  const viewKeys = await issueTicketsForOrders(tx, placed);
-  const arrived = viewKeys.slice(0, Math.round(viewKeys.length * CHECKED_IN_SHARE));
-  if (arrived.length) {
-    await tx.update(tickets).set({ checkedInAt: now }).where(inArray(tickets.viewKey, arrived));
-  }
+  await issueTicketsForOrders(tx, placed);
 }
 
 /**
@@ -131,7 +133,7 @@ async function copyEvent(
       })),
     )
     .returning();
-  for (const tier of tiers) await sellTickets(tx, tier, guests, now);
+  for (const tier of tiers) await sellTickets(tx, tier, startsAt, guests, now);
 }
 
 /**
@@ -213,9 +215,9 @@ export function getViewer(cookies: CookieStore): Viewer {
 }
 
 /** Counts one event creation, and throws `LimitError` past the day's allowance. */
-export async function assertCanCreateEvent(sandboxId: string): Promise<void> {
+export async function assertCanCreateEvent(sandboxId: string, now = new Date()): Promise<void> {
   const limit = LIMITS.eventCreationsPerSandboxPerDay;
-  const { allowed } = await hit(`sandbox:events:${sandboxId}`, limit, DAY_SECONDS);
+  const { allowed } = await hit(`sandbox:events:${sandboxId}`, limit, DAY_SECONDS, now);
   if (!allowed) throw new LimitError("too many events created today");
 }
 
@@ -225,6 +227,7 @@ export async function assertCanCreateEvent(sandboxId: string): Promise<void> {
 export async function createSandboxEvent(
   viewer: Viewer,
   input: EventInput,
+  now = new Date(),
 ): Promise<{ id: string; slug: string }> {
   const { sandboxId } = viewer;
   const [organizer] = z.guid().safeParse(sandboxId).success
@@ -234,6 +237,6 @@ export async function createSandboxEvent(
         .where(and(eq(organizers.sandboxId, sandboxId!), eq(organizers.isDemo, true)))
     : [];
   if (!sandboxId || !organizer) throw new Error("createSandboxEvent: the viewer has no sandbox");
-  await assertCanCreateEvent(sandboxId);
+  await assertCanCreateEvent(sandboxId, now);
   return createEvent(organizer.id, input, { sandboxId });
 }

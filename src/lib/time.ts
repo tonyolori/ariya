@@ -4,7 +4,12 @@ export type DaySpec =
   | "tomorrow"
   | "this_weekend"
   | "next_weekend"
-  | { weekday: 0 | 1 | 2 | 3 | 4 | 5 | 6 }; // 0 = Sunday
+  /**
+   * 0 = Sunday. Plain, the next one from today on (today included). With `next`, that day in
+   * the following Monday-to-Sunday week, as with next_weekend: "next Friday" on a Wednesday
+   * is nine days away, and on a Friday a week away.
+   */
+  | { weekday: 0 | 1 | 2 | 3 | 4 | 5 | 6; next?: boolean };
 
 // Lagos is UTC+1 all year: no DST.
 const LAGOS_OFFSET_HOURS = 1;
@@ -63,7 +68,11 @@ export function lagosDayRange(now: Date, spec: DaySpec): { from: Date; to: Date 
       };
     }
     default: {
-      const days = (spec.weekday - weekday + 7) % 7;
+      // Monday-first positions, so a week runs Monday (0) to Sunday (6).
+      const mondayFirst = (day: number) => (day + 6) % 7;
+      const days = spec.next
+        ? mondayFirst(spec.weekday) - mondayFirst(weekday) + 7
+        : (spec.weekday - weekday + 7) % 7;
       return { from: notBeforeNow(at(days)), to: at(days + 1) };
     }
   }

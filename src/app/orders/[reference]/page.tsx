@@ -15,8 +15,14 @@ import { inkFor } from "@/lib/category-ink";
 import { LIMITS } from "@/lib/constants";
 import { cardDate } from "@/lib/display-date";
 import { formatNaira } from "@/lib/format";
-import { emailStatusLine, SEED_TICKET_NOTE, type EmailStatus } from "@/lib/order-status";
+import {
+  emailStatusLine,
+  SEED_TICKET_NOTE,
+  shownEmailStatus,
+  type EmailStatus,
+} from "@/lib/order-status";
 import { orderByReference, type OrderView } from "@/server/orders-view";
+import { paymentTestMode } from "@/server/payments/test-mode";
 
 export const metadata: Metadata = { title: "Your order", robots: { index: false } };
 
@@ -28,8 +34,11 @@ const HEADLINES: Record<OrderView["status"], { title: string; line: (order: Orde
   },
   pending: { title: "Confirming your payment", line: () => "This usually takes a few seconds." },
   paid_unfulfilled: {
-    title: "Sold out while you were paying.",
-    line: () => "Your payment is being refunded.",
+    title: "Your hold ran out while you were paying.",
+    line: (order) =>
+      order.refundStatus === "failed"
+        ? "We couldn't start your refund automatically. Here's what to do."
+        : "Your payment is being refunded.",
   },
   failed: { title: "Your payment didn't go through", line: () => "No tickets were issued for this order." },
   expired: { title: "Your hold ran out", line: () => "No payment came through in time." },
@@ -43,12 +52,24 @@ function emailTone(status: EmailStatus | null): NoticeTone {
 }
 
 function Tickets({ order }: { order: OrderView }) {
+  const emailStatus = shownEmailStatus(order.emailStatus, order.paidAt);
   const line =
-    emailStatusLine(order.emailStatus, order.buyerEmail) ??
+    emailStatusLine(emailStatus, order.buyerEmail) ??
     "Your ticket email is still on its way. Your tickets are ready below either way.";
+  const count = order.ticketViewKeys.length;
   return (
     <div className="space-y-5">
-      <Notice tone={emailTone(order.emailStatus)} role="status">
+      <div className="space-y-3">
+        <Link href={`/tickets/${order.ticketViewKeys[0]}`} className={buttonClass("primary", "lg")}>
+          {count === 1 ? "Show my ticket" : "Show my tickets"}
+          <ArrowIcon size={16} />
+        </Link>
+        <p className="text-sm text-pretty text-mute">
+          Keep this page&rsquo;s link: it brings you back to your {count === 1 ? "ticket" : "tickets"}{" "}
+          any time, email or no email.
+        </p>
+      </div>
+      <Notice tone={emailTone(emailStatus)} role="status">
         {line}
       </Notice>
       <section aria-labelledby="tickets-heading">
@@ -86,6 +107,23 @@ function Tickets({ order }: { order: OrderView }) {
   );
 }
 
+/** What to say when Paystack refused the refund request, so it never started. */
+function RefundNotStarted({ order }: { order: OrderView }) {
+  return paymentTestMode() ? (
+    <>
+      Paystack didn&rsquo;t accept the refund request. Payments here run in test mode, so no real
+      money left your account.
+    </>
+  ) : (
+    <>
+      Paystack didn&rsquo;t accept the refund request, so it hasn&rsquo;t started. Contact Paystack
+      support at <span className="font-semibold">paystack.com/help</span> with your reference,{" "}
+      <span className="num font-semibold break-all">{order.reference}</span>, and they can trace the
+      payment and return it.
+    </>
+  );
+}
+
 function StatusBody({ order }: { order: OrderView }): ReactNode {
   const eventHref = `/events/${order.event.slug}`;
   switch (order.status) {
@@ -96,14 +134,22 @@ function StatusBody({ order }: { order: OrderView }): ReactNode {
     case "paid_unfulfilled":
       return (
         <div className="space-y-5">
-          <Notice
-            tone="warning"
-            title={`We've asked Paystack to return the full ${formatNaira(order.amountKobo)} to you.`}
-            role="status"
-          >
-            It goes back to the card or account you paid with. Your hold had run out, and the last
-            tickets went to other buyers before your payment arrived, so this order has no tickets.
-          </Notice>
+          {order.refundStatus === "failed" ? (
+            <Notice tone="error" title="We couldn't start your refund automatically." role="status">
+              <RefundNotStarted order={order} /> Your hold had run out before your payment arrived,
+              so this order has no tickets.
+            </Notice>
+          ) : (
+            <Notice
+              tone="warning"
+              title={`We've asked Paystack to return the full ${formatNaira(order.amountKobo)} to you.`}
+              role="status"
+            >
+              It goes back to the card or account you paid with. Your hold had run out before your
+              payment arrived, and the tickets had gone to other buyers or the event was no longer
+              on sale, so this order has no tickets.
+            </Notice>
+          )}
           <Link href="/browse" className={buttonClass("primary", "lg")}>
             Find another event
           </Link>
@@ -113,8 +159,22 @@ function StatusBody({ order }: { order: OrderView }): ReactNode {
       return (
         <div className="space-y-5">
           <Notice tone="error" title="No tickets were issued" role="status">
-            Paystack didn&rsquo;t confirm this payment. If you were charged anyway, the payment is
-            refunded.
+            {order.refundStatus === "failed" ? (
+              <>
+                Paystack reported a different amount from this order, and we couldn&rsquo;t start a
+                refund automatically. <RefundNotStarted order={order} />
+              </>
+            ) : order.refundStatus === "requested" ? (
+              <>
+                Paystack reported a different amount from this order, so we&rsquo;ve asked it to
+                return your payment to the card or account you paid with.
+              </>
+            ) : (
+              <>
+                Paystack didn&rsquo;t confirm this payment. If you were charged anyway, the payment
+                is refunded.
+              </>
+            )}
           </Notice>
           <Link href={eventHref} className={buttonClass("primary", "lg")}>
             Try again
@@ -152,12 +212,12 @@ export default async function OrderPage({ params }: PageProps<"/orders/[referenc
           <h1 className="stretch-display text-xl font-extrabold tracking-[-0.025em] text-balance lg:text-2xl">
             {headline.title}
           </h1>
-          <p className="mt-3 text-md text-porcelain-2">{headline.line(order)}</p>
+          <p className="mt-3 text-md text-pretty text-porcelain-2">{headline.line(order)}</p>
         </div>
       </Field>
 
       <main id="main" className="page pt-8 pb-16">
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-14">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-14">
           <div>
             <StatusBody order={order} />
           </div>
@@ -195,7 +255,9 @@ export default async function OrderPage({ params }: PageProps<"/orders/[referenc
                   </div>
                   <div className="flex justify-between gap-4">
                     <dt className="text-mute">Reference</dt>
-                    <dd className="num truncate font-semibold">{order.reference}</dd>
+                    <dd className="num min-w-0 text-right font-semibold [overflow-wrap:anywhere]">
+                      {order.reference}
+                    </dd>
                   </div>
                 </dl>
                 {order.event.isSeed && order.status === "paid" && (
