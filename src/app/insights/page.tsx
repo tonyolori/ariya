@@ -10,7 +10,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { inkFor, labelFor } from "@/lib/category-ink";
 import { LIMITS } from "@/lib/constants";
 import { periodLine } from "@/lib/period-line";
-import { getInsights, type Insights } from "@/server/insights";
+import { figuresShown, getInsights, MIN_SAMPLE, type Insights } from "@/server/insights";
 
 export const metadata: Metadata = {
   title: "How search is doing",
@@ -41,12 +41,14 @@ const link =
   "font-semibold text-ink underline decoration-ink/35 underline-offset-3 hover:decoration-current";
 
 /** A null value has nothing to show yet: a dash on screen, words for a screen reader. */
-type Figure = { label: string; value: string | null; unit?: string; note: ReactNode };
+type Figure = { label: string; value: string | null; unit?: string; note: ReactNode; tooFew?: boolean };
 
 function figures(insights: Insights): Figure[] {
   const { searches, visitors, typed, neededModel, fallbacks, fallbackRate, fallbackReasons, modelP50Ms, modelP95Ms } =
     insights;
   const edits = searches - typed;
+  const shown = figuresShown(insights);
+  const answers = insights.kinds.model;
   return [
     {
       label: "Searches",
@@ -57,36 +59,40 @@ function figures(insights: Insights): Figure[] {
     },
     {
       label: "Fell back to keywords",
-      value: neededModel ? percent(fallbackRate) : null,
-      note: neededModel ? (
+      value: shown.fallback ? percent(fallbackRate) : null,
+      tooFew: neededModel > 0 && !shown.fallback,
+      note: !neededModel ? (
+        "No search has needed the model yet, so none has fallen back."
+      ) : (
         <>
-          {count.format(fallbacks)} of the {plural(neededModel, "search", "searches")} that needed the model.
+          {shown.fallback
+            ? `${count.format(fallbacks)} of the ${plural(neededModel, "search", "searches")} that needed the model.`
+            : `Too few searches needing the model yet (${count.format(neededModel)}): a share needs ${MIN_SAMPLE}.`}
           <span className="num mt-1 block text-ink-2">
             Limits {count.format(fallbackReasons.limits)} · Timeouts {count.format(fallbackReasons.timeouts)} · Unavailable{" "}
             {count.format(fallbackReasons.unavailable)}
           </span>
         </>
-      ) : (
-        "No search has needed the model yet, so none has fallen back."
       ),
     },
     {
       label: "Model answer (p50)",
-      value: modelP50Ms === null ? null : count.format(modelP50Ms),
+      value: shown.p50 && modelP50Ms !== null ? count.format(modelP50Ms) : null,
       unit: "ms",
-      note:
-        modelP50Ms === null
-          ? "No search has been answered by the model yet."
-          : "Half the searches the model answered were ready within this time.",
+      note: shown.p50
+        ? `The middle time, from ${plural(answers, "model answer", "model answers")}: half were quicker.`
+        : "No search has been answered by the model yet.",
     },
     {
       label: "Slow model answer (p95)",
-      value: modelP95Ms === null ? null : count.format(modelP95Ms),
+      value: shown.p95 && modelP95Ms !== null ? count.format(modelP95Ms) : null,
+      tooFew: answers > 0 && !shown.p95,
       unit: "ms",
-      note:
-        modelP95Ms === null
-          ? "No search has been answered by the model yet."
-          : "19 in 20 of the model's answers were ready within this time.",
+      note: shown.p95
+        ? `19 in 20 of ${plural(answers, "model answer", "model answers")} were ready within this time.`
+        : answers
+          ? `Too few model answers yet (${count.format(answers)}): the slow end needs ${MIN_SAMPLE}.`
+          : "No search has been answered by the model yet.",
     },
   ];
 }
@@ -101,7 +107,7 @@ function Board({ insights }: { insights: Insights }) {
         The week in figures
       </h2>
       <dl className="grid grid-cols-2 gap-px border-y border-line bg-line lg:grid-cols-4">
-        {figures(insights).map(({ label, value, unit, note }) => (
+        {figures(insights).map(({ label, value, unit, note, tooFew }) => (
           // Each cell shares the board's rows, so labels, figures and notes line up across a row.
           <div
             key={label}
@@ -115,7 +121,7 @@ function Board({ insights }: { insights: Insights }) {
                   <span aria-hidden="true" className="font-normal text-mute">
                     —
                   </span>
-                  <span className="sr-only">None yet</span>
+                  <span className="sr-only">{tooFew ? "Not enough yet" : "None yet"}</span>
                 </>
               ) : (
                 <>

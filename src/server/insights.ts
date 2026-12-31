@@ -159,3 +159,14 @@ export async function getInsights(days = 7, now = new Date()): Promise<Insights>
     noCategory: categories.none,
   };
 }
+
+/** Below this many, a share or a slow-end percentile says more about one search than about search. */
+export const MIN_SAMPLE = 20;
+
+/**
+ * Which figures have enough behind them to show: p50 from the first model answer, p95 from
+ * MIN_SAMPLE of them, and the fallback share from MIN_SAMPLE searches that needed the model.
+ */
+export function figuresShown({ kinds, neededModel }: Pick<Insights, "kinds" | "neededModel">) {
+  return { p50: kinds.model > 0, p95: kinds.model >= MIN_SAMPLE, fallback: neededModel >= MIN_SAMPLE };
+}

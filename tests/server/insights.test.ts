@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { db } from "@/server/db/client";
 import { searchLogs } from "@/server/db/schema";
-import { getInsights } from "@/server/insights";
+import { figuresShown, getInsights, MIN_SAMPLE } from "@/server/insights";
 import { resetDb } from "../helpers/db";
 
 const NOW = new Date("2030-01-08T12:00:00+01:00");
@@ -192,6 +192,29 @@ describe("getInsights", () => {
       categoriesNamed: 0,
       noArea: 0,
       noCategory: 0,
+    });
+  });
+});
+
+describe("figuresShown", () => {
+  const base = { kinds: { model: 0, cache: 0, filters: 0, keyword: 0, unknown: 0 }, neededModel: 0 };
+
+  it("shows p50 from the first model answer, but p95 and the fallback share only from 20", () => {
+    expect(figuresShown(base)).toEqual({ p50: false, p95: false, fallback: false });
+    expect(figuresShown({ kinds: { ...base.kinds, model: 1 }, neededModel: 1 })).toEqual({
+      p50: true,
+      p95: false,
+      fallback: false,
+    });
+    expect(figuresShown({ kinds: { ...base.kinds, model: 19 }, neededModel: 25 })).toEqual({
+      p50: true,
+      p95: false,
+      fallback: true,
+    });
+    expect(figuresShown({ kinds: { ...base.kinds, model: MIN_SAMPLE }, neededModel: MIN_SAMPLE })).toEqual({
+      p50: true,
+      p95: true,
+      fallback: true,
     });
   });
 });
