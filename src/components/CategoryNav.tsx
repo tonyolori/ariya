@@ -1,10 +1,7 @@
 import Link from "next/link";
 
-import { CATEGORY_INK, CATEGORY_LABEL } from "@/lib/category-ink";
+import { CATEGORY_INK, CATEGORY_LABEL, CATEGORY_ORDER as ORDER } from "@/lib/category-ink";
 import { CATEGORIES, type Category } from "@/lib/constants";
-
-/** Pills in the order people look for a night out. */
-const ORDER: Category[] = ["music", "nightlife", "food", "comedy", "tech", "art", "sports", "family", "faith"];
 
 /**
  * The category pills, each with its line's dot. `href` builds each pill's link; `current` marks

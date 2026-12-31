@@ -37,3 +37,17 @@ describe("shouldCheckCameraRead", () => {
     expect(shouldCheckCameraRead("token-b", answered)).toBe(true);
   });
 });
+
+describe("a read whose check failed", () => {
+  const idle = { checking: false, holding: false, lastVerdictToken: null };
+  const failed = { token: "token-a", at: 10_000 };
+
+  it("waits three seconds before the same code is tried again", () => {
+    expect(shouldCheckCameraRead("token-a", { ...idle, failed, now: 12_999 })).toBe(false);
+    expect(shouldCheckCameraRead("token-a", { ...idle, failed, now: 13_000 })).toBe(true);
+  });
+
+  it("doesn't hold up a different code", () => {
+    expect(shouldCheckCameraRead("token-b", { ...idle, failed, now: 10_001 })).toBe(true);
+  });
+});

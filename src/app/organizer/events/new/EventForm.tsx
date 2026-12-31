@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 
 import { searchHref } from "@/app/search/samples";
 import { PrivateBadge } from "@/components/Badge";
@@ -9,27 +10,77 @@ import { Button, buttonClass } from "@/components/Button";
 import { AlertIcon, ChevronIcon, CloseIcon, PlusIcon } from "@/components/icons";
 import { Notice } from "@/components/Notice";
 import { PosterCover } from "@/components/PosterArt";
-import { inkFor, labelFor } from "@/lib/category-ink";
-import { AREAS, CATEGORIES } from "@/lib/constants";
+import { CATEGORY_ORDER, inkFor, labelFor } from "@/lib/category-ink";
+import { AREAS } from "@/lib/constants";
 import { cardDate } from "@/lib/display-date";
 import {
   emptyEventForm,
   emptyTier,
+  errorsAfterRemovingTier,
+  FIELD_PATHS,
   fieldMessage,
+  FORM_LIMITS,
   MAX_TAGS,
   MAX_TIERS,
   toEventPayload,
+  withoutFieldErrors,
   type EventForm as Form,
 } from "@/lib/event-form";
 import { formatNaira } from "@/lib/format";
+import { inFlight } from "@/lib/in-flight";
 
 type Published = { id: string; slug: string; searchQuery: string; title: string; category: string };
-type Failure = "limit" | "session" | "network";
+type Failure = "limit" | "editLimit" | "session" | "network" | "server" | "gone";
+
+/** What an existing tier allows: one with orders keeps its price and stays; none goes below sold. */
+export type TierLock = { sold: number; hasOrders: boolean };
+
+/** Editing an event that exists, instead of creating one. */
+export type EditMode = { eventId: string; initial: Form; locks: Record<string, TierLock> };
+
+const DRAFT_KEY = "ariya:event-draft";
+
+const noSubscription = () => () => {};
+const readDraft = () => {
+  try {
+    return sessionStorage.getItem(DRAFT_KEY);
+  } catch {
+    return null;
+  }
+};
+
+/** A saved draft, if it still reads as the form; a damaged one is ignored. */
+function parseDraft(raw: string | null): Form | null {
+  if (!raw) return null;
+  try {
+    const draft = JSON.parse(raw) as Partial<Form>;
+    if (typeof draft?.title !== "string" || !Array.isArray(draft.tiers) || !draft.tiers.length) return null;
+    return { ...emptyEventForm(), ...draft, tiers: draft.tiers.map((tier) => ({ ...emptyTier(), ...tier, key: emptyTier().key })) };
+  } catch {
+    return null;
+  }
+}
 
 const FAILURES: Record<Failure, { title: string; body: ReactNode }> = {
   limit: {
     title: "That's today's last event",
     body: "A demo sandbox can create 10 events a day. The ones you've made are still on your dashboard.",
+  },
+  editLimit: {
+    title: "That's today's last change search can read",
+    body: "New words in the title, description, tags, venue or area count toward the 10 a day. Ticket and time changes still save.",
+  },
+  server: {
+    title: "Ariya had a problem saving it",
+    body: "It isn't your connection, and nothing was saved. Try again in a moment.",
+  },
+  gone: {
+    title: "This event isn't in your sandbox any more",
+    body: (
+      <>
+        <Link href="/organizer" className="font-semibold underline underline-offset-3">Back to your events</Link>
+      </>
+    ),
   },
   session: {
     title: "Your demo has ended",
@@ -40,13 +91,13 @@ const FAILURES: Record<Failure, { title: string; body: ReactNode }> = {
     ),
   },
   network: {
-    title: "Couldn't publish just now",
-    body: "Check your connection and press Publish again. Nothing was saved.",
+    title: "Couldn't reach Ariya",
+    body: "Check your connection and try again. Nothing was saved.",
   },
 };
 
 const control =
-  "h-11 w-full rounded-control border border-line-3 bg-white px-3.5 text-base text-ink transition-colors duration-150 placeholder:text-mute hover:border-ink-2 focus:border-ink focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt-text aria-invalid:border-scarlet-text";
+  "h-11 w-full rounded-control border border-line-3 bg-white px-3.5 text-base text-ink transition-colors duration-150 placeholder:text-mute hover:border-ink-2 focus:border-ink focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cobalt-text aria-invalid:border-scarlet-text read-only:bg-paper read-only:text-ink-2";
 const legend = "stretch-display text-lg font-extrabold tracking-[-0.02em]";
 
 /** The id of the input that answers for a path EventInput rejected. */
@@ -62,7 +113,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   );
 }
 
-function Label({ htmlFor, children, hint }: { htmlFor: string; children: ReactNode; hint?: string }) {
+function Label({ htmlFor, children, hint }: { htmlFor: string; children: ReactNode; hint?: ReactNode }) {
   return (
     <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-semibold">
       {children}
@@ -71,10 +122,22 @@ function Label({ htmlFor, children, hint }: { htmlFor: string; children: ReactNo
   );
 }
 
+/** On a phone, a strip of the cover under the first group, so the preview isn't after Publish. */
+function CoverStrip({ form }: { form: Form }) {
+  const title = form.title.trim();
+  if (title.length < FORM_LIMITS.titleMin || !form.category) return null;
+  return (
+    <div aria-hidden="true" className="mt-8 overflow-hidden rounded-control border border-line lg:hidden">
+      <PosterCover title={title} category={form.category} copy className="block h-16 w-full" />
+      <span className="block h-[3px]" style={{ background: inkFor(form.category).css.ink }} />
+    </div>
+  );
+}
+
 /** How the event will sit in search and browse, drawn as the visitor types. */
 function Preview({ form }: { form: Form }) {
   const title = form.title.trim();
-  if (title.length < 3 || !form.category) {
+  if (title.length < FORM_LIMITS.titleMin || !form.category) {
     return (
       <div className="grid aspect-[4/3] place-items-center rounded-card border border-dashed border-line-2 px-6 text-center text-sm text-mute">
         Add a title and a category to see the cover Ariya draws for it.
@@ -156,22 +219,72 @@ function Success({ published, onAnother }: { published: Published; onAnother: ()
   );
 }
 
-/** The new-event form: what, when, where and tickets, checked by the server's EventInput. */
-export function EventForm({ today }: { today: string }) {
+/**
+ * The event form: what, when, where and tickets, checked by the server's EventInput. New, it
+ * publishes and keeps a draft in the tab until then; with `edit`, it saves changes to an event
+ * that exists, within what its sold tickets allow.
+ */
+export function EventForm({
+  today,
+  edit,
+  onPublished,
+}: {
+  today: string;
+  edit?: EditMode;
+  onPublished?: (title: string) => void;
+}) {
+  const router = useRouter();
   const base = useId().replaceAll(":", "");
-  const [form, setForm] = useState<Form>(emptyEventForm);
+  const [form, setForm] = useState<Form>(() => edit?.initial ?? emptyEventForm());
   const [errors, setErrors] = useState<string[]>([]);
+  /** The server's own words for an error, where it gave them (an edit's ticket rules). */
+  const [serverMessages, setServerMessages] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, setBusy] = useState(false);
   const [published, setPublished] = useState<Published | null>(null);
   const summary = useRef<HTMLDivElement>(null);
+  const failureRef = useRef<HTMLDivElement>(null);
+  const guard = useRef(inFlight());
 
-  const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((current) => ({ ...current, [key]: value }));
-  const setTier = (index: number, key: keyof Form["tiers"][number], value: string) =>
-    setForm((current) => ({
+  // A new event's draft lives in this tab, so a refresh or the back link doesn't lose it. A
+  // draft from before is offered back, not forced in: the first keystroke starts afresh.
+  const savedDraft = useSyncExternalStore(noSubscription, readDraft, () => null);
+  const [draftChoice, setDraftChoice] = useState<"open" | "decided">("open");
+  const offerDraft = !edit && draftChoice === "open" && savedDraft !== null;
+  useEffect(() => {
+    if (edit || draftChoice !== "decided") return;
+    try {
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify(form));
+    } catch {}
+  }, [form, edit, draftChoice]);
+
+  function restoreDraft() {
+    const draft = parseDraft(savedDraft);
+    if (draft) setForm(draft);
+    setDraftChoice("decided");
+  }
+
+  const change = (next: (current: Form) => Form) => {
+    setDraftChoice("decided");
+    setForm(next);
+  };
+  const clearErrors = (path: string) => setErrors((current) => withoutFieldErrors(current, path));
+  const set = <K extends keyof Form>(key: K, value: Form[K]) => {
+    change((current) => ({ ...current, [key]: value }));
+    const path = FIELD_PATHS[key];
+    if (path) clearErrors(path);
+  };
+  const setTier = (index: number, key: "name" | "price" | "capacity", value: string) => {
+    change((current) => ({
       ...current,
       tiers: current.tiers.map((tier, at) => (at === index ? { ...tier, [key]: value } : tier)),
     }));
+    clearErrors(`tiers.${index}.${key === "price" ? "priceKobo" : key}`);
+  };
+  const removeTier = (index: number) => {
+    change((current) => ({ ...current, tiers: current.tiers.filter((_, at) => at !== index) }));
+    setErrors((current) => errorsAfterRemovingTier(current, index));
+  };
 
   /** The error for a field, or for any part of it ("tags.2" answers for "tags"). Tiers answer per row. */
   const errorFor = (path: string) =>
@@ -179,40 +292,66 @@ export function EventForm({ today }: { today: string }) {
   const invalid = (path: string) => (errorFor(path) ? true : undefined);
   const describe = (path: string, hint?: string) =>
     [errorFor(path) && fieldId(base, `${path}-error`), hint].filter(Boolean).join(" ") || undefined;
+  const say = (path: string) => serverMessages[path] ?? fieldMessage(path);
   const message = (path: string) => {
     const error = errorFor(path);
-    return error ? fieldMessage(error) : undefined;
+    return error ? say(error) : undefined;
   };
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function fail(kind: Failure) {
+    setFailure(kind);
+    // The failure sits by the button that was pressed, and takes focus there.
+    requestAnimationFrame(() => failureRef.current?.focus());
+  }
+
+  async function send() {
     setBusy(true);
     setFailure(null);
     try {
-      const response = await fetch("/api/organizer/events", {
-        method: "POST",
+      const response = await fetch(edit ? `/api/organizer/events/${edit.eventId}` : "/api/organizer/events", {
+        method: edit ? "PUT" : "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(toEventPayload(form)),
       });
       const body = await response.json().catch(() => ({}));
-      if (response.status === 201) {
+      if (response.ok) {
         setErrors([]);
+        if (edit) {
+          router.push(`/organizer/events/${edit.eventId}`);
+          router.refresh();
+          return;
+        }
+        try {
+          sessionStorage.removeItem(DRAFT_KEY);
+        } catch {}
+        setDraftChoice("open");
         setPublished({ ...body, title: form.title.trim(), category: form.category });
+        onPublished?.(form.title.trim());
         window.scrollTo({ top: 0 });
         return;
       }
       if (response.status === 400 && Array.isArray(body.fields) && body.fields.length) {
         setErrors(body.fields);
+        setServerMessages(typeof body.messages === "object" && body.messages ? body.messages : {});
         requestAnimationFrame(() => summary.current?.focus());
         return;
       }
       setErrors([]);
-      setFailure(response.status === 429 ? "limit" : response.status === 401 ? "session" : "network");
+      if (response.status === 429) fail(edit ? "editLimit" : "limit");
+      else if (response.status === 401) fail("session");
+      else if (response.status === 404) fail("gone");
+      else fail("server");
     } catch {
-      setFailure("network");
+      fail("network");
     } finally {
       setBusy(false);
     }
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    // Publish stays focusable while it works (aria-disabled): a second press is ignored here.
+    void guard.current.run(send);
   }
 
   if (published) {
@@ -222,6 +361,7 @@ export function EventForm({ today }: { today: string }) {
         onAnother={() => {
           setPublished(null);
           setForm(emptyEventForm());
+          onPublished?.("");
         }}
       />
     );
@@ -234,7 +374,7 @@ export function EventForm({ today }: { today: string }) {
     ...errors.filter((error) => /^tiers\.\d+\./.test(error)),
   ];
   const linkTarget = (path: string) => {
-    if (path === "category") return fieldId(base, `category-${CATEGORIES[0]}`);
+    if (path === "category") return fieldId(base, `category-${CATEGORY_ORDER[0]}`);
     if (path === "endsAt") return fieldId(base, "endTime");
     if (path === "startsAt") return fieldId(base, form.date ? "startTime" : "date");
     if (path === "tiers") return fieldId(base, "tiers-0-name");
@@ -242,8 +382,28 @@ export function EventForm({ today }: { today: string }) {
   };
 
   return (
-    <div className="grid gap-10 lg:grid-cols-[minmax(0,42rem)_20rem] lg:justify-between">
-      <form noValidate onSubmit={submit} aria-label="New event" className="min-w-0">
+    <div className="grid gap-10 lg:grid-cols-[minmax(0,42rem)_20rem] lg:gap-16">
+      <form noValidate onSubmit={submit} aria-label={edit ? "Edit event" : "New event"} className="min-w-0">
+        {offerDraft && (
+          <Notice tone="info" title="You started an event earlier in this tab" className="mb-8">
+            <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+              <button
+                type="button"
+                onClick={restoreDraft}
+                className="font-semibold text-ink underline decoration-ink/35 underline-offset-3 hover:decoration-current"
+              >
+                Carry on with it
+              </button>
+              <button
+                type="button"
+                onClick={() => setDraftChoice("decided")}
+                className="font-semibold text-ink-2 underline decoration-ink/35 underline-offset-3 hover:decoration-current"
+              >
+                Start afresh
+              </button>
+            </div>
+          </Notice>
+        )}
         {errors.length > 0 && (
           <div ref={summary} tabIndex={-1} className="mb-8 focus:outline-none" role="alert">
             <Notice tone="error" title={`Check ${summaryPaths.length === 1 ? "one thing" : `${summaryPaths.length} things`} before publishing`}>
@@ -252,7 +412,7 @@ export function EventForm({ today }: { today: string }) {
                   <li key={path}>
                     <a href={`#${linkTarget(path)}`} className="font-semibold text-ink underline decoration-ink/35 underline-offset-3 hover:decoration-current">
                       {/^tiers\.\d+\./.test(path) ? `Ticket ${Number(path.split(".")[1]) + 1}: ` : ""}
-                      {fieldMessage(path)}
+                      {say(path)}
                     </a>
                   </li>
                 ))}
@@ -260,16 +420,12 @@ export function EventForm({ today }: { today: string }) {
             </Notice>
           </div>
         )}
-        {failure && (
-          <Notice tone={failure === "network" ? "error" : "warning"} title={FAILURES[failure].title} role="alert" className="mb-8">
-            {FAILURES[failure].body}
-          </Notice>
-        )}
-
         <fieldset className="space-y-5">
           <legend className={legend}>What it is</legend>
           <div>
-            <Label htmlFor={fieldId(base, "title")}>Title</Label>
+            <Label htmlFor={fieldId(base, "title")} hint={`${FORM_LIMITS.titleMin} to ${FORM_LIMITS.titleMax} characters`}>
+              Title
+            </Label>
             <input
               id={fieldId(base, "title")}
               className={control}
@@ -286,7 +442,7 @@ export function EventForm({ today }: { today: string }) {
           <fieldset aria-describedby={describe("category")}>
             <legend className="mb-2 text-sm font-semibold">Category</legend>
             <div className="flex flex-wrap gap-2">
-              {CATEGORIES.map((category) => (
+              {CATEGORY_ORDER.map((category) => (
                 <label
                   key={category}
                   className="flex h-[2.375rem] cursor-pointer items-center gap-2 rounded-pill border border-line-2 px-4 text-sm font-semibold text-ink-2 transition-colors duration-150 hover:border-ink has-checked:border-night has-checked:bg-night has-checked:text-porcelain has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-cobalt-text"
@@ -309,7 +465,10 @@ export function EventForm({ today }: { today: string }) {
           </fieldset>
 
           <div>
-            <Label htmlFor={fieldId(base, "description")} hint="What's it like? Search reads this.">
+            <Label
+              htmlFor={fieldId(base, "description")}
+              hint={`What's it like? Search reads this. At least ${FORM_LIMITS.descriptionMin} characters.`}
+            >
               Description
             </Label>
             <textarea
@@ -323,7 +482,9 @@ export function EventForm({ today }: { today: string }) {
               aria-describedby={describe("description", fieldId(base, "description-count"))}
             />
             <p id={fieldId(base, "description-count")} className="num mt-1 text-right text-xs text-mute">
-              {form.description.trim().length} / 2,000
+              {form.description.trim().length < FORM_LIMITS.descriptionMin
+                ? `${form.description.trim().length} / ${FORM_LIMITS.descriptionMin} minimum`
+                : `${form.description.trim().length.toLocaleString("en-NG")} / ${FORM_LIMITS.descriptionMax.toLocaleString("en-NG")}`}
             </p>
             <FieldError id={fieldId(base, "description-error")} message={message("description")} />
           </div>
@@ -344,6 +505,8 @@ export function EventForm({ today }: { today: string }) {
             <FieldError id={fieldId(base, "tags-error")} message={message("tags")} />
           </div>
         </fieldset>
+
+        <CoverStrip form={form} />
 
         <fieldset className="mt-10 space-y-5 border-t border-line pt-8">
           <legend className={`${legend} float-left w-full`}>When</legend>
@@ -439,13 +602,18 @@ export function EventForm({ today }: { today: string }) {
 
         <fieldset className="mt-10 border-t border-line pt-8">
           <legend className={`${legend} float-left w-full`}>Tickets</legend>
-          <p className="clear-both pt-1 text-sm text-mute">Up to {MAX_TIERS} kinds of ticket. A price of 0 makes it free.</p>
+          <p className="clear-both pt-1 text-sm text-pretty text-mute">
+            Up to {MAX_TIERS} kinds of ticket, each from ₦0 (free) to ₦{FORM_LIMITS.priceMaxNaira.toLocaleString("en-NG")}, and
+            1 to {FORM_LIMITS.capacityMax.toLocaleString("en-NG")} of each.
+            {edit && " A ticket that has orders keeps its price, and can't go below what's sold."}
+          </p>
           <ul className="mt-4 divide-y divide-line border-y border-line">
             {form.tiers.map((tier, index) => {
               const path = (key: string) => `tiers.${index}.${key}`;
               const id = (key: string) => fieldId(base, path(key));
+              const lock = tier.id ? edit?.locks[tier.id] : undefined;
               return (
-                <li key={index} className="py-4">
+                <li key={tier.key ?? index} className="py-4">
                   <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.75rem] items-start gap-x-3 gap-y-3 sm:grid-cols-[minmax(0,1fr)_8.5rem_7.5rem_2.75rem]">
                     <div className="col-span-3 sm:col-span-1">
                       <Label htmlFor={id("name")}>Ticket {index + 1}</Label>
@@ -459,9 +627,8 @@ export function EventForm({ today }: { today: string }) {
                         aria-invalid={errors.includes(path("name")) || undefined}
                         aria-describedby={errors.includes(path("name")) ? `${id("name")}-error` : undefined}
                       />
-                      {errors.includes(path("name")) && (
-                        <FieldError id={`${id("name")}-error`} message={fieldMessage(path("name"))} />
-                      )}
+                      {errors.includes(path("name")) && <FieldError id={`${id("name")}-error`} message={say(path("name"))} />}
+                      {lock && lock.sold > 0 && <p className="num mt-1 text-xs text-mute">{lock.sold} sold</p>}
                     </div>
                     <div>
                       <Label htmlFor={id("priceKobo")}>Price</Label>
@@ -474,6 +641,7 @@ export function EventForm({ today }: { today: string }) {
                           className={`${control} num pl-8`}
                           value={tier.price}
                           onChange={(event) => setTier(index, "price", event.target.value)}
+                          readOnly={lock?.hasOrders}
                           inputMode="decimal"
                           autoComplete="off"
                           aria-invalid={errors.includes(path("priceKobo")) || undefined}
@@ -481,8 +649,9 @@ export function EventForm({ today }: { today: string }) {
                         />
                       </div>
                       {errors.includes(path("priceKobo")) && (
-                        <FieldError id={`${id("priceKobo")}-error`} message={fieldMessage(path("priceKobo"))} />
+                        <FieldError id={`${id("priceKobo")}-error`} message={say(path("priceKobo"))} />
                       )}
+                      {lock?.hasOrders && <p className="mt-1 text-xs text-mute">Fixed: it has orders</p>}
                     </div>
                     <div>
                       <Label htmlFor={id("capacity")}>How many</Label>
@@ -497,17 +666,15 @@ export function EventForm({ today }: { today: string }) {
                         aria-describedby={errors.includes(path("capacity")) ? `${id("capacity")}-error` : undefined}
                       />
                       {errors.includes(path("capacity")) && (
-                        <FieldError id={`${id("capacity")}-error`} message={fieldMessage(path("capacity"))} />
+                        <FieldError id={`${id("capacity")}-error`} message={say(path("capacity"))} />
                       )}
                     </div>
                     {/* Level with the inputs, below their labels, whatever errors grow beneath. */}
                     <div className="pt-6">
-                      {form.tiers.length > 1 && (
+                      {form.tiers.length > 1 && !lock?.hasOrders && (
                         <button
                           type="button"
-                          onClick={() =>
-                            setForm((current) => ({ ...current, tiers: current.tiers.filter((_, at) => at !== index) }))
-                          }
+                          onClick={() => removeTier(index)}
                           className="grid size-11 place-items-center rounded-full text-scarlet-text transition-colors hover:bg-scarlet-wash"
                         >
                           <CloseIcon size={16} />
@@ -520,14 +687,12 @@ export function EventForm({ today }: { today: string }) {
               );
             })}
           </ul>
-          {errors.includes("tiers") && (
-            <FieldError id={fieldId(base, "tiers-error")} message={fieldMessage("tiers")} />
-          )}
+          {errors.includes("tiers") && <FieldError id={fieldId(base, "tiers-error")} message={say("tiers")} />}
           {form.tiers.length < MAX_TIERS && (
             <Button
               variant="quiet"
               className="mt-4"
-              onClick={() => setForm((current) => ({ ...current, tiers: [...current.tiers, emptyTier()] }))}
+              onClick={() => change((current) => ({ ...current, tiers: [...current.tiers, emptyTier()] }))}
             >
               <PlusIcon size={16} />
               Add another ticket
@@ -535,17 +700,37 @@ export function EventForm({ today }: { today: string }) {
           )}
         </fieldset>
 
-        <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line pt-8">
-          <Button type="submit" size="lg" disabled={busy}>
-            {busy ? "Publishing…" : "Publish event"}
-          </Button>
-          <p className="max-w-[34ch] text-sm text-mute" aria-live="polite">
-            {busy ? "Ariya is reading it so search can find it." : "It goes live in your sandbox straight away."}
-          </p>
+        <div className="mt-10 border-t border-line pt-8">
+          {failure && (
+            <div ref={failureRef} tabIndex={-1} role="alert" className="mb-5 focus:outline-none">
+              <Notice tone={failure === "network" || failure === "server" ? "error" : "warning"} title={FAILURES[failure].title}>
+                {FAILURES[failure].body}
+              </Notice>
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <Button type="submit" size="lg" aria-disabled={busy || undefined}>
+              {busy ? (edit ? "Saving…" : "Publishing…") : edit ? "Save changes" : "Publish event"}
+            </Button>
+            {edit && (
+              <Link href={`/organizer/events/${edit.eventId}`} className={buttonClass("quiet")}>
+                Cancel
+              </Link>
+            )}
+            <p className="max-w-[34ch] text-sm text-pretty text-mute" aria-live="polite">
+              {busy
+                ? "Ariya is reading it so search can find it."
+                : failure
+                  ? `${FAILURES[failure].title}. Nothing was saved.`
+                  : edit
+                    ? "Changes show in your sandbox straight away."
+                    : "It goes live in your sandbox straight away."}
+            </p>
+          </div>
         </div>
       </form>
 
-      <aside aria-label="Preview" className="lg:sticky lg:top-6 lg:self-start">
+      <aside aria-label="Preview" className="max-lg:hidden lg:sticky lg:top-6 lg:self-start">
         <h2 className="mb-3 text-sm font-semibold text-ink-2">How it looks in search</h2>
         <Preview form={form} />
         <p className="mt-3 text-sm text-mute">

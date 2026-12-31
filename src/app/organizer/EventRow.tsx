@@ -42,8 +42,8 @@ export function EventRow({ event }: { event: OrganizerEvent }) {
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
           {event.status === "draft" && <Badge tone="line">Draft</Badge>}
-          <Link href={`${href}/scan`} className={buttonClass("outline", "sm")}>
-            Scan door
+          <Link href={`${href}/scan`} className={buttonClass("outline")}>
+            Scan door<span className="sr-only"> for {event.title}</span>
           </Link>
           <Link href={href} className={buttonClass("quiet")}>
             Open<span className="sr-only"> {event.title}</span>
@@ -69,6 +69,7 @@ export function EventRow({ event }: { event: OrganizerEvent }) {
           {event.checkIns.checkedIn}
           <span className="font-semibold text-mute"> / {event.checkIns.sold}</span>
         </p>
+        <SoldBar part={event.checkIns.checkedIn} whole={event.checkIns.sold} ink={ink.css.ink} className="mt-1.5" />
       </div>
 
       {/* Tier lines share the row's columns: under Tickets sold and Revenue at every width. */}
@@ -79,7 +80,7 @@ export function EventRow({ event }: { event: OrganizerEvent }) {
         {event.tiers.map((tier) => (
           <li
             key={tier.id}
-            className="col-span-3 grid grid-cols-subgrid items-center gap-y-1.5 border-b border-line py-2.5 text-sm last:border-b-0 lg:col-span-4"
+            className="col-span-3 grid grid-cols-subgrid items-start gap-y-1.5 border-b border-line py-2.5 text-sm last:border-b-0 lg:col-span-4"
           >
             <span className="col-span-3 min-w-0 truncate lg:col-span-1">
               <span className="font-semibold">{tier.name}</span>

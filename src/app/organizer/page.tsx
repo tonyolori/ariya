@@ -3,12 +3,14 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 
 import { EventRow } from "@/app/organizer/EventRow";
+import { SoldBar } from "@/app/organizer/SoldBar";
 import { buttonClass } from "@/components/Button";
 import { DemoButton } from "@/components/DemoButton";
 import { Field } from "@/components/Field";
 import { PlusIcon } from "@/components/icons";
 import { SiteHeader } from "@/components/SiteHeader";
 import { LIMITS } from "@/lib/constants";
+import { cssColor } from "@/lib/palette";
 import { organizerEvents } from "@/server/organizer";
 import { getSession, type DemoSession } from "@/server/sandbox";
 
@@ -24,6 +26,45 @@ const STEPS = [
   "Publish an event, then find it with AI search.",
   "Buy a test ticket and scan it in at the door.",
 ];
+
+/** A made-up dashboard line, muted, so the entry page shows what the demo opens onto. */
+function SampleRow() {
+  const label = "text-xs font-bold text-mute";
+  const figure = "num stretch-title text-md font-extrabold";
+  return (
+    <section aria-labelledby="sample-heading" className="rounded-card border border-dashed border-line-2 px-5 py-5">
+      <h2 id="sample-heading" className="text-sm font-bold text-ink-2">
+        What your dashboard looks like
+      </h2>
+      <div className="mt-4 grid grid-cols-3 gap-4 text-ink-2 opacity-80 md:grid-cols-[minmax(0,1fr)_10rem_9rem_9rem]">
+        <div className="col-span-3 md:col-span-1">
+          <p className="num text-sm font-bold text-scarlet-text">Sat 9 Jan · 20:00</p>
+          <p className="stretch-title mt-0.5 text-md font-bold text-ink">Afrobeats on the Roof</p>
+          <p className="text-sm text-mute">Skyline Terrace, Lekki</p>
+        </div>
+        <div>
+          <p className={label}>Tickets sold</p>
+          <p className={`${figure} mt-0.5`}>
+            64<span className="font-semibold text-mute"> / 120</span>
+          </p>
+          <SoldBar part={64} whole={120} ink={cssColor("scarlet")} className="mt-1.5" />
+        </div>
+        <div>
+          <p className={label}>Revenue</p>
+          <p className={`${figure} mt-0.5`}>₦512,000</p>
+        </div>
+        <div>
+          <p className={label}>Checked in</p>
+          <p className={`${figure} mt-0.5`}>
+            0<span className="font-semibold text-mute"> / 64</span>
+          </p>
+          <SoldBar part={0} whole={64} ink={cssColor("scarlet")} className="mt-1.5" />
+        </div>
+      </div>
+      <p className="mt-4 text-sm text-mute">An example. Your demo opens with two events of its own.</p>
+    </section>
+  );
+}
 
 /** Without a session: what the demo is, and one button to start it. */
 function DemoEntry() {
@@ -55,7 +96,8 @@ function DemoEntry() {
         </div>
       </Field>
       <main id="main" className="page pt-8 pb-16">
-        <p className="max-w-[62ch] text-ink-2">
+        <SampleRow />
+        <p className="mt-8 max-w-[62ch] text-ink-2">
           No sign-up and no email address. Payments in the demo run in test mode, so no real money
           moves.{" "}
           <Link href="/browse" className="font-semibold text-ink underline decoration-ink/35 underline-offset-3 hover:decoration-current">

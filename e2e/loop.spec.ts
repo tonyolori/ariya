@@ -71,7 +71,7 @@ test("full loop: publish, find with search, buy, scan in once", async ({ page })
 
   // At the door: the first paste lets the guest in, the second is turned away.
   await page.goto(`${salesHref}/scan`);
-  const code = page.getByLabel("Paste ticket code");
+  const code = page.getByLabel("Paste scan code");
   const check = page.getByRole("button", { name: "Check", exact: true });
   // What a screen reader hears; the full-screen verdict is the same words drawn large.
   const verdict = page.locator('p[aria-live="assertive"]');

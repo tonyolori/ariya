@@ -66,6 +66,12 @@ export default async function OrganizerEventPage({ params }: PageProps<"/organiz
             >
               Find it with AI search
             </Link>
+            <Link
+              href={`/organizer/events/${event.id}/edit`}
+              className="text-sm font-semibold text-porcelain underline decoration-porcelain/40 underline-offset-3 hover:decoration-current"
+            >
+              Edit event
+            </Link>
           </div>
         </div>
       </Field>
@@ -133,7 +139,7 @@ export default async function OrganizerEventPage({ params }: PageProps<"/organiz
             <SoldBar part={checkedIn} whole={sold} ink={ink.css.ink} className="mt-3" />
             <p className="mt-4 text-sm text-ink-2">
               {sold > 0 ? (
-                "Copied events come with made-up guests, some already checked in. Tickets you buy and scan count here too."
+                "Copied events come with made-up guests, none of them in yet: the doors haven't opened. Tickets you buy and scan count here too."
               ) : (
                 <>
                   Nobody has a ticket yet.{" "}

@@ -49,6 +49,8 @@ export const LIMITS = {
   sandboxCreationsPerDay: 100,
   eventCreationsPerSandboxPerDay: 10,
   qrWindowSeconds: 30,
+  /** How long the door has to take back a check-in made by mistake. */
+  checkInUndoSeconds: 30,
   qrAcceptedPreviousWindows: 1,
   ipHashLength: 32,
   searchTextRetentionDays: 30,

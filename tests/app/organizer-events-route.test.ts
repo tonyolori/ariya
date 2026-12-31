@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { PUT } from "@/app/api/organizer/events/[id]/route";
 import { POST } from "@/app/api/organizer/events/route";
 import { db } from "@/server/db/client";
 import { events, ticketTiers } from "@/server/db/schema";
@@ -99,5 +100,55 @@ describe("POST /api/organizer/events", () => {
     expect(res.status).toBe(429);
     expect(await res.json()).toEqual({ error: "limit" });
     expect(await db.select().from(events)).toHaveLength(10);
+  });
+});
+
+describe("PUT /api/organizer/events/[id]", () => {
+  const put = (id: string, body: unknown, cookie?: string) =>
+    PUT(
+      new NextRequest(`http://localhost:3000/api/organizer/events/${id}`, {
+        method: "PUT",
+        headers: { "content-type": "application/json", ...(cookie && { cookie }) },
+        body: JSON.stringify(body),
+      }),
+      { params: Promise.resolve({ id }) },
+    );
+
+  async function created() {
+    const { id } = await (await post(payload(), sandbox.cookie)).json();
+    const [tier] = await db.select().from(ticketTiers).where(eq(ticketTiers.eventId, id));
+    return { id, tier };
+  }
+
+  it("saves the visitor's changes", async () => {
+    const { id, tier } = await created();
+
+    const res = await put(id, payload({ title: "Rooftop acoustic night II", tiers: [{ ...tier, capacity: 150 }] }), sandbox.cookie);
+
+    expect(res.status).toBe(200);
+    const [event] = await db.select().from(events).where(eq(events.id, id));
+    expect(event.title).toBe("Rooftop acoustic night II");
+  });
+
+  it("returns the server's own words for a ticket rule, by field", async () => {
+    const { id, tier } = await created();
+    await db.update(ticketTiers).set({ sold: 5 }).where(eq(ticketTiers.id, tier.id));
+
+    const res = await put(id, payload({ tiers: [{ ...tier, capacity: 3 }] }), sandbox.cookie);
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({
+      error: "invalid",
+      fields: ["tiers.0.capacity"],
+      messages: { "tiers.0.capacity": "5 of these are sold, so keep at least 5." },
+    });
+  });
+
+  it("is not found for another sandbox, and refused without a session", async () => {
+    const { id, tier } = await created();
+    const other = await makeSandbox();
+
+    expect((await put(id, payload({ tiers: [tier] }), other.cookie)).status).toBe(404);
+    expect((await put(id, payload({ tiers: [tier] }))).status).toBe(401);
   });
 });

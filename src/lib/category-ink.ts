@@ -50,6 +50,9 @@ export const CATEGORY_INK: Record<Category, Ink> = {
   sports: TEAL,
 };
 
+/** Categories in the order people look for a night out: the pills, the form, everywhere. */
+export const CATEGORY_ORDER: Category[] = ["music", "nightlife", "food", "comedy", "tech", "art", "sports", "family", "faith"];
+
 export const CATEGORY_LABEL: Record<Category, string> = {
   music: "Music",
   comedy: "Comedy",

@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { emptyEventForm, fieldMessage, toEventPayload, type EventForm } from "@/lib/event-form";
+import {
+  emptyEventForm,
+  emptyTier,
+  errorsAfterRemovingTier,
+  fieldMessage,
+  formFromEvent,
+  toEventPayload,
+  withoutFieldErrors,
+  type EventForm,
+} from "@/lib/event-form";
 
 const filled = (overrides: Partial<EventForm> = {}): EventForm => ({
   ...emptyEventForm(),
@@ -79,5 +88,44 @@ describe("fieldMessage", () => {
 
   it("falls back to a general line for a path it does not know", () => {
     expect(fieldMessage("somethingElse")).toBe("Check this field.");
+  });
+});
+
+describe("editing", () => {
+  it("shows an event in the form's own terms, Lagos time and naira", () => {
+    const form = formFromEvent({
+      title: "Night",
+      category: "music",
+      description: "x".repeat(20),
+      tags: ["live", "rooftop"],
+      startsAt: new Date("2031-03-07T18:30:00Z"),
+      endsAt: new Date("2031-03-08T01:00:00Z"),
+      venue: "The Deck",
+      area: "Lekki",
+      tiers: [{ id: "t1", name: "Regular", priceKobo: 750_050, capacity: 120 }],
+    });
+    expect(form).toMatchObject({ date: "2031-03-07", startTime: "19:30", endTime: "02:00", tags: "live, rooftop" });
+    expect(form.tiers).toEqual([{ key: "tier-t1", id: "t1", name: "Regular", price: "7500.50", capacity: "120" }]);
+    // And back: the end after midnight lands on the next day, the tier keeps its id.
+    const payload = toEventPayload(form);
+    expect(payload.endsAt).toBe("2031-03-08T01:00:00.000Z");
+    expect(payload.tiers[0]).toEqual({ id: "t1", name: "Regular", priceKobo: 750_050, capacity: 120 });
+  });
+
+  it("clears a field's errors when it changes", () => {
+    expect(withoutFieldErrors(["title", "tags.2", "tags", "venue"], "tags")).toEqual(["title", "venue"]);
+  });
+
+  it("moves later tickets' errors up when one is removed", () => {
+    expect(errorsAfterRemovingTier(["title", "tiers.0.name", "tiers.1.price", "tiers.2.capacity", "tiers"], 1)).toEqual([
+      "title",
+      "tiers.0.name",
+      "tiers.1.capacity",
+      "tiers",
+    ]);
+  });
+
+  it("gives each new ticket row its own key", () => {
+    expect(emptyTier().key).not.toBe(emptyTier().key);
   });
 });

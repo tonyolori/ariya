@@ -8,7 +8,14 @@ import { slugify } from "@/lib/slug";
 import { db, withTransaction, type Tx } from "@/server/db/client";
 import { events, orders, organizers, sandboxes, ticketTiers } from "@/server/db/schema";
 import { LimitError } from "@/server/errors";
-import { createEvent, type EventInput } from "@/server/events";
+import {
+  createEvent,
+  editableTiers,
+  reembedEvent,
+  updateEvent,
+  type EditRefusal,
+  type EventInput,
+} from "@/server/events";
 import { hit } from "@/server/ratelimit";
 import type { Viewer } from "@/server/search/retrieve";
 import { issueTicketsForOrders } from "@/server/tickets";
@@ -239,4 +246,52 @@ export async function createSandboxEvent(
   if (!sandboxId || !organizer) throw new Error("createSandboxEvent: the viewer has no sandbox");
   await assertCanCreateEvent(sandboxId, now);
   return createEvent(organizer.id, input, { sandboxId });
+}
+
+/** The visitor's own event, ready for the edit form, with what limits each tier; else null. */
+export async function sandboxEventForEdit(session: Pick<DemoSession, "sandboxId" | "organizerId">, eventId: string) {
+  if (!z.guid().safeParse(eventId).success) return null;
+  const [event] = await db
+    .select({
+      id: events.id,
+      title: events.title,
+      category: events.category,
+      description: events.description,
+      tags: events.tags,
+      startsAt: events.startsAt,
+      endsAt: events.endsAt,
+      venue: events.venue,
+      area: events.area,
+    })
+    .from(events)
+    .where(
+      and(
+        eq(events.id, eventId),
+        eq(events.organizerId, session.organizerId),
+        eq(events.sandboxId, session.sandboxId),
+      ),
+    );
+  if (!event) return null;
+  return { ...event, tiers: await editableTiers(event.id) };
+}
+
+/**
+ * Saves an edit to the visitor's own event. A change to what search reads embeds the event again,
+ * which counts against the sandbox's daily event allowance and the site's model budget, like a
+ * new event; a change to tickets or times alone costs nothing.
+ */
+export async function updateSandboxEvent(
+  session: Pick<DemoSession, "sandboxId" | "organizerId">,
+  eventId: string,
+  input: z.output<typeof EventInput>,
+  now = new Date(),
+): Promise<{ ok: true } | EditRefusal | null> {
+  if (!(await sandboxEventForEdit(session, eventId))) return null;
+  // Counted only once the edit is allowed, and before it is written: over the allowance, nothing saves.
+  const outcome = await updateEvent(eventId, input, async (textChanged) => {
+    if (textChanged) await assertCanCreateEvent(session.sandboxId, now);
+  });
+  if (!outcome.ok) return outcome;
+  if (outcome.textChanged) await reembedEvent(eventId);
+  return { ok: true };
 }

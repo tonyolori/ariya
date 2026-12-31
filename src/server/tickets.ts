@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { and, count, eq, isNull } from "drizzle-orm";
+import { and, count, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 
 import { LIMITS } from "@/lib/constants";
@@ -11,9 +11,15 @@ import { events, orders, ticketTiers, tickets } from "@/server/db/schema";
 export type CheckInInput = { token: string; eventId: string; organizerId: string; now?: Date };
 
 export type CheckInResult =
-  | { result: "valid"; ticket: { tierName: string; buyerName: string } }
+  | {
+      result: "valid";
+      ticket: { tierName: string; buyerName: string };
+      /** What an undo must name: this ticket, admitted at this instant. */
+      undo: { ticketId: string; checkedInAt: Date };
+    }
   | { result: "already_used"; checkedInAt: Date }
-  | { result: "wrong_event" }
+  /** `eventTitle` only when the ticket is for another of this organizer's own events. */
+  | { result: "wrong_event"; eventTitle?: string }
   | { result: "invalid" }
   | { result: "forbidden" };
 
@@ -95,7 +101,7 @@ export async function checkIn(input: CheckInInput): Promise<CheckInResult> {
     .where(
       and(eq(tickets.id, ticketId), eq(tickets.eventId, eventId), isNull(tickets.checkedInAt)),
     )
-    .returning({ orderId: tickets.orderId, tierId: tickets.tierId });
+    .returning({ id: tickets.id, orderId: tickets.orderId, tierId: tickets.tierId });
 
   if (used) {
     const [ticket] = await db
@@ -103,17 +109,65 @@ export async function checkIn(input: CheckInInput): Promise<CheckInResult> {
       .from(orders)
       .innerJoin(ticketTiers, eq(ticketTiers.id, used.tierId))
       .where(eq(orders.id, used.orderId));
-    return { result: "valid", ticket };
+    return { result: "valid", ticket, undo: { ticketId: used.id, checkedInAt: now } };
   }
 
   const [ticket] = await db
-    .select({ eventId: tickets.eventId, checkedInAt: tickets.checkedInAt })
+    .select({
+      eventId: tickets.eventId,
+      checkedInAt: tickets.checkedInAt,
+      eventTitle: events.title,
+      organizerId: events.organizerId,
+    })
     .from(tickets)
+    .innerJoin(events, eq(events.id, tickets.eventId))
     .where(eq(tickets.id, ticketId));
   if (!ticket) return { result: "invalid" };
   // Postgres returns ids in lower case, whatever case the caller used.
-  if (ticket.eventId !== eventId.toLowerCase()) return { result: "wrong_event" };
+  if (ticket.eventId !== eventId.toLowerCase()) {
+    // Another organizer's event stays unnamed: its title isn't this visitor's to see.
+    return ticket.organizerId === organizerId
+      ? { result: "wrong_event", eventTitle: ticket.eventTitle }
+      : { result: "wrong_event" };
+  }
   return { result: "already_used", checkedInAt: ticket.checkedInAt! };
+}
+
+export type UndoCheckInInput = {
+  ticketId: string;
+  eventId: string;
+  organizerId: string;
+  /** The instant the scan admitted the ticket, as the check-in returned it. */
+  checkedInAt: Date;
+  now?: Date;
+};
+
+/**
+ * Reopens a ticket admitted by mistake, within LIMITS.checkInUndoSeconds. One conditional
+ * statement, scoped to the organizer's own event, this ticket and this exact admission: a
+ * ticket re-admitted since (a later checked_in_at) is never reopened, and of two undos only
+ * one matches.
+ */
+export async function undoCheckIn(input: UndoCheckInInput): Promise<"undone" | "too_late" | "not_found"> {
+  const { ticketId, eventId, organizerId, checkedInAt, now = new Date() } = input;
+  if (!idSchema.safeParse(ticketId).success || !(await ownsEvent(organizerId, eventId))) return "not_found";
+  if (now.getTime() - checkedInAt.getTime() > LIMITS.checkInUndoSeconds * 1000) return "too_late";
+  const reopened = await db
+    .update(tickets)
+    .set({ checkedInAt: null })
+    .where(
+      and(
+        eq(tickets.id, ticketId),
+        eq(tickets.eventId, eventId),
+        eq(tickets.checkedInAt, checkedInAt),
+        inArray(
+          tickets.eventId,
+          db.select({ id: events.id }).from(events).where(eq(events.organizerId, organizerId)),
+        ),
+      ),
+    )
+    .returning({ id: tickets.id });
+  return reopened.length ? "undone" : "not_found";
 }
 
 /** `sold` is the number of tickets issued for the event. */

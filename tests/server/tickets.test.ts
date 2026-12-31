@@ -7,7 +7,7 @@ import { db } from "@/server/db/client";
 import { tickets } from "@/server/db/schema";
 import { placeHold } from "@/server/inventory";
 import { confirmOrder } from "@/server/payments/confirm";
-import { checkIn, checkInStats, qrToken } from "@/server/tickets";
+import { checkIn, checkInStats, qrToken, undoCheckIn } from "@/server/tickets";
 
 import { makeEvent, makeTier, resetDb } from "../helpers/db";
 
@@ -75,6 +75,7 @@ describe("checkIn", () => {
     expect(await scan(event, qrToken(ticketId, NOW))).toEqual({
       result: "valid",
       ticket: { tierName: "VIP", buyerName: "Ada Obi" },
+      undo: { ticketId, checkedInAt: NOW },
     });
     expect(await checkedInAt(ticketId)).toEqual(NOW);
   });
@@ -147,6 +148,16 @@ describe("checkIn", () => {
     expect(await checkedInAt(ticketId)).toBeNull();
   });
 
+  it("names the right event when it is another of the organizer's own", async () => {
+    const { event, ticketId } = await sell();
+    const sibling = await makeEvent({ title: "Second Night", organizerId: event.organizerId });
+
+    expect(await scan(sibling, qrToken(ticketId, NOW))).toEqual({
+      result: "wrong_event",
+      eventTitle: "Test Event",
+    });
+  });
+
   it("answers forbidden to an organizer who does not own the event", async () => {
     const { event, ticketId } = await sell();
     const { organizerId } = await makeEvent();
@@ -177,5 +188,65 @@ describe("checkInStats", () => {
   it("is zero for an event with no tickets", async () => {
     expect(await checkInStats((await makeEvent()).id)).toEqual({ checkedIn: 0, sold: 0 });
     expect(await checkInStats("nope")).toEqual({ checkedIn: 0, sold: 0 });
+  });
+});
+
+describe("undoCheckIn", () => {
+  async function admitted() {
+    const { event, ticketId } = await sell();
+    await scan(event, qrToken(ticketId, NOW));
+    const undo = (now: Date = later(5_000), at: Date = NOW, organizerId = event.organizerId) =>
+      undoCheckIn({ ticketId, eventId: event.id, organizerId, checkedInAt: at, now });
+    return { event, ticketId, undo };
+  }
+
+  it("reopens the ticket within 30 seconds", async () => {
+    const { ticketId, undo } = await admitted();
+
+    expect(await undo()).toBe("undone");
+    expect(await checkedInAt(ticketId)).toBeNull();
+  });
+
+  it("is too late after 30 seconds, and leaves the ticket in", async () => {
+    const { ticketId, undo } = await admitted();
+
+    expect(await undo(later(30_001))).toBe("too_late");
+    expect(await checkedInAt(ticketId)).toEqual(NOW);
+  });
+
+  it("never reopens a ticket someone admitted again since", async () => {
+    const { event, ticketId, undo } = await admitted();
+    expect(await undo()).toBe("undone");
+    // The guest is scanned in again a moment later; the stale undo names the first admission.
+    await scan(event, qrToken(ticketId, later(6_000)), later(6_000));
+
+    expect(await undo(later(7_000))).toBe("not_found");
+    expect(await checkedInAt(ticketId)).toEqual(later(6_000));
+  });
+
+  it("lets only one of two undos at once through", async () => {
+    const { undo } = await admitted();
+
+    const results = await Promise.all([undo(), undo()]);
+
+    expect(results.toSorted()).toEqual(["not_found", "undone"]);
+  });
+
+  it("is not found for another organizer, or a ticket of another event", async () => {
+    const { event, ticketId, undo } = await admitted();
+    const stranger = await makeEvent();
+    const sibling = await makeEvent({ organizerId: event.organizerId });
+
+    expect(await undo(later(5_000), NOW, stranger.organizerId)).toBe("not_found");
+    expect(
+      await undoCheckIn({
+        ticketId,
+        eventId: sibling.id,
+        organizerId: event.organizerId,
+        checkedInAt: NOW,
+        now: later(5_000),
+      }),
+    ).toBe("not_found");
+    expect(await checkedInAt(ticketId)).toEqual(NOW);
   });
 });

@@ -4,6 +4,7 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { POST } from "@/app/api/scan/route";
+import { POST as UNDO } from "@/app/api/scan/undo/route";
 import { db } from "@/server/db/client";
 import { orders, tickets } from "@/server/db/schema";
 import { qrToken } from "@/server/tickets";
@@ -65,11 +66,14 @@ describe("POST /api/scan", () => {
 
     const first = await post({ token, eventId: event.id }, mine.cookie);
     expect(first.status).toBe(200);
-    expect(await first.json()).toEqual({
+    const admitted = await first.json();
+    expect(admitted).toEqual({
       result: "valid",
       ticket: { tierName: "VIP", buyerName: "Ada Obi" },
+      undo: { ticketId, checkedInAt: expect.any(String) },
       stats: { checkedIn: 1, sold: 1 },
     });
+    expect(new Date(admitted.undo.checkedInAt)).toEqual(await checkedIn(ticketId));
 
     const second = await post({ token, eventId: event.id }, mine.cookie);
     const body = await second.json();
@@ -86,8 +90,10 @@ describe("POST /api/scan", () => {
       result: "invalid",
       stats: { checkedIn: 0, sold: 0 },
     });
+    // The visitor's own other event is named, so the door can send the guest the right way.
     expect(await (await post({ token: qrToken(ticketId), eventId: event.id }, mine.cookie)).json()).toEqual({
       result: "wrong_event",
+      eventTitle: "Test Event",
       stats: { checkedIn: 0, sold: 0 },
     });
     expect(await checkedIn(ticketId)).toBeNull();
@@ -126,5 +132,40 @@ describe("POST /api/scan", () => {
       expect(res.status, JSON.stringify(body)).toBe(400);
       expect(await res.json()).toEqual({ error: "invalid" });
     }
+  });
+});
+
+describe("POST /api/scan/undo", () => {
+  async function undoPost(body: unknown, cookie?: string) {
+    return UNDO(
+      new NextRequest("http://localhost/api/scan/undo", {
+        method: "POST",
+        headers: { "content-type": "application/json", ...(cookie && { cookie }) },
+        body: JSON.stringify(body),
+      }),
+    );
+  }
+
+  it("takes back the last check-in for the visitor's own event, once", async () => {
+    const event = await makeEvent({ sandboxId: mine.sandboxId, organizerId: mine.organizerId });
+    const ticketId = await ticketFor(event);
+    const { undo } = await (await post({ token: qrToken(ticketId), eventId: event.id }, mine.cookie)).json();
+
+    const first = await undoPost({ ...undo, eventId: event.id }, mine.cookie);
+    expect(first.status).toBe(200);
+    expect(await first.json()).toEqual({ result: "undone", stats: { checkedIn: 0, sold: 1 } });
+    expect(await checkedIn(ticketId)).toBeNull();
+    expect((await undoPost({ ...undo, eventId: event.id }, mine.cookie)).status).toBe(404);
+  });
+
+  it("is refused without a session, for another sandbox, or with a malformed body", async () => {
+    const event = await makeEvent({ sandboxId: mine.sandboxId, organizerId: mine.organizerId });
+    const ticketId = await ticketFor(event);
+    const { undo } = await (await post({ token: qrToken(ticketId), eventId: event.id }, mine.cookie)).json();
+
+    expect((await undoPost({ ...undo, eventId: event.id })).status).toBe(401);
+    expect((await undoPost({ ...undo, eventId: event.id }, theirs.cookie)).status).toBe(404);
+    expect((await undoPost({ eventId: event.id, ticketId }, mine.cookie)).status).toBe(400);
+    expect(await checkedIn(ticketId)).not.toBeNull();
   });
 });
