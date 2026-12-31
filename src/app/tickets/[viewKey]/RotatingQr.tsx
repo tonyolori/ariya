@@ -4,6 +4,7 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import { useEffect, useRef, useState } from "react";
 
+import { useTicketDoor } from "@/app/tickets/[viewKey]/TicketDoor";
 import { drawTicket, type TicketPicture } from "@/app/tickets/[viewKey]/ticket-png";
 import { Button, buttonClass } from "@/components/Button";
 import { DownloadIcon } from "@/components/icons";
@@ -50,6 +51,8 @@ export function RotatingQr({
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const validUntil = useRef(0);
   const used = useRef(checkedInAtLoad);
+  // The panel beside the ticket says when it was used; it follows what the QR hears.
+  const setDoor = useTicketDoor()?.setCheckedInAt;
 
   /** Fetches the current code now; the Retry button calls it too. Set by the effect below. */
   const refresh = useRef<() => Promise<void>>(async () => {});
@@ -65,11 +68,17 @@ export function RotatingQr({
       try {
         const response = await fetch(`/api/tickets/${encodeURIComponent(viewKey)}/qr`, { cache: "no-store" });
         if (!response.ok) throw new Error(`QR answered ${response.status}`);
-        const body = (await response.json()) as { token: string; refreshInMs: number; checkedIn?: boolean };
+        const body = (await response.json()) as {
+          token: string;
+          refreshInMs: number;
+          checkedIn?: boolean;
+          checkedInAt?: string | null;
+        };
         if (stopped) return;
         const next = nextQrCheck({ checkedIn: Boolean(body.checkedIn), refreshInMs: body.refreshInMs });
         used.current = next.used;
         setCheckedIn(next.used);
+        setDoor?.(next.used ? (body.checkedInAt ?? new Date().toISOString()) : null);
         if (!next.used) {
           const dataUrl = await QRCode.toDataURL(body.token, QR_OPTIONS);
           if (stopped) return;
@@ -103,7 +112,7 @@ export function RotatingQr({
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("pageshow", onPageShow);
     };
-  }, [viewKey, initial.refreshInMs]);
+  }, [viewKey, initial.refreshInMs, setDoor]);
 
   async function download() {
     setSaving(true);

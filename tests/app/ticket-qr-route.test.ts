@@ -59,6 +59,7 @@ describe("GET /api/tickets/[viewKey]/qr", () => {
       token: qrToken(ticket.id, new Date()),
       refreshInMs: 18_000,
       checkedIn: false,
+      checkedInAt: null,
     });
   });
 
@@ -79,10 +80,15 @@ describe("GET /api/tickets/[viewKey]/qr", () => {
     expect(next.token).toMatch(new RegExp(`^${ticket.id}\\.\\d+\\.[\\w-]{22}$`));
   });
 
-  it("says when the ticket has been used", async () => {
+  it("says when the ticket has been used, and that it's live again after an undo", async () => {
     const ticket = await soldTicket();
-    await db.update(tickets).set({ checkedInAt: new Date() }).where(eq(tickets.id, ticket.id));
+    const at = new Date("2030-01-04T19:42:00Z");
+    await db.update(tickets).set({ checkedInAt: at }).where(eq(tickets.id, ticket.id));
 
-    expect(await (await qr(ticket.viewKey)).json()).toMatchObject({ checkedIn: true });
+    // The time lets the page's door panel say when, without a reload.
+    expect(await (await qr(ticket.viewKey)).json()).toMatchObject({ checkedIn: true, checkedInAt: at.toISOString() });
+
+    await db.update(tickets).set({ checkedInAt: null }).where(eq(tickets.id, ticket.id));
+    expect(await (await qr(ticket.viewKey)).json()).toMatchObject({ checkedIn: false, checkedInAt: null });
   });
 });
