@@ -162,11 +162,16 @@ export async function updateEvent(
   beforeWrite: (textChanged: boolean) => Promise<void> = async () => {},
 ): Promise<{ ok: true; textChanged: boolean } | EditRefusal> {
   return withTransaction(async (tx) => {
-    // One edit at a time per event, and no sale lands between the check and the write. NO KEY
-    // UPDATE, not UPDATE: a hold holding its tier lock still takes a key-share lock on this row
-    // to write its order, and UPDATE would block it while we wait for that tier: a deadlock.
+    // One edit at a time per event. NO KEY UPDATE, not UPDATE: a hold holding its tier lock
+    // still takes a key-share lock on this row to write its order, and UPDATE would block it
+    // while we wait for that tier: a deadlock.
     const [current] = await tx.select().from(events).where(eq(events.id, eventId)).for("no key update");
     if (!current) throw new Error(`updateEvent: event not found: ${eventId}`);
+    // Lock the tiers first, alone, so no hold or sale lands between the checks and the write.
+    await tx.select({ id: ticketTiers.id }).from(ticketTiers).where(eq(ticketTiers.eventId, eventId)).for("update");
+    // Then read what the guards depend on in a separate statement: under read committed it sees
+    // every hold committed by whoever held the locks before us. In the locking statement itself,
+    // an EXISTS over orders would still use the snapshot from before it waited.
     const existing = await tx
       .select({
         id: ticketTiers.id,
@@ -176,8 +181,7 @@ export async function updateEvent(
         hasOrders: hasOrders(tx),
       })
       .from(ticketTiers)
-      .where(eq(ticketTiers.eventId, eventId))
-      .for("update");
+      .where(eq(ticketTiers.eventId, eventId));
     const byId = new Map(existing.map((tier) => [tier.id, tier]));
 
     const messages: Record<string, string> = {};

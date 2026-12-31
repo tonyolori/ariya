@@ -218,6 +218,35 @@ describe("editing an event", () => {
     expect(edited).toMatchObject({ status: "fulfilled" });
   });
 
+  it("sees a hold that commits while the edit waits on its tier, and refuses the cut", async () => {
+    const { event, sold, spare } = await setUp();
+    const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    // The hold has written its order but not committed when the edit asks for the tier.
+    let edit: Promise<Awaited<ReturnType<typeof updateEvent>>> | undefined;
+    await withTransaction(async (tx) => {
+      await tx.select().from(ticketTiers).where(eq(ticketTiers.id, spare.id)).for("update");
+      await tx.insert(orders).values({
+        eventId: event.id,
+        tierId: spare.id,
+        quantity: 3,
+        amountKobo: spare.priceKobo * 3,
+        buyerName: "Tunde",
+        buyerEmail: "tunde@example.com",
+        ipHash: "z",
+        paymentReference: `ref-race-${event.id}`,
+        status: "pending",
+        expiresAt: new Date(NOW.getTime() + 600_000),
+      });
+      edit = updateEvent(event.id, input(event, [tier(sold), tier(spare, { capacity: 2 })]));
+      await sleep(150);
+    });
+
+    expect(await edit).toMatchObject({ ok: false, fields: ["tiers.1.capacity"] });
+    const [kept] = await db.select().from(ticketTiers).where(eq(ticketTiers.id, spare.id));
+    expect(kept.capacity).toBe(10);
+  });
+
   it("is not found for another sandbox's event", async () => {
     const { event, sold, spare } = await setUp();
 
