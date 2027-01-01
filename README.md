@@ -43,7 +43,7 @@ flowchart LR
     DB[("events, tiers, orders,<br/>tickets, sandboxes,<br/>search_logs, rate_counters,<br/>search_cache")]
   end
 
-  Gemini["Gemini<br/>gemini-2.5-flash,<br/>gemini-embedding-001"]
+  Gemini["Gemini<br/>gemini-3.5-flash-lite,<br/>gemini-embedding-001"]
   Paystack["Paystack<br/>test mode"]
   Resend["Resend<br/>tickets@ariya.tonyolori.com"]
 

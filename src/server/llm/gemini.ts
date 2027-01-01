@@ -1,4 +1,4 @@
-import { ApiError, GoogleGenAI } from "@google/genai";
+import { ApiError, GoogleGenAI, ThinkingLevel } from "@google/genai";
 
 import { LIMITS } from "@/lib/constants";
 import { env } from "@/lib/env";
@@ -11,7 +11,8 @@ import {
   type LLMProvider,
 } from "@/server/llm/core";
 
-export const GEMINI_MODEL = "gemini-2.5-flash";
+// gemini-2.5-flash is closed to new API keys; Google names this as its replacement.
+export const GEMINI_MODEL = "gemini-3.5-flash-lite";
 export const GEMINI_EMBEDDING_MODEL = "gemini-embedding-001";
 
 /** The most texts the Gemini API embeds in one request. */
@@ -80,7 +81,7 @@ export const geminiProvider: LLMProvider = {
           responseMimeType: "application/json",
           responseSchema: jsonSchema,
           // Filling in a form needs no reasoning, and thinking eats into the timeout.
-          thinkingConfig: { thinkingBudget: 0 },
+          thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
           abortSignal,
         },
       }),

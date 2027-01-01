@@ -1,4 +1,4 @@
-import { ApiError } from "@google/genai";
+import { ApiError, ThinkingLevel } from "@google/genai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
@@ -129,11 +129,11 @@ describe("gemini provider", () => {
         systemInstruction: "system text",
         responseMimeType: "application/json",
         responseSchema: jsonSchema,
-        thinkingConfig: { thinkingBudget: 0 },
+        thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
         abortSignal: expect.any(AbortSignal),
       },
     });
-    expect(GEMINI_MODEL).toBe("gemini-2.5-flash");
+    expect(GEMINI_MODEL).toBe("gemini-3.5-flash-lite");
   });
 
   it.each([
