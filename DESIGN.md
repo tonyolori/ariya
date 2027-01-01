@@ -397,7 +397,7 @@ Free-licence Unsplash photos, picked by hand, about ten per category, credited i
 - **One photo per event.** The photo comes from a hash of the title, so an event looks the same in every list and page. A sandbox copy passes `copy`, which turns one step so it never matches its seed. Always pass the event's own title, category and `copy`.
 - **Served by Unsplash's CDN** at 400 to 1920 wide through `srcSet` and `sizes`; the hero's photo loads first, the rest lazily. A dark gradient shows while one loads.
 - **Picking more:** on-theme for Lagos, people or the thing itself, no Unsplash+ images, and nothing that reads as another city's landmark.
-- **Crops:** `object-cover` to the box. Cards are 16:10; summary, ticket and dashboard covers 16:9; the event hero's photo fades into the field on the left, at its right edge and toward its foot from 1280px.
+- **Crops:** `object-cover` to the box. Cards are 16:10; summary, ticket and dashboard covers 16:9; the event hero's photo fades into the field on every side, most on the left under the title, from 1280px.
 
 ### Notices (`Notice`)
 Tinted box with a 1px tone border, one icon, optional bold title, ink-2 body: info (cobalt), warning (amber), success (green), error (scarlet), pending (paper, clock). Live ones take `role="status"` or `"alert"`.

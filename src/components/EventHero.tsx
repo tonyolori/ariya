@@ -31,9 +31,9 @@ export function MetaLine({
   );
 }
 
-/** The hero photo fades into the field on the left, at its right edge and toward its foot. */
+/** The hero photo fades into the field on every side, most of all on the left under the title. */
 const HERO_FADE =
-  "linear-gradient(to right, transparent, black 38%, black 88%, transparent), linear-gradient(to top, transparent, black 30%)";
+  "linear-gradient(to right, transparent, black 38%, black 88%, transparent), linear-gradient(to bottom, transparent, black 16%, black 70%, transparent)";
 
 type HeroEvent = Pick<
   EventSummary,
