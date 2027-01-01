@@ -16,8 +16,12 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   try {
     sandbox = await createSandbox(ipHash(clientIp(req)));
   } catch (error) {
-    if (!(error instanceof LimitError)) throw error;
-    return seeOther(error.scope === "site" ? "/demo?limited=today" : "/demo?limited=1");
+    if (error instanceof LimitError) {
+      return seeOther(error.scope === "site" ? "/demo?limited=today" : "/demo?limited=1");
+    }
+    // A button never ends on an error page: say what happened and offer the way back.
+    console.error("Could not start a demo", error);
+    return seeOther("/demo?limited=failed");
   }
 
   const { sandboxId, organizerId, expiresAt } = sandbox;

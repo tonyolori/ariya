@@ -75,6 +75,18 @@ describe("POST /api/demo", () => {
     expect(await db.select().from(sandboxes)).toHaveLength(3);
   });
 
+  it("sends a visitor to a message, not an error page, when the demo cannot be made", async () => {
+    await resetDb(); // no seed events to copy
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const res = await post();
+
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe("http://localhost:3000/demo?limited=failed");
+    expect(res.cookies.get("ariya_demo")).toBeUndefined();
+    expect(await db.select().from(sandboxes)).toEqual([]);
+  });
+
   it("sends a visitor to the day's limit message once the site has made its demos", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: new Date("2029-12-01T10:00:00Z") });
     for (let i = 0; i < LIMITS.sandboxCreationsPerDay; i++) {

@@ -128,6 +128,14 @@ const reasonOf = (error: unknown): FallbackReason => {
   return error.kind;
 };
 
+/** What the provider said, for the logs: its status and message, never the request. */
+function describeCause(error: unknown): string {
+  const cause = error instanceof Error ? error.cause : undefined;
+  if (!(cause instanceof Error)) return "";
+  const status = "status" in cause ? ` ${String(cause.status)}` : "";
+  return ` (${cause.name}${status}: ${cause.message.slice(0, 300)})`;
+}
+
 /**
  * Embeds the query text and caches the vector, or says why it could not. The call is paid for
  * from the site's daily allowance.
@@ -143,7 +151,9 @@ async function embedAndCache(
   try {
     embedding = await embedQuery(freeText, left());
   } catch (error) {
-    return { reason: reasonOf(error) };
+    const reason = reasonOf(error);
+    console.warn(`Query embedding failed: ${reason}${describeCause(error)}`);
+    return { reason };
   }
   // Removing a filter chip searches the same free text again.
   await writeCache(embeddingKey(freeText), embedding, now);
@@ -173,7 +183,7 @@ async function smartSearch(
     filters = { ...parsed, freeText: stripNulls(parsed.freeText) };
   } catch (error) {
     const reason = reasonOf(error);
-    console.warn(`Smart search fell back: ${reason}`);
+    console.warn(`Smart search fell back: ${reason}${describeCause(error)}`);
     return keywordFallback(reason);
   }
 

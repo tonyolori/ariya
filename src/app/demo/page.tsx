@@ -19,12 +19,17 @@ const COPY = {
     heading: "The demo is full for today.",
     body: "Ariya hands out a set number of organizer demos each day, and today\u2019s have all gone. Try again tomorrow. Everything else on Ariya works in the meantime.",
   },
+  // Something broke while copying the demo events.
+  failed: {
+    heading: "The demo didn\u2019t open this time.",
+    body: "Setting up your copy of the demo events went wrong on our side, and nothing was saved. Try again in a minute. Everything else on Ariya works in the meantime.",
+  },
 } as const;
 
-/** Where "Try the organizer demo" lands when a limit on starting demos has been reached. */
+/** Where "Try the organizer demo" lands when a demo could not be started: a limit, or a failure. */
 export default async function DemoPage({ searchParams }: PageProps<"/demo">) {
   const { limited } = await searchParams;
-  if (limited !== "1" && limited !== "today") redirect("/organizer");
+  if (limited !== "1" && limited !== "today" && limited !== "failed") redirect("/organizer");
   const copy = COPY[limited];
 
   return (
