@@ -5,9 +5,12 @@ type ButtonSize = "lg" | "md" | "sm";
 
 const VARIANTS: Record<ButtonVariant, string> = {
   // Amber with ink text: the one primary action on any screen.
-  primary: "bg-amber text-night hover:bg-amber-press active:bg-amber-press font-extrabold",
-  outline: "border border-ink text-ink hover:bg-ink hover:text-porcelain font-bold",
-  "outline-night": "border border-porcelain/70 text-porcelain hover:bg-porcelain hover:text-night font-bold",
+  // A lit top edge, a lift and a warm shadow on hover, and a press that gives a little.
+  primary:
+    "bg-amber text-night font-extrabold shadow-[inset_0_1px_0_rgb(255_255_255/0.4),0_1px_2px_rgb(6_9_19/0.18)] hover:bg-amber-press hover:-translate-y-px hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.4),0_12px_24px_-12px_rgb(220_162_0/0.75)] active:translate-y-0 active:scale-[0.98] active:bg-amber-press",
+  outline: "border border-ink text-ink hover:bg-ink hover:text-porcelain font-bold active:scale-[0.98]",
+  "outline-night":
+    "border border-porcelain/45 bg-porcelain/[0.04] text-porcelain hover:border-porcelain hover:bg-porcelain hover:text-night font-bold active:scale-[0.98]",
   quiet: "text-ink underline decoration-ink/35 underline-offset-3 hover:decoration-current font-semibold",
 };
 
@@ -22,7 +25,7 @@ export function buttonClass(variant: ButtonVariant = "primary", size: ButtonSize
   return [
     "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap",
     variant === "quiet" ? "" : "rounded-pill",
-    "transition-colors duration-150 ease-out",
+    "transition-[color,background-color,border-color,box-shadow,transform,scale,translate] duration-200 ease-out",
     "disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
     VARIANTS[variant],
     variant === "quiet" ? "" : SIZES[size],

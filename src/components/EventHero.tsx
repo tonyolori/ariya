@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { PrivateBadge, SellingFast } from "@/components/Badge";
 import { buttonClass } from "@/components/Button";
-import { PosterCover, PosterHero } from "@/components/PosterArt";
+import { EventPhoto } from "@/components/EventPhoto";
 import { inkFor } from "@/lib/category-ink";
 import { lagosDateParts, shortDay } from "@/lib/display-date";
 import { formatNaira } from "@/lib/format";
@@ -31,13 +31,17 @@ export function MetaLine({
   );
 }
 
+/** The hero photo fades into the field on the left, at its right edge and toward its foot. */
+const HERO_FADE =
+  "linear-gradient(to right, transparent, black 38%, black 88%, transparent), linear-gradient(to top, transparent, black 30%)";
+
 type HeroEvent = Pick<
   EventSummary,
   "slug" | "title" | "category" | "area" | "venue" | "startsAt" | "minPriceKobo" | "fewLeft" | "ownedBySandbox"
 >;
 
 /**
- * An event on the midnight field: title left, the drawn poster full-bleed to the right. The home
+ * An event on the midnight field: title left, its photo to the right, fading into the field. The home
  * page features one (h2, title links to it); the event page opens on its own (h1, CTA to checkout).
  */
 export function EventHero({
@@ -59,22 +63,31 @@ export function EventHero({
   const soldOut = event.minPriceKobo === null;
   return (
     <section aria-label={label} className={`page relative ${hideOnPhone ? "max-md:hidden" : ""}`}>
-      <PosterHero
-        title={event.title}
-        category={event.category}
-        area={event.area}
-        copy={event.ownedBySandbox}
-        className="pointer-events-none absolute top-0 right-[-4.75rem] hidden h-[21rem] w-[84rem] xl:block"
-      />
-      <div className="grid gap-6 py-6 md:grid-cols-[1fr_minmax(0,22rem)] md:items-center md:py-8 xl:block xl:h-[21rem] xl:py-0">
-        <PosterCover
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 right-0 hidden w-[62%] motion-safe:animate-poster-in xl:block"
+        style={{ maskImage: HERO_FADE, WebkitMaskImage: HERO_FADE, maskComposite: "intersect", WebkitMaskComposite: "source-in" }}
+      >
+        <EventPhoto
           title={event.title}
           category={event.category}
           copy={event.ownedBySandbox}
-          className="aspect-[10/3] w-full rounded-card md:order-last xl:hidden"
+          className="h-full w-full"
+          sizes="62vw"
+          priority
+        />
+      </div>
+      <div className="grid gap-6 py-6 md:grid-cols-[1fr_minmax(0,24rem)] md:items-center md:py-8 xl:block xl:h-[23rem] xl:py-0">
+        <EventPhoto
+          title={event.title}
+          category={event.category}
+          copy={event.ownedBySandbox}
+          className="aspect-[16/9] w-full rounded-card shadow-[0_24px_48px_-24px_rgb(0_0_0/0.7)] ring-1 ring-porcelain/10 motion-safe:animate-poster-in md:order-last xl:hidden"
+          sizes="(min-width: 768px) 24rem, 100vw"
+          priority
         />
         <div className="relative flex h-full flex-col xl:max-w-[min(38.75rem,46%)] xl:pt-[2.375rem] xl:pb-10">
-          <Heading className="stretch-display text-xl font-extrabold tracking-[-0.025em] text-balance lg:text-2xl">
+          <Heading className="rise stretch-display text-xl font-extrabold tracking-[-0.025em] text-balance lg:text-2xl">
             {linkTitle ? (
               <Link
                 href={`/events/${event.slug}`}
@@ -86,16 +99,16 @@ export function EventHero({
               event.title
             )}
           </Heading>
-          <div className="mt-4">
+          <div className="rise mt-4 [--step:1]">
             <MetaLine {...event} />
           </div>
           {(event.fewLeft || event.ownedBySandbox) && (
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="rise mt-4 flex flex-wrap gap-2 [--step:2]">
               {event.fewLeft && <SellingFast onNight />}
               {event.ownedBySandbox && <PrivateBadge onNight />}
             </div>
           )}
-          <div className="mt-6 flex items-center gap-6 xl:mt-auto">
+          <div className="rise mt-6 flex items-center gap-6 [--step:3] xl:mt-auto">
             {soldOut ? (
               <p className="stretch-title text-[1.625rem] font-extrabold text-scarlet-light">Sold out</p>
             ) : (

@@ -47,7 +47,7 @@ export function SellingFast({ onNight = false }: { onNight?: boolean }) {
           : "inline-flex items-center gap-1.5 text-xs font-bold text-ink-2"
       }
     >
-      <span className="size-[0.4375rem] shrink-0 rounded-full bg-scarlet" aria-hidden="true" />
+      <span className="size-[0.4375rem] shrink-0 rounded-full bg-scarlet motion-safe:animate-pulse-dot" aria-hidden="true" />
       Selling fast
     </span>
   );

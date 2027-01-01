@@ -1,0 +1,97 @@
+import type { Category } from "@/lib/constants";
+
+// Free-licence Unsplash photos, picked by hand for each category. Unsplash's CDN resizes them, so
+// a card asks for a small file and the hero a large one. The photo is chosen from the title alone,
+// so an event looks the same in every list and page; a sandbox copy turns one step on, so it never
+// shares its seed's photo.
+const PHOTOS: Record<Category, string[]> = {
+  music: [
+    "1607957168249-1873bb5277f6", "1751708692623-44fe44b6bcff", "1778847195209-e63cf82dff44",
+    "1771191119655-25c2da57639e", "1789028718082-90c54d9903a0", "1778847195169-0b87c9a885d1",
+    "1778847871641-88da4f4082aa", "1415201364774-f6f0bb35f28f", "1503853585905-d53f628e46ac",
+    "1634509507978-237c1dbc1505",
+  ],
+  nightlife: [
+    "1541126274323-dbac58d14741", "1594623930572-300a3011d9ae", "1496337589254-7e19d01cec44",
+    "1516450360452-9312f5e86fc7", "1545128485-c400e7702796", "1667830494763-621e251801c4",
+    "1553190842-24c3f93ba116", "1514525253161-7a46d19cd819", "1542628682-88321d2a4828",
+    "1796841546912-2d5758d7caaf", "1673284342317-4f5dad2dcc43", "1711743658461-38c875d37c8e",
+  ],
+  food: [
+    "1603496987674-79600a000f55", "1763048443535-1243379234e2", "1664992960082-0ea299a9c53e",
+    "1664993090321-b2caff794431", "1665554837563-3782d21a676b", "1665332195309-9d75071138f0",
+    "1604329760661-e71dc83f8f26", "1769019401093-38f564d6408a", "1603088549155-6ae9395b928f",
+    "1674669520816-c3c5615dfe51", "1621523133136-cea844f32bdf", "1583254130193-563e6cb1fe44",
+    "1664192578366-523c01b7ce43",
+  ],
+  comedy: [
+    "1527224857830-43a7acc85260", "1683304554869-8a871c913096", "1648808678096-18f488fd6858",
+    "1618861297248-3438b3d9aae9", "1767755255170-c79c863f1849", "1611956425642-d5a8169abd63",
+    "1580188928585-0ef5c1a5c4dd", "1641903806973-17eaf2d2634f", "1660248771425-76ee4182c257",
+  ],
+  tech: [
+    "1576085898323-218337e3e43c", "1720193018438-4f77b904e9d4", "1591115765373-5207764f72e7",
+    "1720193018485-d4fe03fae208", "1559223607-a43c990c692c", "1563461661146-272bc192fda9",
+    "1573164574472-797cdf4a583a", "1573164713712-03790a178651", "1573164713988-8665fc963095",
+    "1573164574572-cb89e39749b4", "1573164713619-24c711fe7878", "1525373698358-041e3a460346",
+    "1488590528505-98d2b5aba04b", "1606229365485-93a3b8ee0385", "1555066931-4365d14bab8c",
+  ],
+  art: [
+    "1612373931332-9fbb9b2290a1", "1789028152738-a76448e4466d", "1789028152737-68c07f8d86e5",
+    "1789028152730-e289579645e5", "1769905226750-1db769c30bdc", "1728827894907-7e6e07c644f7",
+    "1789028152733-54a551be2e8b", "1558970439-add78fc68990", "1613210434051-4b00d62d03fb",
+    "1576724196706-3f23f51ea351", "1630050525402-06c617847d27", "1552710307-537199cd41c0",
+    "1655682597128-2b10c079cf83", "1596626417050-39c7f6ddd2c9", "1768212566108-4ce4f329e4d2",
+    "1784123476742-de48239d2fb0", "1709809081557-78f803ce93a0", "1578509566163-068acd11b8e7",
+    "1609881583302-61548332039c", "1493106641515-6b5631de4bb9", "1609881582722-4a8ab7cd54d8",
+  ],
+  family: [
+    "1577896849786-738ed6c78bd3", "1643818653783-2f818a205bb6", "1628435509114-969a718d64e8",
+    "1591502843994-4d9433685765", "1745335126374-0daeefe4428f", "1750110953060-92b6757ba905",
+    "1643818650011-93880bbe1ec2", "1668965450077-1d23194b5f86",
+  ],
+  sports: [
+    "1744868646521-2620c945a1fe", "1769707948199-0ac6f2868e55", "1769876579499-7479e1b4e415",
+    "1771402900038-785d2b4c39b0", "1631668281908-79132a528df4", "1631668280815-df00093f6f88",
+    "1610561870937-c51dcf9dd314", "1656333487413-ec0c3f56f3e7", "1727553389782-9ffc1456bc85",
+    "1612494199783-3b55accc88b3",
+  ],
+  faith: [
+    "1637615739656-ca10c4285c88", "1622598453695-4fbaf151aadc", "1444664361762-afba083a4d77",
+    "1634334639396-b34c80a75ea1", "1762707222259-8f3afdcf9359", "1673062187663-26bf343b1a79",
+    "1600288480699-0b0d8a456dd8", "1510384742052-1abcb6282645", "1524085147901-8a1f7c383790",
+    "1583090318293-ebd145b2c63f", "1660060255684-6c77c7eff5b6",
+  ],
+};
+
+const WIDTHS = [400, 640, 960, 1280, 1920];
+
+/** FNV-1a, then a murmur3 finish so every bit depends on the whole title. */
+function titleHash(text: string): number {
+  let value = 0x811c9dc5;
+  for (const char of text) {
+    value ^= char.codePointAt(0)!;
+    value = Math.imul(value, 0x01000193);
+  }
+  value ^= value >>> 16;
+  value = Math.imul(value, 0x85ebca6b);
+  value ^= value >>> 13;
+  value = Math.imul(value, 0xc2b2ae35);
+  value ^= value >>> 16;
+  return value >>> 0;
+}
+
+function photoUrl(id: string, width: number): string {
+  return `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&q=70&w=${width}`;
+}
+
+/** The event's photo as a `src` and `srcSet`, or null for a category with none. */
+export function eventPhoto(title: string, category: string, { copy = false } = {}) {
+  const photos = PHOTOS[category as Category];
+  if (!photos) return null;
+  const id = photos[(titleHash(title) + (copy ? 1 : 0)) % photos.length];
+  return {
+    src: photoUrl(id, 960),
+    srcSet: WIDTHS.map((width) => `${photoUrl(id, width)} ${width}w`).join(", "),
+  };
+}

@@ -7,6 +7,7 @@ export const PALETTE = {
   night: "#0e1b3d",
   "night-2": "#18284f",
   "night-3": "#2b3c6b",
+  abyss: "#05070f",
   porcelain: "#f5f3ee",
   "porcelain-2": "#c3c9da",
   "porcelain-3": "#8e98b6",

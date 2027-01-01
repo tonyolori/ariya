@@ -9,7 +9,7 @@ import { buttonClass } from "@/components/Button";
 import { Field } from "@/components/Field";
 import { ArrowIcon } from "@/components/icons";
 import { Notice, type NoticeTone } from "@/components/Notice";
-import { PosterCover } from "@/components/PosterArt";
+import { EventPhoto } from "@/components/EventPhoto";
 import { SiteHeader } from "@/components/SiteHeader";
 import { inkFor } from "@/lib/category-ink";
 import { LIMITS } from "@/lib/constants";
@@ -225,11 +225,11 @@ export default async function OrderPage({ params }: PageProps<"/orders/[referenc
           </div>
           <aside aria-labelledby="summary-heading" className="lg:col-start-2">
             <div className="overflow-hidden rounded-card border border-line">
-              <PosterCover
+              <EventPhoto
                 title={order.event.title}
                 category={order.event.category}
                 copy={order.event.isDemo}
-                className="aspect-[10/3] w-full"
+                className="aspect-[16/9] w-full"
               />
               <div className="border-t-[3px] px-5 pt-4 pb-5" style={{ borderTopColor: ink.css.ink }}>
                 <h2 id="summary-heading" className="text-sm font-bold text-mute">

@@ -9,7 +9,7 @@ import { PrivateBadge } from "@/components/Badge";
 import { Button, buttonClass } from "@/components/Button";
 import { AlertIcon, ChevronIcon, CloseIcon, PlusIcon } from "@/components/icons";
 import { Notice } from "@/components/Notice";
-import { PosterCover } from "@/components/PosterArt";
+import { EventPhoto } from "@/components/EventPhoto";
 import { CATEGORY_ORDER, inkFor, labelFor } from "@/lib/category-ink";
 import { AREAS } from "@/lib/constants";
 import { cardDate } from "@/lib/display-date";
@@ -131,7 +131,7 @@ function CoverStrip({ form }: { form: Form }) {
   if (title.length < FORM_LIMITS.titleMin || !form.category) return null;
   return (
     <div aria-hidden="true" className="mt-8 overflow-hidden rounded-control border border-line lg:hidden">
-      <PosterCover title={title} category={form.category} copy className="block h-16 w-full" />
+      <EventPhoto title={title} category={form.category} copy className="block h-16 w-full" />
       <span className="block h-[3px]" style={{ background: inkFor(form.category).css.ink }} />
     </div>
   );
@@ -143,7 +143,7 @@ function Preview({ form }: { form: Form }) {
   if (title.length < FORM_LIMITS.titleMin || !form.category) {
     return (
       <div className="grid aspect-[4/3] place-items-center rounded-card border border-dashed border-line-2 px-6 text-center text-sm text-mute">
-        Add a title and a category to see the cover Ariya draws for it.
+        Add a title and a category to see how it will look.
       </div>
     );
   }
@@ -153,7 +153,7 @@ function Preview({ form }: { form: Form }) {
   const cheapest = prices.length ? Math.min(...prices) : null;
   return (
     <div className="overflow-hidden rounded-card border border-line bg-white">
-      <PosterCover title={title} category={form.category} copy className="block h-[7.5rem] w-full" />
+      <EventPhoto title={title} category={form.category} copy className="block aspect-[16/10] w-full" />
       <div className="border-t-[3px] px-4 pt-3.5 pb-4" style={{ borderTopColor: ink.css.ink }}>
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
           <p className="num text-sm font-bold" style={{ color: ink.css.text }}>
@@ -185,7 +185,7 @@ function Success({ published, onAnother }: { published: Published; onAnother: ()
   return (
     <section aria-labelledby="published-heading" className="max-w-[46rem]">
       <div className="overflow-hidden rounded-card border border-line">
-        <PosterCover title={published.title} category={published.category} copy className="block aspect-[10/3] w-full" />
+        <EventPhoto title={published.title} category={published.category} copy className="block aspect-[16/9] w-full" />
         <div className="border-t-[3px] px-5 pt-5 pb-6 md:px-6" style={{ borderTopColor: ink.css.ink }}>
           <h2
             id="published-heading"

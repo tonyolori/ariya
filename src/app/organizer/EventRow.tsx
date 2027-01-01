@@ -3,7 +3,7 @@ import Link from "next/link";
 import { SoldBar } from "@/app/organizer/SoldBar";
 import { Badge } from "@/components/Badge";
 import { buttonClass } from "@/components/Button";
-import { PosterCover } from "@/components/PosterArt";
+import { EventPhoto } from "@/components/EventPhoto";
 import { inkFor } from "@/lib/category-ink";
 import { cardDate } from "@/lib/display-date";
 import { formatAmount, formatNaira } from "@/lib/format";
@@ -23,7 +23,7 @@ export function EventRow({ event }: { event: OrganizerEvent }) {
     <li className="grid grid-cols-3 gap-x-4 gap-y-4 border-b border-line py-6 lg:grid-cols-[11rem_minmax(0,1fr)_12rem_9rem_8rem] lg:gap-x-7 lg:gap-y-3">
       <Link href={href} tabIndex={-1} aria-hidden="true" className="col-span-3 block lg:col-span-1 lg:row-span-2">
         <span className="block overflow-hidden rounded-control border border-line">
-          <PosterCover title={event.title} category={event.category} copy className="block aspect-[10/3] w-full" />
+          <EventPhoto title={event.title} category={event.category} copy className="block aspect-[16/9] w-full" />
           <span className="block h-[3px]" style={{ background: ink.css.ink }} />
         </span>
       </Link>

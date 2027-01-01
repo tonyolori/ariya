@@ -122,10 +122,6 @@ typography:
     lineHeight: 1
     letterSpacing: "-0.025em"
     fontVariation: "'wdth' 104"
-  poster:
-    fontFamily: "Archivo, system-ui, sans-serif"
-    fontSize: "28px"
-    fontWeight: 900
 rounded:
   control: "0.625rem"
   card: "0.875rem"
@@ -242,14 +238,14 @@ components:
 
 A metropolitan rail map fired in midnight enamel. The header and the top plate of every page are one deep field with porcelain type; below it is a white, ordinary ticket catalogue that stays out of the way. Colour means something: each category runs on its own line ink, and amber is the one thing to press. What the search understood is drawn as stops on a single line that the visitor can edit.
 
-The structure is that of a category-standard ticket marketplace. The character lives in the field, the line inks, the drawn posters and the route line, not in unusual layouts. The page is not a map dashboard: the rail idea appears in inks, station dots and the route, and nowhere else.
+The structure is that of a category-standard ticket marketplace. The character lives in the field, the line inks, the event photography and the route line, not in unusual layouts. The page is not a map dashboard: the rail idea appears in inks, station dots and the route, and nowhere else.
 
 **Key Characteristics:**
 - Midnight field on top, white catalogue below, joined with no transition.
 - Seven line inks across nine categories, plus one amber primary action.
 - One family, Archivo, with its width axis doing the display work.
-- Flat: 1px rules and tonal fills, no shadows.
-- Every event's artwork is generated from its category and title.
+- The field is lit, not flat: a dark gradient with a fine grain, and it closes the page again in the footer.
+- Every event has a real photo, chosen from its category and title.
 
 ## Colors
 
@@ -321,7 +317,7 @@ Width utilities: `stretch-wide` (115%), `stretch-display` (110%), `stretch-title
 ### Named Rules
 **The Tabular Figures Rule.** Prices, times, counts, codes and references carry the `num` class.
 
-**The Sentence Case Rule.** Interface text is sentence case. Capitals belong to poster artwork only.
+**The Sentence Case Rule.** Interface text is sentence case. Capitals belong to small tracked labels only, such as the footer's column headings.
 
 **The Dates In Words Rule.** `cardDate` writes "Today", "Tonight" (today from 18:00) or "Tomorrow" with the time, in Lagos, and "Fri 2 Jan · 19:00" otherwise. Event heroes and the saved ticket image keep the calendar date.
 
@@ -334,8 +330,8 @@ One centred column (`page` utility): 78rem content plus 1.25rem gutters. Every p
 - **Top plate:** the event hero, or a heading block padded 2rem/2.25rem (2.5rem/2.75rem from 768px).
 - **Event grid:** one column, two from 640px, three from 1024px; gap 1rem, 1.5rem from 768px.
 - **Detail pages:** content plus a 24rem side column from 1024px with a 3.5rem gap. On the event page checkout comes first in source order and is sticky at 1.5rem.
-- **Ticket:** centred at 54rem, a 22rem ticket beside instructions from 768px. On a phone the ticket card drops its poster, so the code comes sooner.
-- **Hero:** 21rem tall from 1280px with the wide poster; below that it stacks, or splits with a 22rem cover from 768px.
+- **Ticket:** centred at 54rem, a 22rem ticket beside instructions from 768px. On a phone the ticket card drops its photo, so the code comes sooner.
+- **Hero:** 23rem tall from 1280px with the photo fading in from the right; below that it stacks, or splits with a 24rem photo from 768px.
 - **Phone:** header folds to wordmark, search toggle and menu; pill rows and the route scroll sideways edge to edge (`scroll-row` with `-mx-5 px-5`). Below 768px the route row also takes `edge-fade`, a mask that fades its last 28px so a cut-off stop reads as more to come. The home search row stays open.
 - **Home with a query:** the ask heading and featured hero give way to the results, and the category pills are not shown. From 768px the featured event stays as one line on the field, "Featured {title} · {when} · {area}", with the title linked; on a phone it is left out.
 - **Sold out last:** the home page's "Coming up" grid puts sold-out events after every event still on sale.
@@ -350,10 +346,10 @@ Rhythm runs on a 0.25rem base: 0.5 to 0.75rem within a group, 1 to 1.25rem insid
 
 ## Elevation & Depth
 
-There are no shadows. Depth is tonal: night against white, night-2 on night for wells, paper and washes on white. Edges are 1px rules. Hover changes a border or a fill and never lifts.
+Depth is mostly tonal: night against white, night-2 on night for wells, paper and washes on white, with 1px rules for edges. Three things go further, and only these. The field is a dark gradient (midnight falling to abyss, lit from the top left) with a 7% grain. An event card lifts 4px on hover with a soft offset shadow, and its photo zooms slowly. Photos on the field sit in a faint porcelain ring with a deep shadow, or fade into the field with a mask.
 
 ### Named Rules
-**The Flat Enamel Rule.** No shadows, gradients, glows or glass on any surface.
+**The Lit Field Rule.** Gradients, grain and masks belong to the field and to photos on it. The white catalogue stays flat: no gradients, glows or glass on white surfaces.
 
 The pinned door count and the verdict overlay are layers, not elevation: flat fills with no shadow.
 
@@ -390,21 +386,18 @@ A "How Ariya read this" disclosure with a rotating chevron follows.
 1.375rem filled pills with an optional dot; tones night, porcelain, line. `PrivateBadge` ("Only you can see this", amber dot) marks every sandbox-owned event, porcelain tone on the field. `SellingFast` has a scarlet dot: bare text on white, a night-2 chip on the field.
 
 ### Event card (`EventCard`, `EventGrid`)
-A 7.5rem poster cover, a 3px ink rule, then: date in ink text ("Fri 2 Jan · 19:00") with any badges at the right; title; venue and area truncated in mute beside the price ("from ₦8,000", "Free", or "Sold out" in scarlet-text); and, for search hits, a ruled reason line with a check icon. The title link covers the card. Hover darkens the border and underlines the title.
+A 16:10 photo with a soft dark fade at its foot and the category as a dark pill with its ink dot at the top left, a 3px ink rule, then: date in ink text ("Fri 2 Jan · 19:00") with any badges at the right; title; venue and area truncated in mute beside the price ("from ₦8,000", "Free", or "Sold out" in scarlet-text); and, for search hits, a ruled reason line with a check icon. The title link covers the card. Hover lifts the card, zooms the photo, darkens the border and underlines the title. Cards rise into view as they scroll in, where the browser supports scroll timelines.
 
 ### Event hero (`EventHero`, `MetaLine`)
 On the field: title left, date in the light ink, time and venue, badges, a large amber "Get tickets" and the price. Sold out replaces both with scarlet-light text.
 
-### Posters (`PosterCover`, `PosterHero`)
-Flat SVG, decorative (`aria-hidden`), lettered in Archivo 900 capitals. There is no photography.
+### Event photos (`EventPhoto`, `eventPhoto`)
+Free-licence Unsplash photos, picked by hand, about ten per category, credited in the footer. They are decorative (`alt=""`): the title always sits beside them.
 
-- **One cover per event.** Ground and motif come from a hash of the title (`posterVariant`), so an event looks the same in every list and page. A sandbox copy passes `copy`, which turns both one step so it never matches its seed. Always pass the event's own title, category and `copy`.
-- **Three grounds.** The ink itself (motif in night, toned toward the ink; lettering porcelain then night on scarlet, cobalt and magenta, all night on the others); night (motif in the ink; lettering light ink then porcelain); porcelain (motif in the ink; lettering night then ink text).
-- **Three motifs per category**, drawn in a 400 by 120 frame from x=236, with the essential parts left of x=350. Toned steps are solid mixes, never grey.
-- **Wordmark words** (`posterLines`): the title's head before a colon, with a leading "Lagos in" or area prefix dropped; one or two lines of about 11 characters (13, then 15 if both posters can set them). A trailing adjunct is cut before shrinking. No line starts or ends on a connecting word, and none ends on an article or possessive.
-- **Wordmark fit** (`fitLettering`): one size and width for both lines. The width axis narrows from 100 to 62 first; only then does size drop. Cover: 28 down to 22, within 200 units, left at x=18, vertically centred. Hero: 80 down to 72, within 490, tracking -2, right-aligned. Never squeeze the glyphs.
-- **Hero poster:** 1344 by 336 on the field, concentric porcelain rings, an ink ring with a contrasting centre (amber, porcelain for amber categories), a short amber rule and a "CATEGORY · AREA" caption inside the artwork.
-- **Crops:** covers slice to the box from the left; headers of summary and ticket cards use a 10:3 ratio.
+- **One photo per event.** The photo comes from a hash of the title, so an event looks the same in every list and page. A sandbox copy passes `copy`, which turns one step so it never matches its seed. Always pass the event's own title, category and `copy`.
+- **Served by Unsplash's CDN** at 400 to 1920 wide through `srcSet` and `sizes`; the hero's photo loads first, the rest lazily. A dark gradient shows while one loads.
+- **Picking more:** on-theme for Lagos, people or the thing itself, no Unsplash+ images, and nothing that reads as another city's landmark.
+- **Crops:** `object-cover` to the box. Cards are 16:10; summary, ticket and dashboard covers 16:9; the event hero's photo fades into the field on the left, at its right edge and toward its foot from 1280px.
 
 ### Notices (`Notice`)
 Tinted box with a 1px tone border, one icon, optional bold title, ink-2 body: info (cobalt), warning (amber), success (green), error (scarlet), pending (paper, clock). Live ones take `role="status"` or `"alert"`.
@@ -427,7 +420,7 @@ Order and ticket panels are a cover, the ink rule, then a `dl` with mute terms a
 - **Used:** a used ticket keeps a slow check while in view and returns to the live QR if the check-in is undone.
 
 ### Navigation and states
-`SiteHeader` (wordmark, search, Browse, "Try the organizer demo") and a ruled white footer stating the demo and test mode, with links to browse events and "How search is doing". Loading is pulsing paper skeletons in card shape; empty is a dashed card-radius box with a sentence and a way out. Icons are one inline stroke set (`icons.tsx`): 24 grid, round caps, 2.2 to 2.6 stroke, `currentColor`.
+`SiteHeader` (wordmark, search, Browse, "Try the organizer demo") and a footer on the field again: the wordmark and line, Explore links (all events and five categories), About links ("How search is doing", the organizer demo), then a ruled line stating the demo, test mode and the photo credit. The header search cycles its placeholder through short example asks (it stays put under reduced motion) and lights an amber ring on focus. Loading is pulsing paper skeletons in card shape; empty is a dashed card-radius box with a sentence and a way out. Icons are one inline stroke set (`icons.tsx`): 24 grid, round caps, 2.2 to 2.6 stroke, `currentColor`.
 
 A page that fails on the server (`error.tsx`) keeps the header and field, says so in an error notice, and offers an amber "Try again" and an outline "Try a search". The not-found page uses the same "Try a search" wording.
 
@@ -480,7 +473,7 @@ No tabs or toggle component exists yet; the "Can't check" screen is the one dial
 ### Do:
 - **Do** start every page with `Field` and `SiteHeader`, and keep content in the `page` column.
 - **Do** take category colour from `inkFor`, using `ink`, `text` or `light` according to the ground.
-- **Do** reuse `Button`, `Badge`, `Notice`, `EventCard` and the posters before making anything new.
+- **Do** reuse `Button`, `Badge`, `Notice`, `EventCard` and `EventPhoto` before making anything new.
 - **Do** say state plainly in words: fallback, sold out, skipped email, demo-only, test mode.
 - **Do** keep reduced motion honoured by the global override.
 - **Do** draw sold over capacity with `SoldBar` and write the figures beside it.
@@ -489,8 +482,8 @@ No tabs or toggle component exists yet; the "Can't check" screen is the one dial
 - **Do** say when there is too little data, and show a dash rather than a made-up figure.
 
 ### Don't:
-- **Don't** add shadows, gradients, glows or glass.
-- **Don't** use stock or placeholder photos; draw the poster.
+- **Don't** add gradients, glows or glass to white surfaces, or shadows beyond the card's hover lift and photos on the field.
+- **Don't** use a photo that is off-theme for Lagos, or from Unsplash+; add it to `event-photos.ts` so every surface shares it.
 - **Don't** set type on white in a raw line ink; use its `-text` step.
 - **Don't** add a second typeface or an off-palette colour.
 - **Don't** turn a page into a rail-map dashboard; the route line is for understood filters.

@@ -2,8 +2,8 @@ import Link from "next/link";
 
 import { PrivateBadge, SellingFast } from "@/components/Badge";
 import { CheckIcon } from "@/components/icons";
-import { PosterCover } from "@/components/PosterArt";
-import { inkFor } from "@/lib/category-ink";
+import { EventPhoto } from "@/components/EventPhoto";
+import { inkFor, labelFor } from "@/lib/category-ink";
 import { cardDate } from "@/lib/display-date";
 import { formatNaira } from "@/lib/format";
 
@@ -37,7 +37,7 @@ export function CardPrice({ event }: { event: EventCardData }) {
 }
 
 /**
- * An event in the catalogue: drawn cover, a top rule in its line's ink, date, title, venue and
+ * An event in the catalogue: its photo with the category tagged on it, a top rule in its line's ink, date, title, venue and
  * price, and the one-line reason when a search found it. The title link covers the whole card.
  */
 export function EventCard({
@@ -51,14 +51,23 @@ export function EventCard({
 }) {
   const ink = inkFor(event.category);
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-card border border-line bg-white transition-colors duration-150 hover:border-line-2 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-cobalt-text">
-      <div className="relative h-[7.5rem]">
-        <PosterCover
+    <article className="group reveal lift relative flex flex-col overflow-hidden rounded-card border border-line bg-white hover:border-line-2 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-cobalt-text">
+      <div className="relative aspect-[16/10]">
+        <EventPhoto
           title={event.title}
           category={event.category}
           copy={event.ownedBySandbox}
           className="h-full w-full"
+          imgClassName="cover-zoom"
         />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgb(5_7_15/0.55),transparent_45%)]"
+        />
+        <span className="absolute top-3 left-3 flex items-center gap-1.5 rounded-full bg-abyss/70 px-2.5 py-1 text-xs font-bold text-porcelain ring-1 ring-porcelain/15 backdrop-blur-sm">
+          <span aria-hidden="true" className="size-1.5 rounded-full" style={{ backgroundColor: ink.css.light }} />
+          {labelFor(event.category)}
+        </span>
       </div>
       <div className="flex flex-1 flex-col border-t-[3px] px-4 pb-4 pt-3.5" style={{ borderTopColor: ink.css.ink }}>
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">

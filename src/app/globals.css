@@ -11,6 +11,8 @@
 
   /* The enamel field and the type that sits on it. */
   --color-night: #0e1b3d;
+  /* The near-black the field falls away to. */
+  --color-abyss: #05070f;
   --color-night-2: #18284f;
   --color-night-3: #2b3c6b;
   --color-porcelain: #f5f3ee;
@@ -82,6 +84,36 @@
 
   /* The scanner's answer: it lands at once, and a line drains over the two seconds it holds. */
   --animate-scan-in: scan-in 160ms var(--ease-out);
+
+  /* A page's first moment: its heading and action rise in, in order, once. */
+  --animate-rise: rise 700ms var(--ease-out) both;
+  /* The hero photo comes into focus behind the title. */
+  --animate-poster-in: poster-in 1100ms var(--ease-out) both;
+  /* "Selling fast": the dot breathes, slowly. */
+  --animate-pulse-dot: pulse-dot 2.4s ease-in-out infinite;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 14px;
+    }
+  }
+  @keyframes poster-in {
+    from {
+      opacity: 0;
+      filter: blur(10px);
+      scale: 1.03;
+    }
+  }
+  @keyframes pulse-dot {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 rgb(230 57 70 / 0.5);
+    }
+    60% {
+      box-shadow: 0 0 0 5px rgb(230 57 70 / 0);
+    }
+  }
   --animate-scan-hold: scan-hold 2s linear forwards;
 
   @keyframes scan-in {
@@ -137,10 +169,83 @@
   }
 }
 
+/*
+ * The field: midnight falling away to near-black, lit from the top left, with a fine grain so
+ * the dark reads as a material rather than a flat fill. Its bottom edge is one thin line in the
+ * four category inks, fading out at both ends: the route line, drawn once as a signature.
+ */
+@utility field-ground {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--color-abyss);
+  background-image:
+    radial-gradient(90% 120% at 8% -20%, rgb(43 60 107 / 0.62), transparent 62%),
+    radial-gradient(60% 90% at 78% 30%, rgb(24 40 79 / 0.55), transparent 72%),
+    linear-gradient(180deg, #0d1834 0%, #080d1d 58%, var(--color-abyss) 100%);
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.07;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+}
+
+@utility route-edge {
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 1px;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      transparent 4%,
+      rgb(230 57 70 / 0.55) 24%,
+      rgb(244 180 0 / 0.6) 46%,
+      rgb(58 123 234 / 0.55) 68%,
+      rgb(43 182 115 / 0.5) 86%,
+      transparent 98%
+    );
+  }
+}
+
+/* Lifts on hover: a soft shadow with a real offset, never a halo. */
+@utility lift {
+  transition:
+    transform 320ms var(--ease-out),
+    box-shadow 320ms var(--ease-out),
+    border-color 150ms ease-out;
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-4px);
+      box-shadow:
+        0 22px 40px -22px rgb(6 9 19 / 0.38),
+        0 3px 8px -2px rgb(6 9 19 / 0.08);
+    }
+  }
+}
+
+/* A cover eases in a touch when its card is hovered. */
+@utility cover-zoom {
+  transition: transform 700ms var(--ease-out);
+  @media (hover: hover) {
+    :where(.group):hover & {
+      transform: scale(1.045);
+    }
+  }
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
     color-scheme: light;
+    scrollbar-color: var(--color-line-3) transparent;
   }
 
   body {
@@ -172,12 +277,31 @@
     background: var(--color-amber);
     color: var(--color-night);
   }
+}
 
-  /* Poster lettering is part of the drawing: heavy and a little wide. */
-  .poster text {
-    font-family: var(--font-sans);
-    font-weight: 900;
-    font-stretch: 112%;
+/* Staggered steps of a page's first moment: set --step on each. */
+.rise {
+  animation: var(--animate-rise);
+  animation-delay: calc(var(--step, 0) * 70ms);
+}
+
+/*
+ * Cards come up as they scroll into view. Where scroll timelines are missing the card is simply
+ * there: nothing waits on script, and nothing starts hidden.
+ */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    translate: 0 28px;
   }
 }
 
