@@ -223,6 +223,36 @@ describe("gemini provider", () => {
     expect(GEMINI_EMBEDDING_MODEL).toBe("gemini-embedding-001");
   });
 
+  it("waits a minute and retries a rate-limited document batch, but not a query", async () => {
+    vi.useFakeTimers();
+    const quota = new ApiError({ status: 429, message: "quota" });
+    sdk.embedContent.mockRejectedValueOnce(quota).mockResolvedValueOnce(embeddings(1));
+    const result = geminiProvider.embed(["jazz"], "document");
+
+    await vi.advanceTimersByTimeAsync(59_999);
+    expect(sdk.embedContent).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+
+    await expect(result).resolves.toHaveLength(1);
+    expect(sdk.embedContent).toHaveBeenCalledTimes(2);
+
+    sdk.embedContent.mockRejectedValueOnce(quota);
+    await expect(geminiProvider.embed(["jazz"], "query")).rejects.toMatchObject({
+      kind: "rate_limited",
+    });
+  });
+
+  it("gives up on a document batch after three retries", async () => {
+    vi.useFakeTimers();
+    sdk.embedContent.mockRejectedValue(new ApiError({ status: 429, message: "quota" }));
+    const result = geminiProvider.embed(["jazz"], "document").catch((error: unknown) => error);
+
+    await vi.advanceTimersByTimeAsync(3 * 60_000);
+
+    await expect(result).resolves.toMatchObject({ kind: "rate_limited" });
+    expect(sdk.embedContent).toHaveBeenCalledTimes(4);
+  });
+
   it("splits large inputs into batches of 100 and keeps their order", async () => {
     sdk.embedContent.mockImplementation(async ({ contents }: { contents: string[] }) =>
       embeddings(contents.length),

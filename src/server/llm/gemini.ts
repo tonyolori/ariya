@@ -49,6 +49,26 @@ async function call<T>(
   }
 }
 
+/**
+ * The free tier counts every text in a batch against a per-minute quota (100 a minute), so
+ * the second batch of a 150-event seed is refused. Document embeds have nobody waiting on
+ * them: wait out the minute and try again. Searches never wait.
+ */
+const RATE_LIMIT_WAIT_MS = 60_000;
+const RATE_LIMIT_RETRIES = 3;
+
+async function retryRateLimited<T>(run: () => Promise<T>): Promise<T> {
+  for (let retries = 0; ; retries++) {
+    try {
+      return await run();
+    } catch (error) {
+      const limited = error instanceof LLMError && error.kind === "rate_limited";
+      if (!limited || retries === RATE_LIMIT_RETRIES) throw error;
+      await new Promise((resolve) => setTimeout(resolve, RATE_LIMIT_WAIT_MS));
+    }
+  }
+}
+
 export const geminiProvider: LLMProvider = {
   async generateJson({ system, prompt, schema, jsonSchema, timeoutMs }) {
     const response = await call((abortSignal) =>
@@ -80,19 +100,22 @@ export const geminiProvider: LLMProvider = {
     const timeoutMs = purpose === "document" ? DOCUMENT_EMBEDDING_TIMEOUT_MS : LIMITS.llmTimeoutMs;
     for (let start = 0; start < texts.length; start += EMBEDDING_BATCH_SIZE) {
       const contents = texts.slice(start, start + EMBEDDING_BATCH_SIZE);
-      const { embeddings = [] } = await call(
-        (abortSignal) =>
-          models().embedContent({
-            model: GEMINI_EMBEDDING_MODEL,
-            contents,
-            config: {
-              outputDimensionality: EMBEDDING_DIMENSIONS,
-              taskType: TASK_TYPES[purpose],
-              abortSignal,
-            },
-          }),
-        timeoutMs,
-      );
+      const attempt = () =>
+        call(
+          (abortSignal) =>
+            models().embedContent({
+              model: GEMINI_EMBEDDING_MODEL,
+              contents,
+              config: {
+                outputDimensionality: EMBEDDING_DIMENSIONS,
+                taskType: TASK_TYPES[purpose],
+                abortSignal,
+              },
+            }),
+          timeoutMs,
+        );
+      const { embeddings = [] } =
+        purpose === "document" ? await retryRateLimited(attempt) : await attempt();
       const complete =
         embeddings.length === contents.length &&
         embeddings.every(({ values }) => values?.length === EMBEDDING_DIMENSIONS);
